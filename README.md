@@ -6,6 +6,25 @@ El [sistema de Roguelite para Foundry](integrations/foundry/README.md) incluye u
 
 Para importar armas y armaduras desde tu hoja de Google Sheets, configura `REACT_APP_GOOGLE_SHEETS_ID` en un archivo `.env` local. [Plantilla de configuración](.env.example).
 
+### Steam Deck y Linux · Canvas 2D y Velada 3D
+
+En modo escritorio, abre Konsole con Git, Node.js 22, npm y Python 3 con `venv` y `pip`. Ambos proyectos se descargan juntos. El primer bloque instala también el servicio auxiliar de las salas y deja Python aislado en tu carpeta personal.
+
+```bash
+git clone --depth 1 --branch codex/steam-deck https://github.com/ArcanaDoble/fichas-rol-app.git
+cd fichas-rol-app
+npm ci
+npm --prefix services/canvas3d ci
+python3 -m venv "$HOME/.venvs/noma"
+source "$HOME/.venvs/noma/bin/activate"
+python3 -m pip install -r services/patio-de-ceniza/requirements.txt
+```
+
+- **Velada 3D** · Ejecuta `npm run velada` y abre [la mesa](http://127.0.0.1:43218/velada/), [Bran contra los goblins](http://127.0.0.1:43218/velada/?ficha=bran&duelo=1&detalle=1&combate=goblins) o [el ogro](http://127.0.0.1:43218/velada/?ficha=bran&duelo=1&detalle=1&combate=ogro). Los lanzadores `.pyw` de Windows usan otro puerto. La práctica local funciona sin Firebase y guarda los ensayos en ese equipo.
+- **NOMA y Canvas 2D** · Copia de forma privada el `.env` del PC a la raíz del proyecto o completa las variables de [la plantilla](.env.example) en un nuevo `.env`. Ejecuta `npm start` y abre [NOMA](http://localhost:3000/). Mantén el archivo de configuración fuera de Git.
+
+En nuevas terminales, entra en `fichas-rol-app` y activa de nuevo el entorno con `source "$HOME/.venvs/noma/bin/activate"`. Para actualizar la copia utiliza `git pull --ff-only` antes de empezar. Repite la instalación de las dependencias cuyos archivos de versiones hayan cambiado.
+
 ### Canvas 3D de Roguelike · Prototipo local
 
 **Furia de Bran.** [Propuesta de nivel 1](docs/rules/laboratorio/bran/furia.md) con d4 por herida, Exponerse con d4 y fusiones hasta d12. Incluye la recomendación de separar Crítico de la generación de Furia y las variantes estudiadas. Se mantienen el maestro y las pruebas publicadas.

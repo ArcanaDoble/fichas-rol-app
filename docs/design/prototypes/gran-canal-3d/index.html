@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Gran Canal | Mesa de ensayo</title><link rel="stylesheet" href="mesa.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body>
+<main id="stage" aria-label="Mesa tridimensional de Gran Canal">
+  <header class="plate"><p>Cuaderno de escenografía</p><h1>Gran Canal</h1></header>
+  <div id="fallback" hidden role="alert">Chrome no pudo iniciar WebGL. Prueba con la aceleración gráfica activada.</div>
+</main>
+<aside id="tools" aria-label="Herramientas de la mesa">
+  <div id="modes">
+    <button id="play" aria-pressed="true">Mover fichas</button>
+    <button id="build" aria-pressed="false">Construir</button>
+  </div>
+  <fieldset id="kit" hidden><legend>Material de la pieza</legend>
+     <label><input type="radio" name="mat" value="quay" checked><span class="stone"></span>Piedra</label>
+     <label><input type="radio" name="mat" value="bridge"><span class="wood"></span>Pasarela</label>
+     <label><input type="radio" name="mat" value="water"><span class="water"></span>Agua</label>
+     <button id="undo" type="button" disabled>Deshacer trazo</button>
+  </fieldset>
+  <div class="view"><button id="grid" type="button" aria-pressed="false">Cuadrícula</button><button id="view" type="button" aria-pressed="false">Vista cenital</button><button id="reset-camera" type="button">Centrar</button></div>
+  <p id="status" role="status">Arrastra una ficha. Rueda para acercar, botón derecho para girar.</p>
+</aside>
+<script type="module" src="mesa.js"></script>
+</body></html>

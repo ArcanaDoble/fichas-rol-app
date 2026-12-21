@@ -1,0 +1,60 @@
+Diseña una versión jugable de «Patio de Ceniza», la mesa táctica de NOMA. Quiero ver una decisión de dirección artística propia que haga que esta escena se sienta como un videojuego de rol de fantasía medieval. El resultado debe ser una maqueta HTML interactiva en español que abra directamente sobre la mesa de combate.
+
+La primera referencia muestra el encuadre de la mesa del máster. La segunda es un primer plano de la peana de Bran. La tercera muestra el mandoble con su carril de paño y sus dos d8. Las referencias fijan proporciones e identidad. Puedes explorar iluminación, composición, contraste entre materiales y respuesta al gesto. Elige una intervención protagonista y muéstrala en uso.
+
+Bran está frente a un duende. El mapa y las peanas ocupan el centro. El banderín identifica el turno incluso en reposo. En el borde cercano se apoya la ficha de clase de Bran con su retrato fundido en el paño, ocho losetas de vida, equipo, Defensa y Gastados. En la madera descansan el estuche de dados y el cuaderno cerrado del máster. Mantén el nombre del arma, sus dados y los valores legibles a distancia de juego. Haz perceptibles el peso, la altura y el contacto entre metal, madera y paño. Reserva la luz más intensa para la acción relevante.
+
+Quiero poder coger la peana de Bran, arrastrarla y soltarla en otra casilla. Su retrato gana relieve con la inclinación, el aro permanece solidario con la base y la sombra vuelve al suelo al apoyarla. Haz también manipulable el mandoble, con la hoja y la guarda en relieve dentro de la ilustración y el texto sujeto a la madera. En móvil conserva una zona de tablero amplia y agarres cómodos con el dedo. Respeta la preferencia de movimiento reducido. Conserva las reglas del encuentro y el lenguaje físico de la mesa. La maqueta puede simular el gesto sin reimplementar Cannon.
+
+Incluye en un comentario HTML final tres decisiones concretas que recomendarías trasladar al prototipo y el archivo o función de partida para cada una. La pantalla de juego debe quedar libre de explicaciones de diseño.
+
+A continuación encontrarás fragmentos literales del renderizador actual (JavaScript, Canvas 2D con proyección del tablero y relieve WebGL).
+
+// dibujo.js
+function shadow(body,alpha,key=body===hero?'hero':'foe'){
+  const k=body.tamano??coinScale(body===hero?'hero':'foe');
+  if(fitTable)body=pawnDrawPose(body,key);
+  const s=view.tile,p=project(body.x,body.y),z=body.z;
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.translate(p.x+(z*.18+.027)*s,p.y+(z*.15+.04)*s);
+  ctx.scale(s*k*(radius+.09+z*.16),s*k*(radius+.06+z*.12)*view.q);
+  const shade=ctx.createRadialGradient(0,0,.25,0,0,1);
+  shade.addColorStop(0,'rgba(5,7,7,'+(.7-z*.24)+')');shade.addColorStop(.61,'rgba(5,7,7,.39)');shade.addColorStop(1,'rgba(5,7,7,0)');
+  ctx.fillStyle=shade;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+
+// metal-fichas.js
+function paintPortraitFace(g,role,flash,portrait=portraits[role],marks=0){
+  const outer=radius*.99,print=outer*512/498;
+  g.drawImage(metalFaces[role],-print,-print,2*print,2*print);
+  const inner=outer*.865;
+  g.save();g.beginPath();g.arc(0,0,inner,0,tau);g.clip();
+  if(portrait)g.drawImage(portrait,-inner,-inner,2*inner,2*inner);
+  const glaze=g.createLinearGradient(-inner,-inner,inner,inner);
+  glaze.addColorStop(0,'#fff1bc27');glaze.addColorStop(.48,'#fff2cd00');glaze.addColorStop(1,'#0e0d161d');
+  g.fillStyle=glaze;g.fillRect(-inner,-inner,2*inner,2*inner);
+  if(flash && damageAge<.145){g.fillStyle='rgba(255,188,122,'+(.48*(1-damageAge/.145))+')';g.fillRect(-inner,-inner,2*inner,2*inner);}
+  g.restore();
+  if(marks)g.drawImage(coinInlay(marks),-print,-print,2*print,2*print);
+}
+
+// tablillas.js
+function paintTabletSurface(ink,piece,points,front){
+  const [a,b,,c]=points;
+  const w=piece.dim[0]*view.tile,h=piece.dim[1]*view.tile*view.q;
+  if(w<=0||h<=0||distance(a,b)<.8||distance(a,c)<.8)return;
+  const face=piece.key.startsWith('vida')?lifeSeal:cachedTablet(piece.key,w,h,front);
+  ink.save();ink.transform((b.x-a.x)/w,(b.y-a.y)/w,(c.x-a.x)/h,(c.y-a.y)/h,a.x,a.y);
+  if(front&&piece.key==='greatsword'){
+    const image=fittedPieces.greatsword.illustration,{x,y,aw,ah}=swordArtBounds(piece.key,w,h);
+    const normal=piece.body.vectorToLocalFrame(up);
+    const yaw=clamp(normal.x/.18,-1,1),pitch=clamp(normal.y*(view.portrait?-1:1)/.18,-1,1);
+    ink.drawImage(paintedRelief.sword(image,yaw,pitch),x,y,aw,ah);
+  }
+  ink.drawImage(face,0,0,w,h);ink.restore();
+}
+
+// encajes-fisicos.js
+function paintClothRecess(g,mouth,depth,lining,edge=greenClothEdge){
+  paintRecess(g,mouth,recessProjection(depth),lining,.8*(view.deskScale||1),edge);
+}
