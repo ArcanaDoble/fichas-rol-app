@@ -5,18 +5,19 @@ import { buildDie } from './rendererDice';
 import { paintFrame } from './patioInlay';
 import { medallionMesh, pawnRings } from './patioMedallions';
 import { mapSkin, pieceSkin, tableWood } from './rendererSurfaces';
+import { makeLootObject, lootPrint } from './patioLootObjects';
 
 const { getSlots } = require('./gamePieces.js');
+const { lootKind, LOOT_SPECS } = require('./gameLoot.js');
 
 const equipment = ['weapon', 'shield', 'armor', 'accessory', 'item'];
 export const isEquipment = (p) => equipment.includes(p.kind);
 const roundKinds = ['token', 'enemy', 'coin'];
 export const pieceHeight = (p) =>
-  ({
+  LOOT_SPECS[lootKind(p)]?.height || ({
     mat: 0.16,
     token: 0.17,
     enemy: 0.18,
-    coin: 0.06,
     health: 0.079,
     bag: 0.17,
     box: 0.27,
@@ -206,6 +207,12 @@ export function makePiece(lib, p) {
     node.add(mesh, node.userData.rings);
     node.userData.plate = mesh;
     node.userData.texture = texture;
+  } else if (lootKind(p)) {
+    const kind = lootKind(p);
+    const mesh = makeLootObject(lib, kind);
+    node.add(mesh);
+    node.userData.plate = mesh;
+    node.userData.texture = lootPrint(lib, kind);
   } else {
     const slots = getSlots(p),
       texture = pieceSkin(lib, p, slots);
@@ -225,8 +232,8 @@ export function makePiece(lib, p) {
     });
     const top = new THREE.MeshStandardMaterial({
       map: texture,
-      roughness: p.kind === 'coin' ? 0.52 : 0.86,
-      metalness: p.kind === 'coin' ? 0.27 : 0.035,
+      roughness: 0.86,
+      metalness: 0.035,
       transparent: p.kind === 'bag',
       alphaTest: p.kind === 'bag' ? 0.025 : 0,
     });
@@ -294,66 +301,6 @@ export function clearGroup(group) {
     }
   });
   group.removeFromParent();
-}
-
-// Each fracture keeps the UVs of the original portrait and its metal rim.
-export function tokenFragments(piece, texture) {
-  const group = new THREE.Group(),
-    w = piece.width,
-    d = piece.depth,
-    h = pieceHeight(piece);
-  const divisions = [0.09, 1.04, 1.95, 3.28, 4.18, 5.39, Math.PI * 2 + 0.09];
-  for (let i = 0; i < divisions.length - 1; i++) {
-    const start = divisions[i],
-      end = divisions[i + 1],
-      mid = (start + end) / 2;
-    const loop = [[-w * 0.043, d * 0.021]];
-    for (let j = 0; j <= 7; j++) {
-      const angle = start + ((end - start) * j) / 7;
-      loop.push([w * 0.48 * Math.cos(angle), d * 0.48 * Math.sin(angle)]);
-    }
-    const centerX = w * 0.22 * Math.cos(mid),
-      centerZ = d * 0.22 * Math.sin(mid),
-      pos = [],
-      uv = [],
-      indices = [];
-    for (const y of [-h * 0.5, h * 0.5])
-      for (const [x, z] of loop) {
-        pos.push(x - centerX, y, z - centerZ);
-        uv.push(x / w + 0.5, 0.5 - z / d);
-      }
-    const n = loop.length;
-    for (let j = 0; j < n; j++) {
-      const k = (j + 1) % n;
-      indices.push(j, j + n, k, k, j + n, k + n);
-    }
-    const sides = indices.length;
-    for (let j = 1; j < n - 1; j++) indices.push(n, n + j + 1, n + j);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geometry.setIndex(indices);
-    geometry.addGroup(0, sides, 0);
-    geometry.addGroup(sides, indices.length - sides, 1);
-    geometry.computeVertexNormals();
-    const shard = new THREE.Mesh(geometry, [
-      new THREE.MeshStandardMaterial({
-        color: '#98755b',
-        flatShading: true,
-        roughness: 0.72,
-        transparent: true,
-      }),
-      new THREE.MeshStandardMaterial({
-        map: texture,
-        roughness: 0.73,
-        transparent: true,
-        side: THREE.DoubleSide,
-      }),
-    ]);
-    shard.userData = { centerX, centerZ, mid, index: i };
-    group.add(shard);
-  }
-  return group;
 }
 
 export function makeImpact(lib, text, parried) {

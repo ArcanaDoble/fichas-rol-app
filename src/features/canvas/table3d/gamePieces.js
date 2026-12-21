@@ -1,3 +1,5 @@
+const { lootBagSlot, lootKind } = require('./gameLoot.js');
+
 const MAT_WIDTH = 8.3;
 const MAT_DEPTH = 2.32;
 const EQUIPMENT = ['weapon', 'shield', 'armor', 'accessory', 'item'];
@@ -157,17 +159,24 @@ function getSlots(piece) {
     const isBag = piece.kind === 'bag';
     const columns = isBag ? 3 : 5;
     const spacing = isBag ? 0.23 : 0.32;
-    return Array.from({ length: isBag ? 12 : 50 }, (_, i) =>
+    const pockets = Array.from({ length: isBag ? 12 : 50 }, (_, i) =>
       slot(
         'pocket' + (i + 1),
         ((i % columns) - (columns - 1) / 2) * spacing,
         ((Math.floor(i / columns) % 3) - 1) * 0.2,
         spacing,
         0.25,
-        [...EQUIPMENT, 'coin', 'die', 'health', 'ember', 'trait'],
+        [...EQUIPMENT, 'coin', 'loot', 'die', 'health', 'ember', 'trait'],
         isBag ? 'Compartimento' : 'Caja'
       )
     );
+    return isBag ? [
+      slot('purse', 0.24, 0, 0.27, 0.32, ['coin'], 'Fondo común'),
+      ...[1, 2, 3].map((n) =>
+        slot('supply' + n, -0.42 + n * 0.15, 0, 0.15, 0.32, ['loot'], 'Compartimento')
+      ),
+      ...pockets,
+    ] : pockets;
   }
   return [];
 }
@@ -313,6 +322,19 @@ function placeIn(state, piece, parent, slotId) {
   const slots = getSlots(parent);
   const guests = children(state, parent.id).filter((p) => p.id !== piece.id);
   const occupied = new Set(guests.flatMap(occupiedSlots));
+  const lootSlot = parent.kind === 'bag' && lootBagSlot(piece);
+  const sharesPocket = (slot) =>
+    slot === 'purse' ||
+    (/^supply[123]$/.test(slot || '') && guests
+      .filter((p) => p.slot === slot)
+      .every((p) => lootKind(p) === lootKind(piece)));
+  if (!id && lootSlot) {
+    const matching = guests.find((p) => lootKind(p) === lootKind(piece) && /^supply[123]$/.test(p.slot || ''));
+    id = matching?.slot || (sharesPocket(lootSlot)
+      ? lootSlot
+      : slots.find((s) => s.id.startsWith('supply') && sharesPocket(s.id))?.id);
+    if (!id) throw new Error('Los compartimentos de la bolsa están ocupados.');
+  }
   if (!id && ['bag', 'box'].includes(parent.kind)) {
     id = slots.find(
       (s) => !occupied.has(s.id) && s.accepts.includes(piece.kind)
@@ -343,7 +365,7 @@ function placeIn(state, piece, parent, slotId) {
     guests.filter((p) => /^(action|reserve)[1-3]$/.test(p.slot)).length >= 3
   )
     throw new Error('Los tres alojamientos de dados están ocupados.');
-  if (occupied.has(id) && id !== 'spent')
+  if (occupied.has(id) && id !== 'spent' && !sharesPocket(id))
     throw new Error('El hueco ya está ocupado.');
   const nextSlot =
     isDoubleHand(piece) && /^(hand|sheath)1$/.test(id)

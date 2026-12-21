@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#180e09" />
+    <title>Forja · Estudio de Velada</title>
+    <link rel="preload" href="/arte/cinzel.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/estudio.css" />
+  </head>
+  <body>
+    <canvas id="mesa" aria-hidden="true"></canvas>
+    <div id="patina" aria-hidden="true"></div>
+    <svg aria-hidden="true" class="formas" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="plumin" viewBox="0 0 40 43">
+          <path
+            d="M7 32Q8 20 17 11l1 5 2-8Q29 2 38 1l-4 12-6 2 4 1-7 8-7 1 4 2Q18 31 7 32Z"
+            fill="#822d26"
+            stroke="#f8d68b"
+            stroke-width="1.2"
+          />
+          <path d="M10 28L36 3l-5 9-7 3 3 2-6 5-7 2 3 2z" fill="#d96849" />
+          <path d="M2 41l6-12L32 7 12 30Z" fill="#fff3ba" stroke="#8f581e" stroke-width=".8" />
+          <path d="M6 31l5 4 3-4-5-4Z" fill="#e1ae55" stroke="#fff1ba" />
+        </symbol>
+        <symbol id="forjar" viewBox="0 0 64 64">
+          <path
+            d="M32 1 36 11 47 5 46 16 58 16 53 26 63 32 53 38 58 48 46 48 47 59 36 53 32 63 28 53 17 59 18 48 6 48 11 38 1 32 11 26 6 16 18 16 17 5 28 11Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
+          <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" />
+          <path
+            fill="currentColor"
+            d="M18 28h20l2-3h10v5l-8 2-4 3v4l6 3H23l5-3v-4l-7-2-5-5Zm14-12 1.5 4.5L38 22l-4.5 1.5L32 27l-1.6-3.5L26 22l4.4-1.5Z"
+          />
+        </symbol>
+        <symbol id="lupa" viewBox="0 0 32 32">
+          <circle cx="13" cy="13" r="8" />
+          <path d="m19 19 9 9m-17-19q-2 .4-2 3" />
+        </symbol>
+        <symbol id="vista" viewBox="0 0 32 32">
+          <path d="m3 18 12-6 14 6-14 7Zm0 0v3l12 7 14-7v-3M8 11Q16 0 24 11m0-5v5h-5" />
+        </symbol>
+        <symbol id="volver" viewBox="0 0 32 32">
+          <path d="M26 25c2-9-3-14-12-14H5m7-7-7 7 7 7" />
+        </symbol>
+        <symbol id="ojo" viewBox="0 0 32 32">
+          <path
+            d="M2.5 16Q16 1.5 29.5 16Q16 30.5 2.5 16ZM16 3.5v2.3M7 6.4l1.2 1.8M25 6.4l-1.2 1.8M16 26v2.5"
+          />
+          <circle cx="16" cy="16" r="5.6" />
+          <path fill="currentColor" stroke="none" d="m16 12.5 2.1 3.5-2.1 3.5-2.1-3.5Z" />
+        </symbol>
+        <symbol id="reiniciar" viewBox="0 0 32 32">
+          <path d="M26 15a10 10 0 1 1-3-7l3 3m0-7v7h-7" />
+        </symbol>
+        <symbol id="oir" viewBox="0 0 32 32">
+          <path d="M6 13h4l7-7v20l-7-7H6Zm15-2q5 5 0 10m3-14q9 9 0 18" />
+        </symbol>
+        <symbol id="silencio" viewBox="0 0 32 32">
+          <path d="M6 13h4l7-7v20l-7-7H6Zm15 0 6 6m0-6-6 6" />
+        </symbol>
+        <symbol id="flecha" viewBox="0 0 46 32">
+          <path fill="currentColor" stroke="none" d="M3 16 24 6l-7 8h19l7 2-7 2H17l7 8Z" />
+          <path d="m11 7-8 9 8 9" stroke-width=".8" />
+        </symbol>
+        <symbol id="equis" viewBox="0 0 32 32"><path d="m8 8 16 16M8 24 24 8" /></symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="nombre">
+        <svg><use href="#forjar" /></svg>
+        <div>
+          <span id="nombre">La Forja</span>
+          <small id="estudio">Estudio de Velada</small>
+        </div>
+      </div>
+      <nav hidden aria-label="Instrumentos de la Forja">
+        <a href="#gaveta" aria-keyshortcuts="1">
+          <span>I</span>
+          Gaveta
+        </a>
+        <a href="#astrolabio" aria-keyshortcuts="2">
+          <span>II</span>
+          Astrolabio
+        </a>
+      </nav>
+      <div class="acciones">
+        <button
+          id="mirada"
+          aria-label="Ver como Bran"
+          title="Ver como Bran (B)"
+          aria-keyshortcuts="B"
+          aria-pressed="false"
+        >
+          <svg><use href="#ojo" /></svg>
+          <span>Volver a la Forja</span>
+        </button>
+        <button
+          id="guia"
+          aria-pressed="false"
+          title="Guía de la pluma (G)"
+          aria-label="Guía de la pluma"
+        >
+          <svg><use href="#plumin" /></svg>
+        </button>
+        <button id="sonido" title="Sonido" aria-label="Sonido" aria-pressed="true">
+          <svg><use href="#oir" /></svg>
+        </button>
+        <button
+          id="vista-mesa"
+          title="Inclinar la mesa (V)"
+          aria-label="Inclinar la mesa"
+          aria-pressed="false"
+        >
+          <svg><use href="#vista" /></svg>
+        </button>
+        <button id="deshacer" title="Deshacer (Ctrl Z)" aria-label="Deshacer" disabled>
+          <svg><use href="#volver" /></svg>
+        </button>
+        <button id="reiniciar-mesa" title="Reiniciar la prueba" aria-label="Reiniciar la prueba">
+          <svg><use href="#reiniciar" /></svg>
+        </button>
+      </div>
+    </header>
+    <main aria-label="Prueba de Forja y cofre">
+      <div id="zonas">
+        <button
+          id="peana-bran"
+          hidden
+          class="toque"
+          title="Ir al puesto de Bran (B)"
+          aria-label="Cambiar al puesto de Bran"
+        ></button>
+        <button
+          id="sello"
+          hidden
+          class="toque"
+          aria-expanded="true"
+          aria-controls="muestras buscador"
+          aria-keyshortcuts="M"
+          aria-label="Recoger la Forja"
+        ></button>
+        <div id="muestras" role="group" aria-label="Muestrario de la Forja"></div>
+        <button
+          id="tirador"
+          class="toque"
+          hidden
+          aria-label="Cambiar las seis piezas. Tira hacia abajo para avanzar o hacia arriba para volver"
+          aria-controls="muestras"
+        ></button>
+        <button id="broche" class="toque" hidden aria-label="Preparar la bandolera"></button>
+        <button id="cofre" class="toque" aria-label="Abrir el cofre" aria-expanded="false"></button>
+        <button
+          id="cierre"
+          class="toque"
+          aria-label="Abrir la reserva privada"
+          aria-controls="huecos"
+          aria-expanded="false"
+        ></button>
+        <div id="bolsa" role="group" aria-label="Cambiar las piezas preparadas" hidden></div>
+        <div id="suelo" role="group" aria-label="Piezas sobre el tablero"></div>
+        <div id="huecos" role="group" aria-label="Reserva privada del máster"></div>
+        <button
+          id="otra-fila"
+          hidden
+          class="toque"
+          aria-keyshortcuts="PageDown PageUp"
+          aria-label="Cambiar de tanda"
+        >
+          <svg><use href="#flecha" /></svg>
+          <span>1/2</span>
+        </button>
+      </div>
+      <div id="buscador" role="search">
+        <input
+          id="buscar"
+          type="search"
+          enterkeyhint="search"
+          placeholder="Buscar pieza…"
+          aria-label="Buscar por nombre, tipo o rareza"
+          autocorrect="off"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="60"
+        />
+        <button id="borrar" hidden aria-label="Borrar búsqueda">
+          <svg><use href="#equis" /></svg>
+        </button>
+        <button id="lente" aria-label="Buscar en la Forja" title="Buscar en la Forja (/)">
+          <svg><use href="#lupa" /></svg>
+        </button>
+      </div>
+      <div id="rotulo" class="inscripcion">
+        <button id="antes" title="Anteriores" aria-label="Ver piezas anteriores">
+          <svg><use href="#flecha" /></svg>
+        </button>
+        <div>
+          <strong id="pieza"></strong>
+          <small id="familia"></small>
+        </div>
+        <button id="despues" title="Siguientes" aria-label="Ver piezas siguientes">
+          <svg><use href="#flecha" /></svg>
+        </button>
+      </div>
+      <div id="destino" class="inscripcion">
+        <div>
+          <strong id="titular">
+            Cofre
+            <i>·</i>
+            F2
+          </strong>
+          <small id="reserva">Reserva del máster</small>
+        </div>
+      </div>
+      <div id="pista" role="status" aria-live="polite"></div>
+    </main>
+    <svg id="pluma" hidden aria-hidden="true" viewBox="0 0 40 43"><use href="#plumin" /></svg>
+    <section id="espera" role="status">
+      <svg><use href="#forjar" /></svg>
+      <span>Preparando la mesa…</span>
+    </section>
+    <script type="module" src="/estudio.mjs"></script>
+  </body>
+</html>

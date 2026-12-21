@@ -393,22 +393,9 @@ export function pieceSkin(lib, p, slots) {
         paintMedallion(ctx, W, H, p, get);
         return;
       }
-      if (p.kind === 'coin') {
-        const art = get(visual('moneda-mesa.webp'));
-        ctx.clearRect(0, 0, W, H);
-        if (art) paintImage(ctx, art, 0, 0, W, H);
-        return;
-      }
       if (p.kind === 'bag') {
         ctx.clearRect(0, 0, W, H);
-        const body = get(visual('bolsa-cuerpo.webp')),
-          liner = get(visual('bolsa-forro.webp'));
-        if (p.open) {
-          paintImage(ctx, liner, 0, 0, W, H * 0.42);
-          paintImage(ctx, body, 0, H * 0.26, W, H * 0.74);
-        } else {
-          paintImage(ctx, get(patioArt('purse')), 0, 0, W, H);
-        }
+        paintImage(ctx, get(patioArt('purse')), 0, 0, W, H);
         return;
       }
       if (p.kind === 'health') {

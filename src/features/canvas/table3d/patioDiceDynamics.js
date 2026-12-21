@@ -2,6 +2,7 @@
 // are grid cells. Height is Y in the shared Three/Cannon room.
 import * as C from 'cannon-es';
 import { collisionHull } from './patioDiceMoulds';
+const { LOOT_GROUP, attachLootMaterials, loadPatioFriction } = require('./gameLoot.js');
 
 const densities = {
   ivory: 0.92,
@@ -15,33 +16,17 @@ const densities = {
   critical: 1.13,
 };
 const die = new C.Material('dado'),
-  table = new C.Material('mesa');
+  table = new C.Material('mesa'),
+  rail = new C.Material('borde'),
+  wood = new C.Material('madera');
+
+export const MAP_DICE_GROUP = 2;
 
 class DiceContactSolver extends C.GSSolver {
   solve(dt, world) {
-    const gravity = world.gravity.length(),
-      loads = new Map();
-    const involvesDie = (e) => e.bi.material === die || e.bj.material === die;
-    const pair = (e) =>
-      e.bi.id < e.bj.id ? e.bi.id + '/' + e.bj.id : e.bj.id + '/' + e.bi.id;
-    for (const contact of world.contacts) {
-      if (!involvesDie(contact)) continue;
-      const key = pair(contact),
-        speed = Math.max(0, contact.getImpactVelocityAlongNormal());
-      if (speed < gravity * dt * 2.4) contact.restitution = 0;
-      const support = dt * Math.abs(contact.ni.y),
-        impact = gravity ? (speed * (1 + contact.restitution)) / gravity : 0;
-      const load = loads.get(key) || { points: 0, interval: 0 };
-      load.points++;
-      load.interval = Math.max(load.interval, support + impact);
-      loads.set(key, load);
-    }
-    for (const friction of world.frictionEquations) {
-      const load = loads.get(pair(friction));
-      if (!load) continue;
-      friction.maxForce *= load.interval / load.points;
-      friction.minForce = -friction.maxForce;
-    }
+    loadPatioFriction(world, dt, ({ bi, bj }) =>
+      bi.material === die || bj.material === die || bi.patioLoot || bj.patioLoot
+    );
     return super.solve(dt, world);
   }
 }
@@ -60,6 +45,8 @@ export function patioWorld() {
   for (const [other, friction, restitution] of [
     [die, 0.2, 0.44],
     [table, 0.23, 0.23],
+    [wood, 0.23, 0.23],
+    [rail, 0.22, 0.30],
   ]) {
     world.addContactMaterial(
       new C.ContactMaterial(die, other, {
@@ -72,10 +59,31 @@ export function patioWorld() {
   const floor = new C.Body({ mass: 0, shape: new C.Plane(), material: table });
   floor.quaternion.setFromAxisAngle(new C.Vec3(1, 0, 0), -Math.PI / 2);
   world.addBody(floor);
+  world.lootMaterials = attachLootMaterials(world, [
+    [table, 0.63, 0.62], [rail, 0.50, 0.62], [die, 0.36, 0.50], [wood, 0.52, 0.16],
+  ]);
   return world;
 }
-export function tableMaterial(isDie) {
-  return isDie ? die : table;
+
+export function patioDiceEdges(world) {
+  const edges = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => {
+    const edge = new C.Body({
+      mass: 0, shape: new C.Plane(), material: rail, collisionFilterMask: MAP_DICE_GROUP | LOOT_GROUP,
+    });
+    edge.quaternion.setFromVectors(new C.Vec3(0, 0, 1), new C.Vec3(x, 0, z));
+    world.addBody(edge);
+    return edge;
+  });
+  return (width, depth) => {
+    edges[0].position.x = 0.02;
+    edges[1].position.x = width - 0.02;
+    edges[2].position.z = 0.02;
+    edges[3].position.z = depth - 0.02;
+    for (const edge of edges) edge.aabbNeedsUpdate = true;
+  };
+}
+export function tableMaterial(isDie, isWood) {
+  return isDie ? die : isWood ? wood : table;
 }
 
 export function weighDie(body, sides, finish, radius) {
@@ -113,7 +121,7 @@ export function recordDiePoint(samples, p, t) {
   samples.push({ x: p.x, z: p.z, t });
   while (samples.length > 2 && samples[1].t <= t - swipeWindow) samples.shift();
 }
-export function dieSwipe(samples, now) {
+export function dieSwipe(samples, now, gainMultiplier = 1.25, limit = 8.8) {
   const last = samples.at(-1),
     first = samples[0];
   if (samples.length < 2 || now - last.t >= 100) return { x: 0, z: 0 };
@@ -126,8 +134,7 @@ export function dieSwipe(samples, now) {
   const vx = (last.x - first.x - (next.x - first.x) * t) * gain,
     vz = (last.z - first.z - (next.z - first.z) * t) * gain;
   const input = Math.hypot(vx, vz),
-    limit = 8.8,
-    speed = limit * Math.tanh((1.25 * input) / limit);
+    speed = limit * Math.tanh((gainMultiplier * input) / limit);
   return input > 0
     ? { x: (vx * speed) / input, z: (vz * speed) / input }
     : { x: 0, z: 0 };

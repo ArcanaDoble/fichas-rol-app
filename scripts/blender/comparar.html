@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>El cofre B1 · Comparación de tallas</title>
+    <style>
+      @font-face {
+        font-family: Cinzel;
+        src: url('../../services/patio-de-ceniza/original/arte/barbaro/cinzel-clase.woff2')
+          format('woff2');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        padding: 18px;
+        display: grid;
+        place-items: center;
+        color: #f7e5bf;
+        font:
+          16px Georgia,
+          serif;
+        background:
+          radial-gradient(ellipse at 42% 42%, #34261918, #100c0ad4),
+          url('../../services/patio-de-ceniza/original/arte/nogal-de-mesa.webp')
+            center / cover #21140c;
+      }
+      main {
+        width: min(1050px, max(610px, calc((100svh - 224px) * 1.64)), 100%);
+        min-width: 0;
+      }
+      h1,
+      a,
+      button {
+        font:
+          16px Cinzel,
+          Georgia,
+          serif;
+        color: inherit;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(20px, 3.2vw, 29px);
+      }
+      header,
+      .leyenda {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5em;
+      }
+      header {
+        padding: 0 2px 10px;
+        text-shadow: 0 2px 4px #150b04;
+      }
+      a {
+        font-size: 15px;
+        color: #f2d394;
+        text-underline-offset: 6px;
+      }
+      button {
+        border: 0;
+        background: none;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      :focus-visible {
+        outline: 2px solid #ffdfa8;
+        outline-offset: -2px;
+      }
+      button:hover,
+      a:hover {
+        color: #fff7e6;
+        text-shadow: 0 0 8px #f7cd8370;
+      }
+      section {
+        border: 1px solid #edc581;
+        background: #14251e;
+        box-shadow:
+          0 0 0 2px #271713,
+          0 0 0 4px #704f34,
+          0 8px 18px #120803b3;
+      }
+      .leyenda,
+      nav {
+        background:
+          linear-gradient(90deg, #0d1a16da, #1d3129b3, #0d1a16da),
+          url('../../services/patio-de-ceniza/original/arte/pano-del-estuche.webp')
+            center / 380px;
+      }
+      .leyenda {
+        padding: 0 8px;
+        border-bottom: 1px solid #a68a58;
+      }
+      .leyenda button {
+        font-size: 14px;
+        color: #eed6a8;
+      }
+      .muestra {
+        --x: 50%;
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 1.67;
+        background:
+          radial-gradient(
+            ellipse at 46% 37%,
+            #44594c75 0%,
+            #17271fa3 57%,
+            #08120df5 96%
+          ),
+          url('../../services/patio-de-ceniza/original/arte/pano-del-estuche.webp')
+            center/460px;
+        background-color: #284334;
+        background-blend-mode: normal, luminosity;
+        user-select: none;
+      }
+      .muestra > div,
+      .muestra > input {
+        position: absolute;
+        inset: 0;
+      }
+      img {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        pointer-events: none;
+      }
+      /* Misma anchura útil del cuerpo, sin las asas. La altura la da cada fuente. */
+      .origen {
+        width: 125.64%;
+        transform: translate(-50%, -50%);
+      }
+      .visor {
+        width: 120.5%;
+        transform: translate(-50%, -44%);
+      }
+      .estudio {
+        width: 101.6%;
+        transform: translate(-50%, -50%);
+      }
+      .derecha {
+        clip-path: inset(0 0 0 var(--x));
+      }
+      .muestra > input {
+        cursor: ew-resize;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        margin: 0;
+        touch-action: pan-y;
+      }
+      .muestra:focus-within {
+        outline: 2px solid #f6ddab;
+        outline-offset: -3px;
+      }
+      .muestra > i {
+        position: absolute;
+        pointer-events: none;
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent calc(var(--x) - 1px),
+          #efd49a var(--x),
+          transparent calc(var(--x) + 1px)
+        );
+      }
+      .muestra > i:after {
+        content: '‹  ›';
+        white-space: pre;
+        font:
+          bold 24px/26px Georgia,
+          serif;
+        text-align: center;
+        position: absolute;
+        bottom: 3%;
+        left: clamp(29px, var(--x), 100% - 29px);
+        transform: translateX(-50%);
+        width: 50px;
+        height: 28px;
+        color: #ffe7ab;
+        border: 1px solid #cfa768;
+        background: linear-gradient(#3f4436, #132219);
+        box-shadow:
+          inset 0 0 0 2px #1c1910,
+          0 2px 6px #0606039e;
+      }
+      nav {
+        display: flex;
+        border-top: 1px solid #a68a58;
+      }
+      nav button {
+        flex: 1;
+        padding: 7px 3px 6px;
+        font-size: clamp(12px, 1.9vw, 16px);
+        color: #d5c6a9;
+      }
+      nav button + button {
+        border-left: 1px solid #94835868;
+      }
+      nav button[aria-pressed='true'] {
+        color: #ffe6ac;
+        background: linear-gradient(transparent, #d39f4b35);
+        box-shadow: inset 0 -3px #e8bc73;
+      }
+      p {
+        margin: 15px 2px 0;
+        text-align: center;
+        font-style: italic;
+        color: #ead3ac;
+        text-shadow: 0 2px 2px #100906;
+      }
+      @media (max-width: 620px) {
+        body {
+          padding: 10px;
+        }
+        header {
+          flex-wrap: wrap;
+        }
+        a {
+          font-size: 13px;
+        }
+        .leyenda {
+          padding: 0 2px;
+        }
+        .leyenda button {
+          font-size: 12px;
+        }
+        .muestra > i:after {
+          font-size: 19px;
+          line-height: 21px;
+          width: 38px;
+          height: 23px;
+        }
+        nav {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+        }
+        nav button {
+          font-size: 14px;
+        }
+        nav button[hidden] + button {
+          grid-column: 1 / -1;
+          border-left: none;
+        }
+        nav button:nth-child(n + 3) {
+          border-top: 1px solid #94835868;
+        }
+        p {
+          font-size: 15px;
+          line-height: 1.45;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Cofre B1</h1>
+        <a
+          href="http://127.0.0.1:43218/velada/?escena=paso&amp;talla=cofre"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Probar en 3D ↗</a
+        >
+      </header>
+      <section aria-label="Comparar las siluetas del cofre en vista cenital">
+        <div class="leyenda">
+          <button id="fuente" title="Mostrar toda la referencia">
+            Original de Foundry
+          </button>
+          <button id="elegida" title="Mostrar toda la talla" aria-live="polite">
+            Acabado B en Tallas
+          </button>
+        </div>
+        <div class="muestra">
+          <img
+            id="referencia"
+            class="origen"
+            alt="Referencia cenital de Foundry"
+          />
+          <div class="derecha">
+            <img
+              hidden
+              class="visor"
+              id="anterior"
+              alt="Cofre anterior de la mesa"
+              src="../../docs/design/references/cofre-b1/tallado/anterior.png"
+            />
+            <img
+              hidden
+              class="visor"
+              id="primera"
+              alt="Primer modelo de Blender en el juego"
+              src="../../docs/design/references/cofre-b1/tallado/primera-talla.png"
+            />
+            <img
+              class="visor"
+              id="segunda"
+              alt="Nuevo modelo oscuro y mate en el juego"
+              src="../../docs/design/references/cofre-b1/tallado/segunda-talla.png"
+            />
+            <img
+              hidden
+              class="estudio"
+              id="estudio"
+              alt="Nuevo modelo a la luz de estudio en Cycles"
+              src="../../docs/design/references/cofre-b1/tallado/cenital.png"
+            />
+          </div>
+          <i></i>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            aria-label="Parte visible de la referencia de la izquierda"
+          />
+        </div>
+        <nav aria-label="Versión a la derecha">
+          <button
+            aria-pressed="false"
+            aria-controls="anterior"
+            data-titulo="Mesa anterior"
+          >
+            Mesa anterior
+          </button>
+          <button
+            aria-pressed="false"
+            aria-controls="primera"
+            data-titulo="Primera talla en juego"
+          >
+            Primera talla
+          </button>
+          <button
+            aria-pressed="true"
+            aria-controls="segunda"
+            data-titulo="Acabado B en Tallas"
+          >
+            Acabado B
+          </button>
+          <button
+            aria-pressed="false"
+            aria-controls="estudio"
+            data-titulo="Acabado B en Cycles"
+          >
+            Estudio B
+          </button>
+        </nav>
+      </section>
+      <p>
+        Arrastra la guía o pulsa un título para ver la pieza entera. Se iguala
+        el ancho y se conserva la proporción de cada caja.
+      </p>
+    </main>
+    <script>
+      const muestra = document.querySelector('.muestra');
+      const guia = document.querySelector('input');
+      const derecha = document.querySelector('#elegida');
+      const izquierda = document.querySelector('#fuente');
+      const referencia = document.querySelector('#referencia');
+      const opciones = document.querySelectorAll('nav button');
+      function comparar(valor) {
+        guia.value = valor;
+        muestra.style.setProperty('--x', guia.value + '%');
+        guia.setAttribute(
+          'aria-valuetext',
+          guia.value +
+            ' % ' +
+            izquierda.textContent +
+            ', ' +
+            (100 - guia.value) +
+            ' % ' +
+            derecha.textContent
+        );
+      }
+      function elegir(boton) {
+        for (const otro of opciones) {
+          otro.setAttribute('aria-pressed', String(otro === boton));
+          document.getElementById(otro.getAttribute('aria-controls')).hidden =
+            otro !== boton;
+        }
+        derecha.textContent = boton.dataset.titulo;
+        comparar(guia.valueAsNumber === 100 ? 50 : guia.value);
+      }
+      for (const boton of opciones) boton.onclick = () => elegir(boton);
+      guia.oninput = () => comparar(guia.value);
+      izquierda.onclick = () => comparar(guia.valueAsNumber === 100 ? 50 : 100);
+      derecha.onclick = () => comparar(guia.valueAsNumber === 0 ? 50 : 0);
+      // El original se queda en el equipo de Arcana. En otras copias
+      // del proyecto la pieza anterior ocupa la izquierda de la guía.
+      referencia.onerror = () => {
+        referencia.onerror = null;
+        const anterior = document.querySelector('#anterior');
+        referencia.src = anterior.src;
+        referencia.alt = izquierda.textContent = 'Mesa anterior';
+        referencia.className = 'visor';
+        document.querySelector('[aria-controls="anterior"]').hidden = true;
+        comparar(guia.value);
+      };
+      referencia.src =
+        '../../output/playwright/patio-relieve/referencias-locales/Chest_Large_Wood_Walnut_B1_2x1.webp';
+      comparar(50);
+    </script>
+  </body>
+</html>

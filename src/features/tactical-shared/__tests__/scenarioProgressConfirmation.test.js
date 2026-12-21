@@ -15,6 +15,26 @@ jest.mock('firebase/firestore', () => ({
   updateDoc: jest.fn(),
 }));
 
+test('opening a library summary starts with an empty item list and opening a full scenario keeps its pieces', () => {
+  const setActiveScenario = jest.fn();
+  const lastRemoteScenarioItemsRef = { current: [{ id: 'previous-piece' }] };
+  const controller = createCanvasScenarioController({
+    lastRemoteScenarioItemsRef, setActiveScenario,
+    localUnsavedEditsRef: {}, localUnsavedConfigEditsRef: {}, localUnsavedScenarioEditsRef: {}, recentLocalWritesRef: {},
+    pendingBoardHandTransferLocksRef: { current: new Set() },
+    setPendingImageFile: jest.fn(), setViewMode: jest.fn(),
+  });
+  const summary = { id: 'new-map', name: 'Encuentro' };
+  controller.loadScenario(summary);
+  expect(setActiveScenario).toHaveBeenLastCalledWith({ ...summary, items: [] });
+  expect(lastRemoteScenarioItemsRef.current).toEqual([]);
+
+  const scene = { ...summary, items: [{ id: 'new-piece' }] };
+  controller.loadScenario(scene);
+  expect(setActiveScenario).toHaveBeenLastCalledWith(scene);
+  expect(lastRemoteScenarioItemsRef.current).toBe(scene.items);
+});
+
 test.each(['canvas_scenarios', 'board_scenarios'])('manual state removal reconciles Canvas protection only (%s)', scenarioCollectionName => {
   const protectedToken = applyArcaneBarrier({ id: 'hero', status: ['oculto'], stats: { cd: { current: 4, max: 4 } } },
     { castId: 'cast', now: 123, protections: ['critico'] });

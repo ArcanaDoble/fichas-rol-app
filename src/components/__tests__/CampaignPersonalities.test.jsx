@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import ClassList from '../ClassList';
 
 jest.mock('../../firebase', () => ({ db: {}, storage: {} }));
-jest.mock('../../utils/storage', () => ({ uploadDataUrl: jest.fn() }));
+jest.mock('../../utils/storage', () => ({ uploadDataUrl: jest.fn(), uploadFile: jest.fn() }));
 jest.mock('firebase/firestore', () => ({
   addDoc: jest.fn(), collection: jest.fn(), deleteDoc: jest.fn(), doc: jest.fn(),
   getDoc: jest.fn(), getDocs: jest.fn(), onSnapshot: jest.fn(), query: jest.fn(),
@@ -43,6 +43,10 @@ beforeEach(() => {
   firestore.getDoc.mockImplementation(async (ref) => ({ exists: () => records.has(ref.path), data: () => records.get(ref.path) }));
   firestore.setDoc.mockImplementation(async (ref, value) => records.set(ref.path, { ...records.get(ref.path), ...value }));
   firestore.onSnapshot.mockImplementation((ref, onNext) => {
+    if (ref.path?.endsWith('/canvas/appearance')) {
+      onNext({ data: () => records.get(ref.path) });
+      return jest.fn();
+    }
     onNext({ docs: [], empty: true, forEach: () => {} });
     return jest.fn();
   });
@@ -71,6 +75,37 @@ const save = async () => {
   fireEvent.click(document.getElementById('save-btn-sidebar'));
   await waitFor(() => expect(document.getElementById('save-btn-sidebar')).toHaveTextContent('Guardado'));
 };
+
+test('the token editor saves the selected personality independently of the active sheet and its portraits', async () => {
+  const artPath = characterPath + '/canvas/appearance';
+  const originalCharacter = { ...records.get(characterPath) };
+  const upload = require('../../utils/storage').uploadFile;
+  upload.mockResolvedValue('/taiga-custom.webp');
+  records.set(artPath, { yerma: '/yerma-custom.webp' });
+  const editor = async name => {
+    select(name);
+    fireEvent.click(screen.getByRole('button', { name: 'Editar retrato y token' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Token', exact: true }));
+    return screen.findByRole('img', { name: 'Figura de ' + name });
+  };
+  const view = open();
+  await screen.findByRole('button', { name: 'Editar estadísticas' });
+  expect(await editor('Taiga')).toHaveAttribute('src', '/campaign-tokens/taiga.webp');
+  fireEvent.change(screen.getByLabelText('Imagen del token de Taiga'), {
+    target: { files: [new File(['figure'], 'figura.png', { type: 'image/png' })] },
+  });
+  expect(await screen.findByText('Token de Taiga guardado.')).toBeInTheDocument();
+  expect(upload).toHaveBeenCalledWith(expect.any(File), expect.stringMatching(/^CanvasTokens\/yerma-test\/taiga\/.+\.png$/));
+  expect(records.get(artPath)).toEqual({ yerma: '/yerma-custom.webp', taiga: '/taiga-custom.webp' });
+  expect(records.get(characterPath)).toEqual(originalCharacter);
+  view.unmount();
+  open();
+  await screen.findByRole('button', { name: 'Editar estadísticas' });
+  for (const [name, image] of [['Yerma', '/yerma-custom.webp'], ['Taiga', '/taiga-custom.webp'], ['Tundra', '/campaign-tokens/tundra.webp']]) {
+    expect(await editor(name)).toHaveAttribute('src', image);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar', exact: true }));
+  }
+});
 
 test('three personalities retain separate stats and dice after saving and reopening, with shared equipment', async () => {
   const view = open();
@@ -185,7 +220,7 @@ test('editing a personality portrait uses separate files and preserves the saved
     const view = open();
     await screen.findByRole('button', { name: 'Editar estadísticas' });
     select('Taiga');
-    fireEvent.click(screen.getByRole('button', { name: 'Editar Retrato' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar retrato y token' }));
     const cropActions = screen.getByRole('button', { name: 'Cancelar' }).parentElement;
     fireEvent.click(within(cropActions).getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument());

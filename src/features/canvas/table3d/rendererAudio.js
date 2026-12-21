@@ -7,13 +7,15 @@ const takes = {
   rub: [13, 4],
   felt: [0, 4],
 };
-const bagTakes = { open: 0, close: 2, coin: 3 };
+const bagTakes = { open: 0, fold: 1, close: 2, coin: 3, coins: 4 };
 
 export function createTableAudio() {
   let context,
     bus,
     disposed = false,
     muted = false;
+  const lidVoices = new Set();
+  let leatherTake = 0;
   const banks = new Map(),
     previous = new Map();
   async function loadBank(name, audioContext) {
@@ -46,7 +48,7 @@ export function createTableAudio() {
       /* Device may be in silent mode. */
     }
   }
-  function play(kind, strength = 0.5) {
+  function play(kind, strength = 0.5, delay = 0) {
     if (
       disposed ||
       muted ||
@@ -70,24 +72,71 @@ export function createTableAudio() {
       filter = context.createBiquadFilter(),
       gain = context.createGain();
     source.buffer = buffer;
-    source.playbackRate.value = 0.9 + 0.14 * Math.random();
+    source.playbackRate.value = bag ? 0.965 + 0.07 * Math.random() : 0.9 + 0.14 * Math.random();
     filter.type = 'lowpass';
     filter.frequency.value =
       (kind === 'rub' ? 3400 : 12000) * (0.34 + 0.65 * Math.min(1, strength));
     gain.gain.value =
       Math.min(0.9, 0.05 + strength * 0.58) *
       (kind === 'rub' ? 0.35 : kind === 'close' ? 0.62 : 1);
-    source.connect(filter).connect(gain).connect(bus);
+    if (bag) {
+      gain.gain.value = strength;
+      source.connect(gain).connect(bus);
+    } else source.connect(filter).connect(gain).connect(bus);
+    const voice = { source, gain };
+    if (['open', 'fold', 'close'].includes(kind)) lidVoices.add(voice);
     source.onended = () => {
+      lidVoices.delete(voice);
       source.disconnect();
       filter.disconnect();
       gain.disconnect();
     };
-    source.start(now, offset, bag ? 0.42 : 0.158);
+    source.start(now + delay, offset, bag ? 0.4 : 0.158);
+  }
+  function lid(open, flap, reduced) {
+    for (const { source, gain } of lidVoices) {
+      gain.gain.setTargetAtTime(0, context.currentTime, 0.004);
+      source.stop(context.currentTime + 0.018);
+    }
+    lidVoices.clear();
+    if (open) {
+      play(leatherTake++ % 2 ? 'fold' : 'open', 0.68, reduced ? 0 : 0.032);
+    } else {
+      const animation = flap?.getAnimations().find((a) => a.transitionProperty === '--patio-bag-tip');
+      const timing = animation?.effect.getComputedTiming();
+      play('close', 0.66, timing ? (timing.delay + timing.activeDuration * 0.72) / 1000 : 0);
+    }
+  }
+  function tone(type, from, to, duration, volume, delay = 0) {
+    if (muted || disposed || context?.state !== 'running' || document.hidden) return;
+    const time = context.currentTime + delay;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(from, time);
+    oscillator.frequency.exponentialRampToValueAtTime(to, time + duration);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(volume, time + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    oscillator.connect(gain).connect(bus);
+    oscillator.start(time);
+    oscillator.stop(time + duration + 0.01);
+    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
   }
   return {
     unlock,
     play,
+    lid,
+    fracture(bounce) {
+      if (bounce) {
+        tone('triangle', bounce, 210, 0.075, 0.034);
+        return;
+      }
+      tone('sine', 145, 38, 0.23, 0.28);
+      tone('triangle', 590, 115, 0.115, 0.11);
+      tone('triangle', 1050, 270, 0.093, 0.084, 0.04);
+      tone('sine', 1620, 720, 0.085, 0.035, 0.125);
+    },
     mute(value) {
       muted = !!value;
       if (bus) bus.gain.value = muted ? 0 : 0.65;

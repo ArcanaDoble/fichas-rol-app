@@ -69,7 +69,7 @@ import DiceCalculator from './components/DiceCalculator';
 import BarraReflejos from './components/BarraReflejos';
 import { CharacterListView } from './components/CharacterListView';
 import CanvasSection from './components/CanvasSection';
-import Canvas3DEntry from './features/canvas/table3d/Canvas3DEntry';
+import { openPatio, showCanvas3DInClass } from './features/canvas/table3d/navigation';
 import BoardSection from './components/BoardSection';
 import CardBuilder from './components/CardBuilder';
 import DeckBuilderView from './components/DeckBuilderView';
@@ -1984,6 +1984,7 @@ function App() {
   const openFreeParry = freeParry?.open;
   const handleMasterSelection = useCallback(view => {
     if (view === 'parry-free') openFreeParry?.();
+    else if (view === 'canvas3d') openPatio('master');
     else setChosenView(view);
   }, [openFreeParry]);
   // Minijuego Barra-Reflejos
@@ -2005,7 +2006,6 @@ function App() {
   const [showPlayerMinimap, setShowPlayerMinimap] = useState(false);
   // Canvas para jugadores
   const [showPlayerCanvas, setShowPlayerCanvas] = useState(false);
-  const [playerTable3D, setPlayerTable3D] = useState(null);
   const [showPlayerBoard, setShowPlayerBoard] = useState(false);
   const [showPlayerBestiary, setShowPlayerBestiary] = useState(false);
   const [showPlayerClassList, setShowPlayerClassList] = useState(false);
@@ -2173,7 +2173,6 @@ function App() {
     setShowDiceCalculator(false);
     setShowBarraReflejos(false);
     setShowPlayerCanvas(false);
-    setPlayerTable3D(null);
     setShowPlayerBoard(false);
   };
   const eliminarFichaJugador = async () => {
@@ -4259,10 +4258,6 @@ function App() {
   }
 
   // FICHA JUGADOR
-  if (userType === 'player' && nameEntered && playerTable3D) {
-    return <Canvas3DEntry mode="player" owner={playerName} initialCharacter={playerTable3D.character}
-      onBack={() => { window.history.replaceState(null,'','/'); setPlayerTable3D(null); }}/>;
-  }
   if (userType === 'player' && nameEntered) {
     return withTooltips(
       <div className="min-h-screen bg-[#0b1120]">
@@ -4372,7 +4367,7 @@ function App() {
           </div>
         )}
 
-        <div style={{ display: showPlayerCanvas || showPlayerBoard ? 'none' : 'block' }}>
+        <div hidden={showPlayerCanvas || showPlayerBoard}>
 
           <CharacterListView
             playerName={playerName}
@@ -4388,7 +4383,7 @@ function App() {
             onLaunchMinimap={handleLaunchMinimap}
             onLaunchCanvas={handleLaunchCanvas}
             onLaunchBoard={handleLaunchBoard}
-            onLaunchCanvas3D={character => setPlayerTable3D({ character })}
+            onLaunchCanvas3D={showCanvas3DInClass() ? () => openPatio() : undefined}
             onBack={() => {
               setNameEntered(false);
               setPlayerName('');
@@ -7074,9 +7069,6 @@ function App() {
     return <MasterMenu onSelect={handleMasterSelection} onBackToMain={volverAlMenu} />;
   }
 
-  if (userType === 'master' && authenticated && chosenView === 'canvas3d') {
-    return <Canvas3DEntry mode="master" onBack={() => { window.history.replaceState(null,'','/'); setChosenView(null); }}/>;
-  }
   // Canvas tactico unico del proyecto.
   if (userType === 'master' && authenticated && chosenView === 'canvas') {
     return (

@@ -199,7 +199,7 @@ const updateUsage = async (delta) => {
 };
 
 export const uploadFile = async (file, path) => {
-  const { file: uploadable, optimized } = await optimizeImageFile(file);
+  const { file: uploadable, optimized } = await optimizeImageFile(file, getUploadPreset(path));
   const uploadPath = optimized
     ? withWebpExtension(path)
     : path;

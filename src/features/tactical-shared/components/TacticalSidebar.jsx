@@ -17,6 +17,7 @@ import { AccessPanel } from './sidebar/AccessPanel';
 import { GridConfigPanel } from './sidebar/GridConfigPanel';
 import { TokenLibraryPanel } from './sidebar/TokenLibraryPanel';
 import { AppearancePanel } from './sidebar/AppearancePanel';
+import PatioCopyPanel from './sidebar/PatioCopyPanel';
 import { PlayerTokensPanel } from './sidebar/PlayerTokensPanel';
 import { TokenInspectorPanel } from './sidebar/TokenInspectorPanel';
 
@@ -247,6 +248,9 @@ export const CanvasSidebar = ({
                     }} />
 
                                 {/* --- TAB: CONFIGURACIÓN (MASTER ONLY) --- */}
+                                {process.env.NODE_ENV === 'development' && activeTab === 'CONFIG' && isMaster && !isPlayerView && !isBoardMode && activeScenario?.id && (
+                                    <PatioCopyPanel key={activeScenario.id} scenario={activeScenario} config={gridConfig} />
+                                )}
                                 <GridConfigPanel {...{
                         activeTab, applyBackgroundGridPreset, backgroundGridPresets, clearBackgroundImage, commitGridDraft, currentBackgroundGridPresetIndex,
                         fileInputRef, finiteGridHeight, finiteGridWidth, gridConfig, gridInputDrafts, handleConfigChange,
@@ -267,7 +271,7 @@ export const CanvasSidebar = ({
 
 
 
-                                <div className="w-full h-px bg-slate-800/50"></div>
+                                {activeTab !== 'INSPECTOR' && <div aria-hidden="true" className="w-full h-px bg-slate-800/50" />}
 
                                 {/* 5. Estilo Visual (MASTER ONLY) --- */}
                                 <AppearancePanel {...{

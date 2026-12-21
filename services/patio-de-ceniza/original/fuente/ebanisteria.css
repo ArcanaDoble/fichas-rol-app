@@ -1,0 +1,91 @@
+/* Madera encerada, cantos laminados y rebajes tallados de la mesa de Bran. */
+[data-encaje] #player-mat{padding-bottom:19px}
+#player-mat .tool-tile,.bench-held .tool-tile{
+  --edge:clamp(3px,.42vw,7px);border:1px solid #8b633d;border-top-color:#caab7b;border-left-color:#b49163;border-bottom:0;
+  border-radius:4px 5px 3px 4px;background:#825637 var(--tablet-wood) center/cover;
+  box-shadow:inset 0 1px #ead1a277,0 2px #7f5637,0 3px #ab7b4c,0 4px #57402c,1px 6px 3px #0c100ac2;
+}
+.tool-tile .tool-skin{inset:var(--edge,5px) var(--edge,5px) 22%;border:1px solid #452e20;box-shadow:0 0 0 1px #d1b48766;border-radius:1px}
+.tool-skin>img{object-position:50% 42%}.tool-tile.greatsword .tool-skin>img{width:100%;object-position:50% 48%}
+.tool-tile .tool-skin::after{background:linear-gradient(0deg,#1c1c1b8c,transparent 62%)}
+.tool-tile .tool-letter{left:calc(var(--edge,5px) + 3px);bottom:3px;right:4px;max-width:100%;color:#fff0d1;text-shadow:0 1px #26170e,0 0 3px #3d2919}
+.tool-tile .tool-letter b{font-size:clamp(12px,1.28vw,18px)}.tool-tile .tool-letter small{font-size:clamp(9px,.86vw,12px)}
+.mould .tool-tile .die-bunks{right:calc(var(--edge) + 3px)}.tool-tile[data-lifted=true]{opacity:.20}
+.mould{margin-bottom:3px}
+#stone-cup{position:relative;overflow:visible}
+#life-stones .stone-seat{overflow:visible}
+#player-mat .life-stone,.bench-held .life-stone{background:none;border:0;box-shadow:none;transition:none}
+.life-stone>i{position:absolute;inset:0;pointer-events:none;
+  border-radius:3px;border:1px solid #77392c;border-top-color:#e1a28b;background:#753423;
+  box-shadow:inset 0 0 0 1px #d98f734b,0 2px #753d2d,0 3px #4d2c22,1px 4px 2px #18181377;
+}
+.life-stone>i::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #e6ac8d82}
+#player-mat .life-stone[data-lost=true]{filter:none}
+#stone-cup .life-stone{inset:auto;left:50%;top:37%;width:61%;height:64%;transform:translate(calc(-50% + var(--fan,0)*3px),-50%) rotate(calc(var(--fan,0)*9deg))}
+#loose-gear [data-board=true]{position:absolute!important;display:block!important;pointer-events:none!important;opacity:0!important;margin:0;padding:0;transform:none!important;}
+#equipment-leaf{position:relative;margin:4px 0 0;display:grid;grid-template-columns:1fr 1.65fr 2.1fr;gap:clamp(6px,2vw,27px);padding:8px 15px 9px;
+  background:linear-gradient(180deg,#211b16af,transparent 11%,#2d221a30 90%,#191a14b3),var(--tablet-wood) center/cover;
+  border:1px solid #34251b;box-shadow:inset 0 1px 1px #eed2a48a,0 1px #bd9262;border-radius:2px;color:#f4e2c1;transform-origin:top;
+}
+#equipment-leaf[hidden]{display:none}
+#equipment-leaf::before,#equipment-leaf::after{content:'';position:absolute;top:-6px;left:15%;width:21px;height:6px;border:1px solid #583d21;border-radius:2px;background:linear-gradient(#8a6c43,#e0bc81 35%,#8b673e 65%,#5a442b);box-shadow:1px 1px #352919}
+#equipment-leaf::after{left:auto;right:15%}
+.leaf-group{min-width:0}.leaf-group h3{margin:0 1px 4px;font:600 clamp(10px,1.2vw,14px)/1.1 "Cinzel de clase",Georgia;color:#ffebc4;text-shadow:0 1px #32251b}
+.leaf-wells{display:flex;gap:5px}.leaf-socket{position:relative;flex:1;min-width:0;height:clamp(48px,7vh,68px);isolation:isolate;}
+.leaf-socket>button:first-child,.leaf-socket .tool-tile{position:absolute;inset:0;width:100%;height:100%}
+.leaf-socket>button:first-child{overflow:hidden;background:linear-gradient(148deg,#271f1ae0,#58473775),var(--tablet-wood) center/cover;border:1px solid #413322;border-bottom-color:#cca478;box-shadow:inset 1px 2px 3px #17140f;cursor:pointer;color:#beaa8a;font:600 12px Georgia;border-radius:4px}
+.leaf-socket>button:first-child:empty::after{content:'';position:absolute;inset:20% 30%;border:1px solid #a98d6559;box-shadow:0 1px #2e281c;border-radius:30% 30% 40% 40%}
+.leaf-socket[data-slot^=acc]>button:first-child:empty::after{inset:25% 36%;border-radius:50%;border-width:2px}
+.leaf-socket .tool-tile .tool-skin{inset:3px 3px 19%}.leaf-socket .tool-letter{bottom:2px;left:4px}.leaf-socket .tool-letter b{font-size:clamp(10px,1.08vw,15px)}.leaf-socket .tool-letter small{display:none}
+.tool-tile:is(.potion,.bandage,.scroll) .tool-skin>img{object-fit:cover;object-position:50% 47%}
+.leaf-socket.fits-piece>button:first-child,.mould .empty-hand.fits-piece{outline:2px solid #dfbe84;outline-offset:-2px;box-shadow:inset 0 0 8px #deb77b50}
+#mat-lip{display:flex;z-index:8;gap:6px;left:50%;bottom:-8px;width:99px;height:32px;padding:0 4px 2px;color:#f2dfb9;border:0;border-radius:4px 4px 36% 36%;
+  background:linear-gradient(#34261ce0 1%,#674a30a3 22%,#82604096 44%,#35281cbf),var(--tablet-wood) center/cover;
+  box-shadow:inset 0 1px #c4a37d,0 2px #4b3525,0 3px 2px #140f0bbf;font:600 12px Georgia;cursor:grab}
+#mat-lip i{width:19px;height:12px;border-radius:10% 10% 60% 60%;background:linear-gradient(#30251b,#56402c);border:1px solid #402e20;box-shadow:inset 0 2px 3px #231a14,0 1px #c9a67b}
+#mat-lip::before{content:'';position:absolute;inset:-6px 0}
+@media(max-width:620px){
+ [data-encaje] #player-mat{bottom:max(12px,env(safe-area-inset-bottom));padding-bottom:15px}
+ #mat-lip{height:23px;font-size:11px;width:84px}
+ #equipment-leaf{padding:5px 5px 7px;gap:6px;grid-template-columns:.94fr 1.52fr 2fr}
+ .leaf-wells{gap:3px}.leaf-socket{height:clamp(39px,6vh,55px)}.leaf-group h3{font-size:10px}
+ .tool-tile .tool-letter b{font-size:clamp(11px,3.2vw,14px)}.tool-tile .tool-letter small{font-size:9px}
+ [data-encaje] #player-mat.close-up{--bay-height:clamp(72px,12vh,100px)}
+ #vital-rack{min-height:24px}.stone-seat{width:clamp(16px,5.25vw,24px);height:17px}
+ #stone-cup{width:25px;height:18px}.leaf-socket .tool-letter b{font-size:10px}.close-up .stone-seat{height:19px}
+}
+@media(min-width:621px) and (max-height:535px){
+ [data-encaje] #player-mat{padding-bottom:16px}
+ [data-encaje] #player-mat.close-up{--bay-height:clamp(42px,12vh,68px);width:clamp(248px,38vw,370px)}
+ #equipment-leaf{gap:4px;padding:5px 4px}.leaf-wells{gap:2px}.leaf-socket{height:36px}.leaf-group h3{font-size:10px}
+ #mat-lip{height:22px;width:82px;font-size:11px}
+}
+@media(max-width:360px){.mould .tool-letter small{font-size:0}.mould .tool-letter small::after{content:attr(data-compact);font-size:10px}.close-up .mat-identity{height:46px}#equipment-leaf{padding-top:3px}}
+@media(prefers-reduced-motion:no-preference){#equipment-leaf:not([hidden]){animation:extend-leaf .22s ease-out}@keyframes extend-leaf{from{transform:perspective(550px) rotateX(-19deg);filter:brightness(.76)}to{transform:none;filter:brightness(1)}}}
+
+.tool-tile{box-sizing:border-box;touch-action:none}
+.tool-tile .card-handle{position:absolute;inset:0;z-index:2;width:100%;height:100%;background:none;border:0;padding:0;cursor:grab;touch-action:none}
+.tool-tile .tool-skin,.tool-tile .tool-letter{pointer-events:none}
+.mould .tool-tile .tool-skin{bottom:clamp(23px,3.4vh,37px)}
+.mould .tool-tile .tool-letter{bottom:4px;left:calc(var(--edge) + 1px)}
+.mould .tool-letter b,.mould .tool-letter small{line-height:1.08;white-space:nowrap}
+.tool-tile .die-bunks{z-index:4;gap:3px;pointer-events:none}
+.tool-tile .die-bunk{box-sizing:border-box;cursor:grab;pointer-events:auto;touch-action:none;overflow:visible;clip-path:none;padding:0;border:0;box-shadow:none;background:none;border-radius:0}
+.die-bunk::before{inset:6%;border-radius:18%;box-shadow:inset 1px 2px 3px #17100e,0 1px #dab480;background:#3a3128}
+.greatsword .die-bunk::before{clip-path:polygon(50% 0,98% 40%,98% 61%,50% 100%,2% 61%,2% 40%);background:#332f28}
+.die-bunk canvas{display:block;width:100%;height:100%;position:relative;z-index:1;pointer-events:none;filter:drop-shadow(1px 2px 1px #17140fc4)}
+.die-bunk[data-away=true] canvas{visibility:hidden}.die-bunk[data-ready=true]::before{background:#806140;box-shadow:inset 0 0 0 1px #ebbf84,0 1px #ccb082}
+.tool-tile[data-armed=true] .die-bunk{box-shadow:none}.leaf-socket .die-bunks{top:2px;right:2px}.leaf-socket .die-bunk{width:clamp(20px,2.5vw,34px);height:clamp(20px,2.5vw,34px)}
+@media(max-width:620px){.mould .tool-tile .tool-letter{bottom:4px}.tool-tile .die-bunks{gap:1px}.mould .tool-tile .tool-skin{bottom:23px}.tool-tile .die-bunk{min-width:25px;min-height:25px}}
+@media(max-height:535px) and (min-width:621px){.mould .tool-tile .tool-letter{bottom:3px}.mould .tool-tile .tool-skin{bottom:20px}.mould .tool-tile .tool-letter b{font-size:12px}.mould .tool-tile .tool-letter small{font-size:9px}}
+
+@media(max-width:620px){
+  #equipment-leaf{grid-template-columns:1fr 2fr;row-gap:5px}
+  #equipment-leaf .leaf-group:last-child{grid-column:1/-1}
+  #equipment-leaf .leaf-group:last-child .leaf-socket{height:clamp(42px,6.8vh,58px)}
+  .leaf-socket[data-slot^=inv] .tool-skin>img{object-position:50% 38%}
+}
+@media(max-width:360px){
+  .mould .greatsword .tool-letter small{font-size:10px}
+  .mould .greatsword .tool-letter small::after{content:none}
+}

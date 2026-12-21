@@ -21,7 +21,7 @@ async function exercise(browser, touch) {
       errors.push(m.text());
   });
   try {
-    await page.goto(origin + '/canvas-3d?direccion');
+    await page.goto(origin + '/canvas-3d?direccion&motor=noma');
     await page.getByRole('button', { name: 'Abrir mesa como máster' }).click();
     await page.waitForFunction(
       () =>
@@ -105,6 +105,14 @@ async function exercise(browser, touch) {
           (p) => p.kind === 'enemy'
         ).id
     );
+    const resting = await page.evaluate((pieceId) => {
+      const pieces = JSON.parse(window.render_game_to_text()).pieces;
+      return {
+        pawn: pieces.find((p) => p.id === pieceId),
+        hasIdleDice: pieces.some((p) => p.kind === 'die' && p.parentId === pieceId),
+      };
+    }, id);
+    assert.equal(resting.hasIdleDice, false, 'una criatura en reposo solo muestra su peana');
     const destination = { x: 4.5, z: 1.5 };
     const [start, end] = await page.evaluate(
       ([id, to]) => [
@@ -113,6 +121,14 @@ async function exercise(browser, touch) {
       ],
       [id, destination]
     );
+    const diceBesidePawn = (enemyId) =>
+      JSON.parse(window.render_game_to_text()).pieces.some((p) => p.kind === 'die' && p.parentId === enemyId);
+    const tapPawn = () => touch ? page.touchscreen.tap(start.x, start.y) : page.mouse.click(start.x, start.y);
+    await tapPawn();
+    await page.waitForFunction(diceBesidePawn, id);
+    await tapPawn();
+    assert.equal(await page.evaluate(diceBesidePawn, id), false,
+      'al cerrar la selección vuelven a quedar recogidos');
     const pen = touch ? await page.context().newCDPSession(page) : null;
     if (pen)
       await pen.send('Input.dispatchTouchEvent', {
@@ -138,9 +154,15 @@ async function exercise(browser, touch) {
     await page.waitForFunction(() => {
       const state = JSON.parse(window.render_game_to_text());
       return (
-        state.held && state.destination?.x === 4 && state.destination.z === 1
+        state.held && state.destination?.x === 4 && state.destination.z === 1 &&
+        state.destinationLift > 0.03
       );
     });
+    const carried = await page.evaluate((id) =>
+      JSON.parse(window.render_game_to_text()).pieces.find((p) => p.id === id), id);
+    assert.ok(carried.height > resting.pawn.height + 0.16, 'se eleva la peana');
+    assert.ok(Math.abs(carried.rotation[0]) + Math.abs(carried.rotation[2]) > 0.03,
+      'el agarre inclina el retrato');
     if (output)
       await page.screenshot({
         path: path.join(
@@ -165,20 +187,22 @@ async function exercise(browser, touch) {
     );
     const frames = await page.evaluate(async (id) => {
       const values = [];
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 18; i++) {
         const p = JSON.parse(window.render_game_to_text()).pieces.find(
           (p) => p.id === id
         );
-        values.push({ x: p.x, z: p.z });
+        values.push({ x: p.x, z: p.z, height: p.height });
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
       return values;
     }, id);
-    for (const p of frames)
-      assert.ok(
-        Math.hypot(p.x - destination.x, p.z - destination.z) < 0.35,
-        JSON.stringify(frames)
-      );
+    assert.ok(frames[0].height > resting.pawn.height + 0.08, 'soltar conserva la altura inicial');
+    assert.ok(frames.at(-1).height < frames[0].height - 0.06, 'la peana desciende mientras espera');
+    const distanceAtRelease = Math.hypot(carried.x - destination.x, carried.z - destination.z);
+    for (const p of frames) {
+      assert.ok(Math.hypot(p.x - destination.x, p.z - destination.z) <= distanceAtRelease + 0.15,
+        JSON.stringify(frames));
+    }
     await page.waitForFunction(
       ([id, to]) => {
         const view = JSON.parse(window.render_game_to_text()),

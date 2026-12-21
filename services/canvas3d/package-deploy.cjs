@@ -19,7 +19,7 @@ async function packageDeploy() {
     'package.json', 'package-lock.json']) await copy('services/canvas3d/' + filename);
   const shared = 'src/features/canvas/table3d';
   for (const filename of await fs.readdir(path.join(project, shared))) {
-    if (/^game(?:[A-Z][a-zA-Z]+)?\.cjs$/.test(filename) || ['gamePieces.js','gameSightMask.js'].includes(filename)) await copy(shared + '/' + filename);
+    if (/^game(?:[A-Z][a-zA-Z]+)?\.cjs$/.test(filename) || ['gamePieces.js','gameSightMask.js','gameLoot.js'].includes(filename)) await copy(shared + '/' + filename);
   }
   await copy('public/canvas3d');
   await copy('public/scenery');

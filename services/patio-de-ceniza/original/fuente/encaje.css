@@ -1,0 +1,213 @@
+/* El tablero personal y sus encajes comparten la perspectiva y los materiales de la mesa. */
+body[data-encaje]{--brass:#c5a374;--bone:#f3dfb6;--rule:#b3996d66}
+[data-encaje] #scene{--arena-middle:50%;--mat-padding:12px;--arena-right:0px}
+[data-encaje] #hint,[data-encaje] #hand{left:var(--arena-middle)}
+[data-encaje] #hint{width:min(var(--arena-width,90%),650px);padding:0 9px}
+[data-encaje] #hint-title{color:#efdfbd;font-size:clamp(13px,1.4vw,16px);line-height:1.22}
+[data-encaje] #implements{display:none}
+[data-encaje] #bag-dock{right:calc(var(--arena-right) + var(--gear-margin))}
+[data-encaje] .mast button#reset{display:flex!important;padding:0;min-width:38px;height:42px;justify-content:center}
+[data-encaje] #reset span{display:none}
+[data-encaje] #player-mat{
+  --bay-height:clamp(80px,11vh,110px);--notch:6px;
+  position:absolute;z-index:5;box-sizing:border-box;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:min(92%,900px);padding:7px 9px 9px;isolation:isolate;border-radius:6px 6px 9px 9px;
+  background:linear-gradient(178deg,#c4a577 0,#714f32 3%,#59422d 7%,#714f36 91%,#422e23 98%);border:1px solid #a38a60;
+  box-shadow:0 2px 0 #4b3425,0 4px 0 #36281d,0 5px 0 #281d17,0 8px 10px #070504b0;touch-action:manipulation;
+}
+#player-mat::before{content:'';position:absolute;inset:2px;z-index:-1;border:1px solid #dfc69b47;border-radius:4px;pointer-events:none;
+  background-image:var(--wood);background-size:100% 140%;mix-blend-mode:soft-light;opacity:.88}
+.mat-surface{
+  position:relative;display:grid;grid-template-columns:clamp(84px,9vw,118px) minmax(0,1fr);grid-template-areas:'identity gear' 'identity resources';column-gap:16px;row-gap:8px;
+  padding:11px 16px 9px 12px;color:#ebd7b3;border:1px solid #382d24;outline:1px solid #b59b6b94;
+  background-color:#303c33;background-image:linear-gradient(105deg,#1b251f64,transparent 49%,#151c1a72),var(--lining);
+  background-size:100% 100%,216px 136px;box-shadow:inset 0 2px 5px #151b17d9,inset 0 -1px #a99c7650;border-radius:3px;
+}
+.mat-identity{grid-area:identity;display:grid;grid-template-rows:minmax(0,1fr) 30px;position:relative;min-width:0;border:1px solid #8c7853;background:#211f1d;box-shadow:1px 2px 2px #0d100ca8,inset 0 1px #ead3a4;isolation:isolate}
+#mat-portrait{position:relative;width:100%;border:0;background:#343028;overflow:hidden;padding:0;min-height:42px;color:var(--bone);isolation:isolate}
+#mat-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 26%;z-index:-2}
+#mat-portrait::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#171c1de0,transparent 55%)}
+#mat-portrait span{position:absolute;inset:auto 0 3px;text-shadow:0 2px 2px #161511;font:600 clamp(18px,2.3vw,28px)/1 "Cinzel de clase",Cinzel,serif}
+#mat-stance{padding:0;border:0;border-top:1px solid #95795177;background:linear-gradient(#463e2e,#342d25);color:#dbc497;font:italic 12px Georgia}
+#mat-stance[aria-pressed=true]{color:#ffe1bd;background:#623429}
+#mat-stance:disabled{opacity:.64;cursor:default}
+.mat-gear{grid-area:gear;min-width:0;display:grid;grid-template-columns:minmax(0,1.22fr) clamp(23px,3vw,40px) minmax(0,1fr);align-items:stretch}
+.gear-bay{min-width:0}
+.bay-legend{display:flex;align-items:center;gap:9px;min-height:21px;margin:0 1px 4px;font:600 13px/1 "Cinzel de clase",Cinzel,serif;letter-spacing:.045em;color:#f0d9ae;text-shadow:0 1px 1px #161b17}
+.bay-legend::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#c2a57a80,#c2a57a09)}
+#mat-cd{order:2;white-space:nowrap;color:#e9dbc3;letter-spacing:.09em;font:700 11px/1 Georgia}
+.sheath .bay-legend{color:#d4bd96}
+.mould{
+  --bed-walnut:linear-gradient(155deg,#1d1611d6,#211c17a6 52%,#33271bc2),var(--tablet-wood) center 67%/200px 84px,#30241a;
+  --bed-shadow:inset 1px 3px 4px #100d09d6,inset 0 -1px #9577514d,0 1px #bdab762d;
+  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,.53vw,9px);
+  align-items:stretch;min-width:0;height:var(--bay-height);
+}
+.empty-hand,.tool-tile{grid-row:1;min-width:0;margin:0}
+.left-hand,.axe,.shield-piece{grid-column:1}.right-hand,.shield-piece{grid-column:2}.greatsword{grid-column:1/-1}
+.mould .empty-hand{
+  position:relative;display:grid;place-items:center;padding:0;overflow:visible;border:0;border-radius:3px;
+  background:var(--bed-walnut);box-shadow:var(--bed-shadow);color:#c5b291;
+  font:500 14px/1.18 "Cinzel de clase",Georgia,serif;text-shadow:0 1px #160f0b;
+}
+.mould .empty-hand:disabled{opacity:1;cursor:default}
+.mould .empty-hand:disabled span{visibility:hidden}
+.mould>.tool-tile{align-self:start;justify-self:center;width:calc(100% - 4px);height:calc(100% - 5px);margin-top:2px}
+.mould:has(> .greatsword){background:var(--bed-walnut);box-shadow:var(--bed-shadow);border-radius:3px}
+.mould:has(> .greatsword)>.empty-hand{background:transparent;box-shadow:none}
+.empty-hand[data-empty=axe] span::before{content:'';display:block;margin:0 auto 6px;width:18px;height:2px;background:#b29567}
+.mould.receiving,.gear-bay.bench-hover .mould{outline:2px solid #dab97d;outline-offset:1px;border-radius:3px}
+.tool-tile{
+  position:relative;z-index:1;isolation:isolate;display:block;width:100%;height:100%;overflow:visible;padding:0;text-align:left;
+  border:1px solid #b59a68;border-top-color:#e4cda1;border-right-color:#978360;border-bottom:3px solid #5e4833;border-radius:4px;
+  background:#363831;color:#f6e7c8;box-shadow:1px 2px 2px #080b09b5;touch-action:none;user-select:none;cursor:grab;
+}
+.tool-tile .tool-skin{position:absolute;inset:0;overflow:hidden;background:#242b28;border-radius:2px;pointer-events:none}
+.tool-skin>img{height:100%;width:100%;object-fit:cover;object-position:50% 39%;display:block;pointer-events:none}
+.tool-tile.shield-piece .tool-skin>img{object-position:50% 40%}
+.tool-tile.greatsword .tool-skin>img{width:83%;object-position:50% 48%}
+.tool-skin::after{content:'';position:absolute;inset:0;border:1px solid #e8d4a24a;background:linear-gradient(0deg,#101716e6,#161a194d 32%,transparent 68%);pointer-events:none}
+.greatsword .tool-skin::after{background:linear-gradient(0deg,#151a17c9,transparent 59%),linear-gradient(90deg,transparent 37%,#21272260 57%,#262c26 86%)}
+.tool-letter{position:absolute;z-index:1;left:8px;bottom:6px;max-width:calc(100% - 10px);color:#fff0d0;text-shadow:0 1px 3px #0b0d09,0 1px 1px black;pointer-events:none}
+.tool-letter b{display:block;font:600 clamp(14px,1.6vw,20px)/1.12 "Cinzel de clase",Cinzel,serif}.tool-letter small{display:block;font:12px/1.18 Georgia;color:#f1ddbb}
+.gear-bay.sheath .tool-tile{filter:saturate(.85) brightness(.91);border-color:#a58c63;border-bottom-color:#53412f}
+.tool-tile[data-lifted=true]{opacity:.24}
+.tool-tile[data-chosen=true],.tool-tile[data-await=true]{transform:translateY(-4px) rotate(-.7deg);box-shadow:1px 5px 3px #0c100aab;border-color:#f3cd85}
+.tool-tile[data-armed=true] .die-bunk{box-shadow:0 0 0 1px #efcd8b}
+.tool-tile:hover:enabled{border-top-color:#ffe3a6}
+.die-bunks{position:absolute;right:6px;top:6px;display:flex;align-items:center;gap:3px}
+.greatsword .die-bunks{right:9px;top:50%;transform:translateY(-50%)}
+.die-bunk{position:relative;display:grid;place-items:center;width:clamp(26px,3.3vw,43px);height:clamp(25px,3.2vw,41px);border:1px solid #8b7b57;border-radius:6px;box-shadow:inset 1px 2px 3px #131512,0 1px #ab966c80;background:linear-gradient(140deg,#1b201b,#353d32)}
+.greatsword .die-bunk{border-radius:4px;clip-path:polygon(50% 0,100% 42%,100% 60%,50% 100%,0 60%,0 42%);background:linear-gradient(145deg,#c7b283,#3a4239 46%,#62563f);border:0}
+.die-bunk::before{content:'';position:absolute;inset:2px;clip-path:inherit;border-radius:inherit;background:#202821;box-shadow:inset 0 2px 4px #0c0f0b}
+.die-bunk img{display:block;position:relative;z-index:1;width:96%;height:96%;object-fit:contain;pointer-events:none;filter:drop-shadow(1px 2px 1px #1a1b15)}
+.die-bunks.airborne img{visibility:hidden}
+.mat-joint{position:relative;z-index:3;display:grid;grid-template-rows:1fr auto 1fr;align-items:center;justify-items:center;padding-top:15px}
+.mat-joint>i{width:5px;height:5px;border-radius:50%;background:radial-gradient(circle at 33% 25%,#d1bd84,#736143 65%,#89744f);box-shadow:0 1px 1px #172018}
+#coupling{position:relative;width:100%;min-height:44px;padding:0;background:none;border:0;touch-action:manipulation;color:#ecce87;display:grid;place-items:center}
+#coupling span{position:relative;width:13px;height:17px;clip-path:polygon(50% 0,97% 39%,97% 65%,50% 100%,3% 65%,3% 39%);background:linear-gradient(145deg,#c4a774,#534832 59%,#af9569);display:grid;place-items:center;isolation:isolate;transition:width .14s,height .14s}
+#coupling span::before{content:'';position:absolute;inset:1.5px;clip-path:inherit;background:#344033;z-index:-1}
+.mat-joint.await #coupling span{width:34px;height:34px;font:600 12px/1 Georgia;color:#ffecb1;background:linear-gradient(145deg,#ffe1a2,#9b7e50 66%,#dbb572)}
+.mat-joint.await #coupling span::before{background:radial-gradient(#785d38,#3d3728)}
+.mat-joint.await #coupling{transform:translateY(-8px);filter:drop-shadow(0 2px 1px #15180fd9)}
+.mat-joint.bench-hover #coupling span{background:#ffe7a5}
+.mat-resources{grid-area:resources;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #bba17554;padding-top:5px}
+#vital-rack,#anger-rack{display:flex;align-items:center;gap:6px;min-height:26px}
+.engraved-name,#life-count{color:#e3d1ac;font:600 12px/1 Georgia}.engraved-name{font-family:"Cinzel de clase",Georgia}
+#life-count{font-variant-numeric:tabular-nums}
+#life-stones,#anger-marks{display:flex;align-items:center}
+.stone-seat{display:block;position:relative;width:clamp(15px,2.2vw,27px);height:17px;background:#272a22;border:1px solid #645a44;border-radius:3px;box-shadow:inset 1px 2px 2px #161a13}
+.life-stone{user-select:none;touch-action:none;position:absolute;inset:0;z-index:1;padding:0;display:block;border:1px solid #462824;border-top-color:#d89075;border-right-color:#9d5346;border-radius:2px;background:linear-gradient(155deg,#b66b59,#984a40 35%,#91433b 66%,#71352f);box-shadow:0 2px 0 #4c2822,1px 3px 2px #14161188;transition:transform .28s cubic-bezier(.25,.7,.3,1);cursor:grab}
+.life-stone[data-lost=true]{transform:translate(var(--cup-x),var(--cup-y)) rotate(var(--cup-turn));z-index:2;filter:brightness(.84)}
+#stone-cup{height:21px;width:34px;border:1px solid #816d4e;border-radius:38% 38% 44% 44%;background:radial-gradient(ellipse,#27251e,#332c23 55%,#685640);box-shadow:inset 1px 2px 2px #191e15}
+.anger-stud{padding:0;display:grid;place-items:center;min-width:25px;min-height:28px;background:none;border:0;touch-action:none}
+.anger-stud i{width:13px;height:17px;clip-path:polygon(50% 0,94% 30%,81% 75%,45% 100%,9% 71%,4% 34%);background:conic-gradient(from 22deg,#73634f,#3b3932,#252821,#7d6855,#524a3e,#655443)}
+.anger-stud.charged i{background:conic-gradient(from 25deg,#edaa70,#b15132,#8a412b,#ce7b4c,#f2c391,#c5774b)}
+.anger-stud[aria-pressed=true] i{transform:translateY(-3px);filter:brightness(1.5)}
+#mat-lip{position:absolute;z-index:6;bottom:-8px;left:50%;width:75px;height:20px;transform:translateX(-50%);display:none;align-items:center;justify-content:center;border:0;background:none}
+#mat-lip i{height:4px;width:34px;display:block;border-radius:3px;background:linear-gradient(#bea175,#675038);box-shadow:0 1px 2px #211b12}
+.bench-held{position:fixed;left:0;top:0;z-index:35;pointer-events:none;transform-origin:center;will-change:transform;filter:drop-shadow(2px 8px 4px #12130d70)}
+.bench-held button{pointer-events:none}.bench-held.set-in-hand{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.bench-held.set-in-hand .tool-tile{position:relative;inset:auto;max-width:none;grid-row:1;opacity:1;transform:none;filter:none}
+#loose-gear{position:absolute;inset:0;pointer-events:none;z-index:2}
+#loose-gear .tool-tile{position:absolute;left:var(--axe-x);top:var(--axe-y);width:var(--axe-w);height:calc(var(--axe-w) * .72);transform:translate(-50%,-50%) rotate(var(--axe-angle));pointer-events:auto;border-width:1px 1px 2px;box-shadow:1px 2px 2px #171c1699}
+#loose-gear .tool-tile::after{content:'';position:absolute;inset:-5px}
+#loose-gear .tool-letter,#loose-gear .die-bunks,.floor-copy .tool-letter,.floor-copy .die-bunks{display:none}
+#loose-gear .tool-skin::after,.floor-copy .tool-skin::after{background:none}
+#loose-gear .tool-skin>img{object-position:50% 40%}
+#player-mat button:focus-visible,#loose-gear button:focus-visible{outline:2px solid #f0ce8b;outline-offset:-2px}
+@media(max-width:620px){
+  [data-encaje] #player-mat{width:calc(100% - 14px);padding:4px 5px 7px;--bay-height:clamp(71px,10.4vh,95px)}
+  .mat-surface{grid-template-columns:auto minmax(0,1fr);grid-template-areas:'identity resources' 'gear gear';padding:5px 7px 7px;gap:5px 8px}
+  .mat-identity{width:57px;height:43px;display:block}.mat-identity #mat-portrait{width:100%;height:100%;min-height:0}#mat-portrait img{object-position:50% 18%}#mat-portrait span{font-size:14px;bottom:0}
+  #mat-stance{display:none}
+  .mat-resources{padding:0;border:0;flex-wrap:wrap;align-content:center;justify-content:flex-start;gap:0 7px}
+  #vital-rack,#anger-rack{gap:4px;min-height:20px}.stone-seat{width:clamp(13px,3.75vw,20px);height:13px}
+  #stone-cup{width:23px;height:15px}.engraved-name,#life-count{font-size:10px}
+  .anger-stud{min-width:20px;min-height:20px}.anger-stud i{width:10px;height:13px}
+  .mat-gear{grid-template-columns:minmax(0,1.17fr) 22px minmax(0,1fr)} .mould{gap:5px}.mould .empty-hand{font-size:11px}
+  .bay-legend{min-height:18px;font-size:12px;margin:0 0 2px;gap:4px}#mat-cd{font-size:10px}
+  .tool-letter{left:4px;bottom:3px}.tool-letter b{font-size:clamp(11px,3.2vw,14px)}.tool-letter small{font-size:10px}
+  .die-bunks,.greatsword .die-bunks{right:3px;top:3px;transform:none;gap:1px}
+  .die-bunk{width:25px;height:24px}.empty-hand{font-size:11px}
+  .mat-joint.await #coupling span{width:27px;height:29px;font-size:10px}
+  #mat-lip{display:flex}
+  #player-mat.close-up{--bay-height:clamp(100px,17vh,142px)}
+  .close-up .mat-identity{height:53px}.close-up #mat-stance{display:block;position:absolute;left:0;bottom:0;width:100%;height:18px;font-size:10px}.close-up #mat-portrait{padding-bottom:18px}.close-up #mat-portrait span{bottom:17px}
+  [data-encaje] #hint-title{font-size:12px}
+}
+@media(min-width:621px) and (max-height:535px){
+  [data-encaje] #player-mat{left:auto;right:max(7px,env(safe-area-inset-right));bottom:50%;transform:translateY(50%);width:clamp(227px,32vw,323px);padding:5px 6px;--bay-height:clamp(54px,15vh,75px)}
+  .mat-surface{grid-template-columns:49px minmax(0,1fr);grid-template-areas:'identity resources' 'gear gear';padding:6px 7px;gap:4px 7px}
+  .mat-identity{height:58px;grid-template-rows:1fr 16px}.mat-identity #mat-portrait{min-height:0}.mat-identity #mat-portrait span{font-size:13px}.mat-identity #mat-stance{font-size:9px}
+  .mat-resources{border:0;padding:0;display:grid;gap:1px;align-content:center}
+  #vital-rack,#anger-rack{min-height:19px;gap:3px}
+  .engraved-name,#life-count{font-size:9px}.stone-seat{width:clamp(10px,1.48vw,15px);height:12px}#stone-cup{width:17px;height:13px}
+  .anger-stud{min-width:23px;min-height:20px}.anger-stud i{width:10px;height:13px}
+  .mat-gear{grid-template-columns:minmax(0,1fr) 22px;grid-template-rows:auto auto;gap:5px}
+  .mat-joint{grid-column:2;grid-row:1/3;padding:0}.gear-bay{grid-column:1}.sheath{grid-row:2}.bay-legend{font-size:11px;min-height:16px;margin-bottom:2px}
+  .tool-letter b{font-size:13px}.tool-letter small{font-size:10px}.die-bunk{width:26px;height:25px}
+  .gear-bay:not(.sheath) .tool-letter{left:4px;bottom:3px}
+  [data-encaje] #hint-title{font-size:12px}
+}
+/* La cavidad está tallada en el soporte. La media luna queda libre bajo el canto de la tablilla. */
+.mould:not(:has(> .greatsword))>.empty-hand::after,.mould:has(> .greatsword)::after{
+  content:'';position:absolute;pointer-events:none;left:50%;bottom:-3px;transform:translateX(-50%);
+  width:clamp(16px,19%,33px);height:7px;border-radius:2px 2px 48% 48% / 1px 1px 100% 100%;
+  background:radial-gradient(ellipse at 50% -35%,#120e0b 31%,#291e14 74%,#664c33 95%);box-shadow:0 1px #a38b643b;
+}
+.mould>.tool-tile>.card-handle::after{
+  content:'';position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);
+  width:clamp(18px,22%,36px);height:9px;cursor:grab;
+}
+.mould>.tool-tile>.card-handle:active::after{cursor:grabbing}
+@media(min-width:621px) and (min-height:536px){
+  [data-encaje] #player-mat.close-up{width:min(calc(100% - 32px),1110px);--bay-height:clamp(110px,18vh,170px)}
+  .close-up .mat-surface{grid-template-columns:clamp(92px,11vw,140px) minmax(0,1fr)}
+  .close-up .tool-letter b{font-size:clamp(19px,2vw,25px)}.close-up .tool-letter small{font-size:14px}
+}
+@media(min-width:621px) and (max-height:535px){
+  [data-encaje] #player-mat.close-up{width:clamp(245px,39vw,390px);--bay-height:clamp(61px,19vh,90px)}
+}
+#spent-rail{display:flex;align-items:center;gap:6px;min-width:0}
+#rail-dice{display:flex;align-items:center;justify-content:center;min-width:74px;height:25px;padding:0 3px;box-sizing:border-box;border:1px solid #75654c;border-top-color:#271f17;border-radius:3px;background:linear-gradient(#352d23,#544533 82%,#695940);box-shadow:inset 0 2px 3px #1b1914,0 1px #b4a07666}
+#rail-dice button{touch-action:none;position:relative;z-index:4;padding:0;border:0;background:none;width:22px;height:24px;cursor:pointer;line-height:0}
+#rail-dice img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 1px #18170f);pointer-events:none}
+#rail-dice button[data-lifted=true]{opacity:.16}
+#rail-dice button:disabled{opacity:.82;cursor:default}
+#rail-dice button[data-state=apartado]{filter:drop-shadow(0 1px 1px #e6c074)}
+#player-mat[data-intent=swap] .sheath .tool-tile{z-index:4;transform:translate(var(--stage-x,0px),var(--stage-y,-4px)) rotate(-1.5deg);box-shadow:2px 6px 4px #0e120b95;border-color:#d4b078;filter:none}
+#player-mat[data-intent=swap] [data-bay=active] .tool-tile{filter:brightness(.8)}
+#player-mat[data-intent=swap] .mat-joint{z-index:7}
+#mat-lip{touch-action:none}
+@media(max-width:620px),(min-width:621px) and (max-height:535px){
+  .mat-resources{display:grid;grid-template-columns:auto 1fr;grid-template-areas:'health health' 'fury spent';align-content:center;justify-content:start;gap:0 7px}
+  #vital-rack{grid-area:health}#anger-rack{grid-area:fury}#spent-rail{grid-area:spent;gap:4px}
+  #rail-dice{min-width:45px;height:17px;padding:0 1px}#rail-dice button{width:18px;height:18px}#rail-dice:has([data-state=apartado]):not(:empty) button[data-state=apartado]{width:24px}
+}
+@media(min-width:621px) and (max-height:535px){.mat-resources{column-gap:4px}#anger-rack .anger-stud{min-width:16px}#spent-rail{gap:2px}#rail-dice{min-width:41px}}
+@media(prefers-reduced-motion:reduce){.life-stone,#coupling span{transition:none}}
+
+
+/* Tres cazoletas fijas comparten el lanzamiento inicial y la reserva de defensa. */
+#player-mat #mat-action-cradle{
+  display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:2px;
+  width:var(--action-pool-w,110px);min-width:0;touch-action:none;
+}
+#player-mat #mat-action-cradle #tray-engraving{
+  position:static;inset:auto;transform:none;width:100%;min-width:0;margin:0;
+  font:600 clamp(9px,1vw,13px)/1.08 "Cinzel de clase",Georgia,serif;color:#dac9aa;
+  letter-spacing:.025em;white-space:nowrap;text-shadow:none;
+}
+#player-mat #action-dice-seats{
+  position:relative;width:100%;height:var(--action-pool-h,37px);touch-action:none;
+}
+#player-mat #action-dice-seats #hand,#action-dice-seats #hand .reserve,#action-dice-seats #hand .well,#action-dice-seats #dice{
+  display:block;position:absolute;inset:0;transform:none;margin:0;padding:0;width:100%;height:100%;pointer-events:none;
+}
+#action-dice-seats #dice .table-die.in-cradle{
+  display:grid;place-items:center;position:absolute;left:calc(var(--seat)*100% / 3);top:50%;
+  transform:translateY(-50%);width:calc(100% / 3);min-width:0;height:max(30px,100%);min-height:0;padding:0;
+  clip-path:none;visibility:visible;pointer-events:auto;touch-action:none;cursor:grab;
+}
+#action-dice-seats #dice .in-cradle:active{cursor:grabbing}

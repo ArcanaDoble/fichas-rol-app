@@ -12,6 +12,7 @@ jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
   deleteDoc: jest.fn(),
   doc: jest.fn(),
+  getDoc: jest.fn(),
   getDocs: jest.fn(),
   onSnapshot: jest.fn(),
   query: jest.fn(),
@@ -130,7 +131,42 @@ test('uses preloaded access data without showing the intermediate loading screen
   expect(screen.getByRole('heading', { name: 'Mis Clases' })).toBeInTheDocument();
 });
 
-test('mounts the roguelite card and opens it in the shared character sheet', async () => {
+test('keeps the prototype out of Mis Personajes and the campaign character sheet', async () => {
+  const firestore = require('firebase/firestore');
+  firestore.getDocs.mockImplementation(async ref => ref.path === 'characters'
+    ? { empty: false, docs: [{ id: 'lind', data: () => ({ name: 'Lind', owner: 'Ada' }) }] }
+    : emptySnapshot);
+  firestore.getDoc.mockResolvedValue({ exists: () => false });
+  render(
+    <CharacterListView
+      playerName="Ada"
+      armas={[]} armaduras={[]} habilidades={[]} glossary={[]} rarityColorMap={{}}
+      onBack={jest.fn()} onLaunchCanvas={jest.fn()} onLaunchCanvas3D={jest.fn()}
+    />,
+  );
+  const character = await screen.findByRole('button', { name: 'Abrir Lind' });
+  expect(screen.getByRole('heading', { name: 'Mis Personajes' })).toBeInTheDocument();
+  expect(screen.queryByText(/Canvas 3D|Prototipo/i)).not.toBeInTheDocument();
+  fireEvent.click(character);
+  expect(await screen.findByRole('button', { name: 'Editar retrato y token' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Jugar Aventura/i })).toBeInTheDocument();
+  expect(screen.queryByText(/Canvas 3D|Prototipo/i)).not.toBeInTheDocument();
+});
+
+test('the prototype tag launches the selected Roguelite class from its sheet', async () => {
+  const onLaunchCanvas3D = jest.fn();
+  render(
+    <CharacterListView playerName="Ada" armas={[]} armaduras={[]} habilidades={[]}
+      glossary={[]} rarityColorMap={{}} onBack={jest.fn()} onLaunchCanvas3D={onLaunchCanvas3D} />,
+  );
+  const card = await screen.findByRole('button', { name: 'Abrir clase Bárbaro' });
+  expect(screen.queryByRole('button', { name: 'Canvas 3D' })).not.toBeInTheDocument();
+  fireEvent.click(card);
+  fireEvent.click(await screen.findByRole('button', { name: 'Canvas 3D' }));
+  expect(onLaunchCanvas3D).toHaveBeenCalledWith(expect.objectContaining({ name: 'Bárbaro' }));
+});
+
+test('launches the regular Roguelite adventure with no prototype entry in the library or sheet', async () => {
   const onLaunchCanvas = jest.fn();
   render(
     <CharacterListView
@@ -147,6 +183,7 @@ test('mounts the roguelite card and opens it in the shared character sheet', asy
 
   const classCard = await screen.findByRole('button', { name: 'Abrir clase Bárbaro' });
   expect(classCard).toBeInTheDocument();
+  expect(screen.queryByText(/Canvas 3D|Prototipo/i)).not.toBeInTheDocument();
 
   fireEvent.click(classCard);
 
@@ -155,6 +192,8 @@ test('mounts the roguelite card and opens it in the shared character sheet', asy
   });
 
   const actionDice = screen.getByTestId('roguelite-action-dice');
+  expect(screen.queryByText(/Canvas 3D|Prototipo/i)).not.toBeInTheDocument();
+  expect(onLaunchCanvas).not.toHaveBeenCalled();
   expect(screen.getByText('DADOS DE ACCIÓN')).toBeInTheDocument();
   expect(actionDice.querySelectorAll('[data-action-die]')).toHaveLength(3);
   expect(actionDice.querySelector('img')).not.toBeInTheDocument();

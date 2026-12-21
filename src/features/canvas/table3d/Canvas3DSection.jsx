@@ -24,8 +24,8 @@ import MapSurveyToolbar from './MapSurveyToolbar';
 import ClassBox from './ClassBox';
 import usePieceArtwork from './usePieceArtwork';
 import { decodedMaps } from './decodedMaps';
-import { loadTableCatalog, starterCatalog } from './catalog';
-import { invitationFrom, tableLink } from './navigation';
+import { characterForTable, loadTableCatalog, starterCatalog } from './catalog';
+import { invitationFrom, isLocalTableHost, tableLink } from './navigation';
 import {
   createRoom,
   joinRoom,
@@ -48,9 +48,7 @@ const freshId = () =>
     ? crypto.randomUUID()
     : Date.now().toString(36) + Math.random().toString(36).slice(2);
 const roleTitle = (role) => (role === 'master' ? 'Máster' : 'Jugador');
-const local = ['localhost', '127.0.0.1', '[::1]'].includes(
-  window.location.hostname
-);
+const local = isLocalTableHost();
 
 async function prepareFile(file) {
   if (!file || !['image/webp', 'image/png', 'image/jpeg'].includes(file.type))
@@ -392,7 +390,8 @@ export default function Canvas3DSection({
       setKey('');
       setTicket('');
       setSession(next);
-      window.history.replaceState(null, '', tableLink(next.roomId));
+      if (!initialCharacter)
+        window.history.replaceState(null, '', tableLink(next.roomId));
     } catch (err) {
       report(err);
     } finally {
@@ -509,7 +508,7 @@ export default function Canvas3DSection({
     setBook('');
     setArmed(null);
     setConnection('');
-    window.history.replaceState(null, '', '/canvas-3d?direccion');
+    window.history.replaceState(null, '', '/canvas-3d?direccion&motor=noma');
   }
   const errorNode = notice && (
     <div className="n3-notice" role="status">
@@ -529,7 +528,7 @@ export default function Canvas3DSection({
         <div className="n3-entry-sheet">
           <div className="n3-cover-art" aria-hidden="true" />
           <form onSubmit={enter} className="n3-entry-form">
-            <small>NOMA · Roguelike</small>
+            <small>Roguelike · Prototipo local</small>
             <h1>Canvas 3D</h1>
             {entryMode === 'master' && !arrival.invite ? (
               <>
@@ -625,15 +624,9 @@ export default function Canvas3DSection({
       </main>
     );
   const needsClass = session.role === 'player' && !game.seats[seatId];
-  const personal =
-    initialCharacter &&
-    catalog.characters.find(
-      (c) =>
-        c.id === initialCharacter.id ||
-        c.id === owner + '/' + initialCharacter.id
-    );
-  const choices = personal
-    ? [personal, ...catalog.characters.filter((c) => c.id !== personal.id)]
+  const choices = initialCharacter
+    ? [catalog.characters.find((c) => c.id === owner + '/' + initialCharacter.id) ||
+        characterForTable(initialCharacter)]
     : catalog.characters;
   return (
     <main className="n3 n3-table">
@@ -641,6 +634,7 @@ export default function Canvas3DSection({
         game={tableGame}
         revision={snapshot.revision}
         seatId={seatId}
+        readonly={Boolean(asSeat)}
         placementRef={placementRef}
         onGrab={grab}
         onRelease={release}

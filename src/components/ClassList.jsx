@@ -104,6 +104,8 @@ import {
   validateCampaignSheet,
 } from '../features/campaign/characterSheet';
 import { CAMPAIGN_PERSONALITIES, resolveCampaignPersonality } from '../features/campaign/personalities';
+import { CampaignTokenArtwork } from '../features/campaign/CampaignTokenArtwork';
+import { getCampaignArtKey } from '../features/campaign/tokenAppearance';
 import { isCampaignCharacter } from '../features/campaign/roster';
 import CampaignTalentsView from '../features/campaign/CampaignTalentsView';
 import CampaignYermo from '../features/campaign/CampaignYermo';
@@ -1563,6 +1565,15 @@ const ClassList = ({
     avatar: { crop: { x: 0, y: 0 }, zoom: 1, refWidth: 300 },
   });
   const [isCropping, setIsCropping] = useState(false);
+  const portraitTabRef = useRef(null);
+  const portraitTriggerRef = useRef(null);
+  useEffect(() => {
+    if (!isCropping || !isCampaignDetail) return;
+    portraitTabRef.current?.focus({ preventScroll: true });
+    if (window.matchMedia?.('(max-width: 1023px)').matches) {
+      portraitTabRef.current?.scrollIntoView?.({ block: 'center' });
+    }
+  }, [isCropping, isCampaignDetail]);
 
   // Custom Cropper State
   const [isDragging, setIsDragging] = useState(false);
@@ -4118,6 +4129,7 @@ const ClassList = ({
 
   const handleCropCancel = () => {
     setIsCropping(false);
+    if (isCampaignDetail) portraitTriggerRef.current?.focus();
     setCropperState({
       classId: null,
       imageSrc: '',
@@ -4225,6 +4237,7 @@ const ClassList = ({
       && campaignSheetState.status === 'ready'
       && campaignSheetState.characterId === String(editingClass.id);
     const campaignSheet = campaignSheetReady ? campaignSheetState.draft : null;
+    const tokenArtKey = getCampaignArtKey(campaignSheet?.activePersonality, editingClass.name);
 
     const updateMasterRogueliteField = (field, value) => {
       updateEditingClass((draft) => {
@@ -4329,20 +4342,22 @@ const ClassList = ({
                         <div className="space-y-6 h-full flex flex-col">
                           {/* MODE TABS */}
                           <div className="flex gap-2">
-                            <button
-                              onClick={() => setCropperState(prev => ({ ...prev, activeMode: 'CARD' }))}
-                              className={`flex-1 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded border transition-colors ${cropperState.activeMode === 'CARD' ? 'bg-[#c8aa6e] text-[#0b1120] border-[#c8aa6e]' : 'bg-[#0b1120] text-slate-500 border-slate-800 hover:border-slate-600'}`}
-                            >
-                              <LayoutTemplate className="w-3 h-3" /> Portada
-                            </button>
-                            <button
-                              onClick={() => setCropperState(prev => ({ ...prev, activeMode: 'AVATAR' }))}
-                              className={`flex-1 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded border transition-colors ${cropperState.activeMode === 'AVATAR' ? 'bg-[#c8aa6e] text-[#0b1120] border-[#c8aa6e]' : 'bg-[#0b1120] text-slate-500 border-slate-800 hover:border-slate-600'}`}
-                            >
-                              <CircleUser className="w-3 h-3" /> Avatar
-                            </button>
+                            {[
+                              ['CARD', 'Portada', LayoutTemplate], ['AVATAR', 'Avatar', CircleUser],
+                              ...(isCampaignDetail ? [['TOKEN', 'Token', Footprints]] : []),
+                            ].map(([mode, label, Icon]) => (
+                              <button type="button" key={mode} ref={mode === 'CARD' ? portraitTabRef : undefined} aria-pressed={cropperState.activeMode === mode}
+                                disabled={mode === 'TOKEN' && (!campaignSheetReady || readOnly)}
+                                onClick={() => setCropperState(prev => ({ ...prev, activeMode: mode }))}
+                                className={`flex-1 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded border transition-colors disabled:opacity-50 ${isCampaignDetail ? 'min-h-[44px]' : ''} ${cropperState.activeMode === mode ? 'bg-[#c8aa6e] text-[#0b1120] border-[#c8aa6e]' : 'bg-[#0b1120] text-slate-400 border-slate-800 hover:border-slate-600'}`}>
+                                <Icon className="w-3 h-3" aria-hidden="true" /> {label}
+                              </button>
+                            ))}
                           </div>
-
+                          {isCampaignDetail && cropperState.activeMode === 'TOKEN' ? (
+                            <CampaignTokenArtwork key={`${editingClass.id}/${tokenArtKey}`}
+                              character={editingClass} artKey={tokenArtKey} onClose={handleCropCancel} />
+                          ) : <>
                           {/* EDITOR CONTAINER */}
                           <div
                             className={`relative w-full bg-[#0b1120] rounded-sm border border-slate-800 overflow-hidden shadow-2xl group ring-1 ring-slate-700 transition-all duration-300 ${cropperState.activeMode === 'CARD' ? 'aspect-[2/3]' : 'aspect-square max-w-[300px] mx-auto flex-1'}`}
@@ -4516,6 +4531,7 @@ const ClassList = ({
                               </button>
                             </div>
                           </div>
+                          </>}
                         </div>
                       ) : (
                         <>
@@ -4599,6 +4615,14 @@ const ClassList = ({
                   <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
                     <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mb-4">
                       {isCampaignDetail && campaignParryTagIndex === -1 && <FreeParryEntry variant="tag" actor={campaignParryActor} />}
+                      {isRoguelitePlayerClass && onLaunchCanvas3D && (
+                        <button type="button" onClick={() => onLaunchCanvas3D(editingClass)}
+                          className="flex min-h-[44px] items-center gap-2 border border-[#c8aa6e]/50 bg-[#c8aa6e]/10 px-3 text-[10px] font-bold tracking-[0.16em] text-[#edd7aa] transition-colors hover:bg-[#c8aa6e]/20 focus-visible:outline focus-visible:outline-[#c8aa6e] sm:min-h-0 sm:py-1"
+                          title="Abrir el prototipo de mesa 3D">
+                          <LayoutTemplate className="h-3 w-3" aria-hidden="true" />
+                          Canvas 3D
+                        </button>
+                      )}
                       {/* ETIQUETAS DINÁMICAS */}
                       {(editingClass.tags || []).map((tag, index) => {
                         const { name: tagName, color: tagColor } = parseTag(tag);
@@ -4652,7 +4676,7 @@ const ClassList = ({
                           );
                         }
 
-                        if (tagLower === 'velocidad') return null;
+                        if (tagLower === 'velocidad' || tagLower === 'canvas 3d') return null;
 
                         const isMinimap = tagLower === 'minimapa';
 
@@ -5204,7 +5228,7 @@ const ClassList = ({
                               });
                             }
                           }}
-                          className="w-full group relative px-10 py-4 bg-gradient-to-b from-[#c8aa6e] to-[#b45309] hover:to-[#d97706] text-[#0b1120] font-['Cinzel'] font-bold text-xl uppercase tracking-[0.15em] transition-all transform hover:-translate-y-0.5 hover:shadow-[0_0_30px_rgba(200,170,110,0.4)] clip-slant-right"
+                          className="w-full group relative overflow-hidden px-10 py-4 bg-gradient-to-b from-[#c8aa6e] to-[#b45309] hover:to-[#d97706] text-[#0b1120] font-['Cinzel'] font-bold text-xl uppercase tracking-[0.15em] transition-all transform hover:-translate-y-0.5 hover:shadow-[0_0_30px_rgba(200,170,110,0.4)] clip-slant-right"
                         >
                           <span className="relative z-10 flex items-center justify-center gap-3">
                             Jugar Aventura
@@ -5212,18 +5236,18 @@ const ClassList = ({
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                             </svg>
                           </span>
-                          <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500 ease-in-out z-0" />
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500 ease-in-out z-0" />
                         </button>
-
-                        {isRoguelitePlayerClass && onLaunchCanvas3D && <button onClick={() => onLaunchCanvas3D(editingClass)}
-                          className="w-full border border-[#a48a59] bg-[#29352c] px-6 py-3 font-['Cinzel'] font-bold text-[#eddbb6]">Sentarse en Canvas 3D</button>}
 
                         {!isRoguelitePlayerClass && (
                           <button
-                            onClick={() => handleStartPortraitEdit(dndClass)}
+                            ref={portraitTriggerRef}
+                            aria-expanded={isCampaignDetail ? isCropping : undefined}
+                            onClick={() => isCampaignDetail && isCropping ? handleCropCancel() : handleStartPortraitEdit(dndClass)}
                             className={`w-full px-6 py-4 border font-['Cinzel'] font-bold uppercase tracking-widest transition-all ${isCropping ? 'bg-[#c8aa6e] text-[#0b1120] border-[#c8aa6e]' : 'border-[#c8aa6e]/30 text-[#c8aa6e] hover:bg-[#c8aa6e]/10'}`}
                           >
-                            {isCropping ? 'Editando Retrato...' : 'Editar Retrato'}
+                            {isCampaignDetail ? (isCropping ? 'Cerrar editor' : 'Editar retrato y token')
+                              : (isCropping ? 'Editando Retrato...' : 'Editar Retrato')}
                           </button>
                         )}
                       </div>
@@ -5949,8 +5973,6 @@ const ClassList = ({
               </div>
 
               <div className="flex flex-col gap-4 md:items-end">
-                {onLaunchCanvas3D && <button onClick={() => onLaunchCanvas3D()}
-                  className="min-h-[44px] border border-[#a48a59] bg-[#29352c] px-5 py-2 font-['Cinzel'] text-[#eddbb6]">Canvas 3D</button>}
                 <button
                   onClick={onBack}
                   className="group relative px-6 py-2 overflow-hidden rounded-sm border border-[#c8aa6e]/30 bg-[#c8aa6e]/5 text-[#c8aa6e] font-['Cinzel'] font-bold text-xs uppercase tracking-[0.2em] transition-all hover:border-[#c8aa6e] hover:bg-[#c8aa6e]/10 hover:shadow-[0_0_15px_rgba(200,170,110,0.3)]"
@@ -6085,16 +6107,18 @@ const ClassList = ({
         )}
       </AnimatePresence>
 
-      <div
-        className={selectedClass || isAutoOpening || isCreatingCharacter
-          ? 'hidden'
-          : 'mx-auto mt-10 w-full max-w-[1600px]'}
-        aria-hidden={selectedClass || isAutoOpening || isCreatingCharacter ? 'true' : undefined}
-      >
-        {typeof additionalLibrarySection === 'function'
-          ? additionalLibrarySection({ openClassDetails, syncOpenClassDetails })
-          : additionalLibrarySection}
-      </div>
+      {additionalLibrarySection && (
+        <div
+          className={selectedClass || isAutoOpening || isCreatingCharacter
+            ? 'hidden'
+            : 'mx-auto mt-10 w-full max-w-[1600px] empty:hidden'}
+          aria-hidden={selectedClass || isAutoOpening || isCreatingCharacter ? 'true' : undefined}
+        >
+          {typeof additionalLibrarySection === 'function'
+            ? additionalLibrarySection({ openClassDetails, syncOpenClassDetails })
+            : additionalLibrarySection}
+        </div>
+      )}
 
 
     </div >

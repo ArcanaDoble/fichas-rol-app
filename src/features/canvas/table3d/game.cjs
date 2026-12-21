@@ -18,6 +18,7 @@ const {
   clamp,
 } = require('./gameVision.cjs');
 const combat = require('./gameCombat.cjs');
+const { LOOT_SPECS, SUPPLY_KINDS } = require('./gameLoot.js');
 
 const SEAT_IDS = ['puesto1', 'puesto2', 'puesto3', 'puesto4'];
 const TERRAIN_TYPES = ['tree', 'wall', 'door', 'window', 'light', 'smoke', 'fog'];
@@ -69,10 +70,10 @@ function orientation(values) {
     values.length !== 4 ||
     values.some((v) => !Number.isFinite(v) || Math.abs(v) > 1.01)
   ) {
-    throw new Error('La orientación del dado no es válida.');
+    throw new Error('La orientación de la pieza no es válida.');
   }
   const length = Math.hypot(...values);
-  if (length < 0.001) throw new Error('La orientación del dado no es válida.');
+  if (length < 0.001) throw new Error('La orientación de la pieza no es válida.');
   return values.map((v) => v / length);
 }
 function terrainItem(t) {
@@ -220,6 +221,9 @@ function addEnemy(state, data, sceneId) {
     hidden: Boolean(data.hidden),
     defeated: life === 0,
     sourceId,
+    ...(Array.isArray(data.loot) ? {
+      loot: [...new Set(data.loot.filter((kind) => SUPPLY_KINDS.includes(kind)))],
+    } : {}),
   });
   const profile = enemy.dice.length ? enemy.dice : [6];
   profile.forEach((sides, i) => {
@@ -555,18 +559,20 @@ function refreshStats(state) {
   }
 }
 function addSupply(state, c) {
-  if (!['coin', 'trait'].includes(c.kind))
+  const loot = c.kind === 'loot' && SUPPLY_KINDS.includes(c.lootKind);
+  if (!loot && !['coin', 'trait'].includes(c.kind))
     throw new Error('Útil de mesa desconocido.');
   const coin = c.kind === 'coin';
+  const spec = coin ? LOOT_SPECS.oro : loot ? LOOT_SPECS[c.lootKind] : null;
   return addPiece(state, {
     id: newId(state, c.kind),
     kind: c.kind,
-    name: coin ? 'Moneda de oro' : 'Visión en la oscuridad',
+    name: spec?.name || 'Visión en la oscuridad',
     ...(coin
       ? { amount: integer(c.amount, 1, 1, 100), collected: false }
-      : { radius: number(c.radius, 4, 0.25, 100) }),
-    width: coin ? 0.32 : 0.44,
-    depth: coin ? 0.32 : 0.44,
+      : loot ? { lootKind: c.lootKind } : { radius: number(c.radius, 4, 0.25, 100) }),
+    width: spec?.width || 0.44,
+    depth: spec?.width || 0.44,
     ...coordinates(c),
     sceneId: state.sceneId,
   });
@@ -705,7 +711,7 @@ function applyGameCommand(previous, c, actor) {
     case 'bag':
       if (!piece || !['bag', 'box'].includes(piece.kind))
         throw new Error('Elige una bolsa o la caja.');
-      piece.open = !piece.open;
+      piece.open = typeof c.open === 'boolean' ? c.open : !piece.open;
       message = {
         text: piece.open
           ? 'Abre ' + piece.name + '.'
@@ -755,7 +761,7 @@ function applyGameCommand(previous, c, actor) {
       throw new Error('Gesto de mesa desconocido.');
   }
   if (
-    piece?.kind === 'die' &&
+    ['die', 'coin', 'loot'].includes(piece?.kind) &&
     !piece.parentId &&
     ['drop', 'roll'].includes(c.type)
   ) {

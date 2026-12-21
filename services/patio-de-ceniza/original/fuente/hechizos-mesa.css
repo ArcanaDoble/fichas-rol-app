@@ -1,0 +1,23 @@
+#magia-taller{color:#362c29;font-family:"Cinzel de clase",Georgia,serif;--mag-bronce:#796043;--mag-violeta:#5d4a64;--mag-tinta:#393230}
+#magia-taller [hidden],#magia-taller[hidden]{display:none!important}
+.mag-cab{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #8f7854;padding-bottom:5px}
+.mag-cab small{font-size:12px;color:#674f35}.mag-cab h3{font-size:clamp(22px,5vw,29px);margin:1px 0;line-height:1.12}
+#mag-pista{font:italic 15px/1.35 Georgia,serif;margin:7px 0 9px;color:#554336}
+#magia-taller select,#magia-taller input{max-width:100%;color:#382d24;background:#ddcba6;border:1px solid #8d7552;padding:4px 6px;min-height:44px;font:inherit}
+#magia-taller button{font:inherit;color:var(--mag-tinta);min-height:44px;cursor:pointer;border:1px solid var(--mag-bronce);padding:6px 9px;background:linear-gradient(#e1cda4,#ccb78c);box-shadow:inset 0 1px #f1dfbd,0 1px #9e855d;border-radius:2px}
+#magia-taller button:disabled{opacity:.55;cursor:default}#magia-taller :focus-visible{outline:2px solid #62445f;outline-offset:2px}
+#magia-taller button[aria-pressed=true]{border:2px solid var(--mag-violeta);box-shadow:inset 0 0 0 1px #dbc193}
+.mag-paginas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0 6px}
+#magia-taller .mag-sello{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.18;gap:2px;min-height:81px;padding:5px 2px;border-color:#998164;background:linear-gradient(120deg,#d1c2a1,#eadcc0 56%,#bfad8d);touch-action:none}
+.mag-sello canvas{width:40px;height:32px;pointer-events:none}.mag-sello span{font-size:clamp(12px,2.6vw,15px)}.mag-sello small{font:italic 11px Georgia,serif}
+.mag-fila{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-block:5px}
+#mag-mana{display:flex;gap:5px;align-items:center;font-size:14px}
+.mag-piedra{width:11px;height:15px;clip-path:polygon(50% 0,100% 45%,78% 84%,50% 100%,16% 75%,0 40%);background:#938573}
+.mag-piedra.llena{background:linear-gradient(120deg,#c8eeee,#5f9298 45%,#325662 76%,#163e42)}
+#magia-taller .mag-dado{display:flex;align-items:center;justify-content:center;gap:4px;font:13px Georgia,serif;min-width:56px;padding:1px 5px}.mag-dado img{width:33px;height:33px;object-fit:contain}
+#mag-actions button,#mag-acciones button{font-size:14px}
+#mag-options label{display:flex;align-items:center;gap:4px;font:15px Georgia,serif;min-height:44px;cursor:pointer}#mag-options input{min-height:0;width:17px;height:17px;accent-color:#634d62}
+#mag-prep{border-top:1px solid #9f8862;margin-top:8px}#mag-prep summary{cursor:pointer;min-height:44px;align-content:center}
+#mag-config label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:3px 0;font:14px Georgia,serif}
+.mag-ghost{position:fixed;z-index:80;transform:translate(-50%,-70%);pointer-events:none;color:#48352e;background:#dbc99e;border:1px solid #896d45;padding:5px;font:15px Georgia,serif;box-shadow:3px 6px 6px #231b1966}
+

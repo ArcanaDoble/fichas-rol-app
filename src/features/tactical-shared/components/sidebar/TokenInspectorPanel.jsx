@@ -1,7 +1,7 @@
 import { isCanvasPoisoned, setCanvasPoison } from '../../poisonRules';
 import { isCanvasBleeding, setCanvasBleeding } from '../../bleedingRules';
 import React from 'react';
-import { Check, ChevronDown, Circle, Eye, EyeOff, Flame, Lightbulb, Link, Lock, Map as MapIcon, Maximize, Package, PenTool, RotateCw, Settings, Sparkles, Square, Trash2, Upload, Users, X } from 'lucide-react';
+import { Check, ChevronDown, Eye, EyeOff, Flame, Lightbulb, Link, Lock, Map as MapIcon, Maximize, Package, PenTool, RotateCw, Settings, Sparkles, Trash2, Upload, Users, X } from 'lucide-react';
 import { FiMinus, FiPlus } from 'react-icons/fi';
 import EstadoSelector from '../../../../components/EstadoSelector';
 import LegacyTokenResources from '../../../../components/TokenResources';
@@ -15,8 +15,11 @@ import { CALTROPS_HAZARD_ART, normalizeGeometryKind } from '../../geometry';
 import { getTerrainAreaDefinition } from '../../areaPlacementSystem';
 import { isTreeScenery } from '../../scenery';
 import { TreeInspectorPanel } from './TreeInspectorPanel';
+import { TokenInspectorHeader } from './TokenInspectorHeader';
 import { HazardAppearanceControl } from './HazardAppearanceControl';
 import { TokenVisionBlockerControl } from './TokenVisionBlockerControl';
+import { CampaignTokenArtwork } from '../../../campaign/CampaignTokenArtwork';
+import { getCampaignArtKey } from '../../../campaign/tokenAppearance';
 import { clearArcaneBarrier, getArcaneBarrierStatusIds, hasArcaneBarrier, reconcileArcaneBarrierUpdate } from '../../../../utils/arcaneBarrierStatus';
 
 export const TokenInspectorPanel = ({
@@ -56,13 +59,15 @@ export const TokenInspectorPanel = ({
     updateItem,
 }) => (
     activeTab === 'INSPECTOR' && selectedTokenIds.length === 1 && (() => {
-                                    const token = activeScenario.items.find(i => i.id === selectedTokenIds[0]);
+                                    const items = activeScenario?.items;
+                                    if (!Array.isArray(items)) return null;
+                                    const token = items.find(i => i.id === selectedTokenIds[0]);
                                     const StackInspector = boardStackControls?.InspectorComponent;
                                     if (!token) return null;
                                     if (isTreeScenery(token)) return isPlayerView ? null : <TreeInspectorPanel
                                         item={token} gridConfig={gridConfig} updateItem={updateItem} deleteItem={deleteItem} />;
                                     if (isScenePickupItem?.(token)) return null;
-                                    if (isBoardMode && isPlayerView && isCardInPrivateStack(token, activeScenario.items)) {
+                                    if (isBoardMode && isPlayerView && isCardInPrivateStack(token, items)) {
                                         return <div className="space-y-3 text-sm text-slate-300">
                                             <h4 className="font-fantasy text-[#c8aa6e]">Montón boca abajo</h4>
                                             <p>{getCardStackIds(token).length + 1} cartas. Contenido oculto por el máster.</p>
@@ -71,60 +76,35 @@ export const TokenInspectorPanel = ({
                                     }
                                     const tokenStackItems = isCardItem(token)
                                         ? getCardStackIds(token)
-                                            .map(cardId => (activeScenario.items || []).find(stackItem => stackItem.id === cardId))
+                                            .map(cardId => items.find(stackItem => stackItem.id === cardId))
                                             .filter(Boolean)
                                         : [];
                                     const geometryKind = token.type === 'geometry' ? normalizeGeometryKind(token) : null;
                                     const canChooseHazardArt = !isBoardMode && isMaster && !isPlayerView;
                                     const showCaltrops = !isBoardMode && geometryKind === 'hazard' && token.hazardArtId === CALTROPS_HAZARD_ART.id;
+                                    const linkedCharacter = token.linkedCharacterId && availableCharacters?.find(
+                                        character => !character._isTemplate && character.id === token.linkedCharacterId
+                                    );
+                                    const hasCampaignAppearance = !isBoardMode && activeScenario.rulesSystem === 'campaign'
+                                        && isCombatTokenItem(token) && token.linkedCharacterId
+                                        && (token.profileType === 'campaignCharacter' || (!token.profileType && linkedCharacter));
+                                    const owner = linkedCharacter?.owner || token.campaignOwner;
+                                    const controlsOwnPiece = playerName && (owner ? owner === playerName :
+                                        [].concat(token.controlledBy || []).includes(playerName));
+                                    const canChooseAppearance = hasCampaignAppearance && (isPlayerView ? controlsOwnPiece : isMaster);
+                                    const appearanceCharacter = linkedCharacter || {
+                                        id: token.linkedCharacterId, name: token.name, avatar: token.portrait || (!token.campaignMapAppearance && token.img)
+                                    };
+                                    const artKey = getCampaignArtKey(token.campaignPersonality || linkedCharacter?.campaignSheet?.activePersonality, appearanceCharacter.name);
 
                                     return (
                                         <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
-                                            {/* Header Inspector */}
-                                            {/* Header Inspector - Centered between lines (using tab border as top) */}
-                                            <div className="flex flex-col items-center text-center gap-4 border-b border-slate-800/50 py-10 -mt-6 -mx-6 bg-gradient-to-b from-slate-900/20 to-transparent">
-                                                <div className={`${token.type === 'card' ? 'w-20 h-28 rounded-lg' : token.type === 'boardMarker' ? 'w-20 h-20 rounded-full' : 'w-20 h-20 rounded-xl'} bg-[#0b1120] border border-slate-800 overflow-hidden shrink-0 flex items-center justify-center text-[#c8aa6e] shadow-2xl relative group ring-1 ring-slate-800/40`}>
-                                                    {token.type === 'light' ? (
-                                                        <Sparkles className="w-10 h-10 drop-shadow-[0_0_12px_currentColor]" />
-                                                    ) : token.type === 'wall' ? (
-                                                        <PenTool className="w-10 h-10 drop-shadow-[0_0_12px_currentColor]" />
-                                                    ) : token.type === 'geometry' ? (
-                                                        token.shapeType === 'circle' ? <Circle className="w-10 h-10 drop-shadow-[0_0_12px_currentColor]" /> : <Square className="w-10 h-10 drop-shadow-[0_0_12px_currentColor]" />
-                                                    ) : token.type === 'card' ? (
-                                                        <CardImageWithLoader
-                                                            src={getCardDisplayImage(token)}
-                                                            label={token.name || 'Carta'}
-                                                            className="w-full h-full"
-                                                            imageClassName="w-full h-full object-contain p-1"
-                                                        />
-                                                    ) : token.type === 'boardMarker' ? (
-                                                        <BoardMarkerVisual marker={{ ...token, width: 80, height: 80 }} />
-                                                    ) : token.type === 'boardDie' ? (
-                                                        <BoardDieVisual die={{ ...token, width: 80, height: 80 }} enableRollPhysics={false} />
-                                                    ) : (
-                                                        <TokenImageWithLoader
-                                                            src={token.portrait || token.img}
-                                                            label={token.name || 'Token'}
-                                                            className="w-full h-full"
-                                                            imageClassName="w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-110"
-                                                        />
-                                                    )}
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <h4 className="text-[#f0e6d2] font-fantasy text-2xl tracking-widest uppercase drop-shadow-lg leading-none">
-                                                        {token.name}
-                                                    </h4>
-                                                    <div className="flex items-center justify-center gap-3">
-                                                        <div className="h-[1px] w-4 bg-gradient-to-r from-transparent to-[#c8aa6e]/40" />
-                                                        <span className="text-[10px] text-[#c8aa6e]/60 uppercase font-black tracking-[0.25em]">
-                                                            {token.layer} Layer
-                                                        </span>
-                                                        <div className="h-[1px] w-4 bg-gradient-to-l from-transparent to-[#c8aa6e]/40" />
-                                                    </div>
-                                                </div>
-                                            </div>
+                                            <TokenInspectorHeader token={token} BoardDieVisual={BoardDieVisual} BoardMarkerVisual={BoardMarkerVisual} />
 
                                             {/* Properties Form */}
+                                            {canChooseAppearance && <CampaignTokenArtwork
+                                                key={`${activeScenario.id}/${token.id}/${appearanceCharacter.id}/${artKey}`}
+                                                character={appearanceCharacter} artKey={artKey} token={token} updateItem={updateItem} />}
                                             <div className="space-y-4">
                                                 <h4 className="text-[10px] text-[#c8aa6e] font-bold uppercase tracking-widest flex items-center gap-2 mb-2">
                                                     <Settings size={12} /> Propiedades
@@ -344,7 +324,7 @@ export const TokenInspectorPanel = ({
                                                             )}
                                                         </div>
                                                         {isBoardMode && StackInspector && (tokenStackItems.length > 0 || token.stackKey) ? (
-                                                            <StackInspector parent={token} items={activeScenario.items} canReorder={!isPlayerView}
+                                                            <StackInspector parent={token} items={items} canReorder={!isPlayerView}
                                                                 busy={boardStackControls?.busy} onReorder={boardStackControls?.reorder}
                                                                 onExtract={unstackSpecificCard} onOpenMenu={boardStackControls?.openMenu} />
                                                         ) : tokenStackItems.length > 0 && (
@@ -485,7 +465,7 @@ export const TokenInspectorPanel = ({
 
                                                 {/* Future Links (Solo para personas/tokens reales) */}
                                                 {/* FORMA CIRCULAR */}
-                                                {isCombatTokenItem(token) && (
+                                                {isCombatTokenItem(token) && !hasCampaignAppearance && (
                                                     <div className="pt-4 border-t border-slate-800/50 space-y-4">
                                                         <div className="bg-[#0b1120] p-4 rounded border border-slate-800 flex items-center justify-between">
                                                             <div className="flex flex-col gap-0.5">

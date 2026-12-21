@@ -1,0 +1,305 @@
+/* Cuaderno del máster sobre el Patio. */
+#master-kit{
+  --md-ink:#322b20;--md-muted:#63533a;--md-brass:#bd9e63;--md-mark:#5f3124;--md-paper:#d5be8e;
+  --md-top:clamp(55px,10dvh,132px);--md-spine-width:clamp(25px,2.5vw,38px);
+  position:fixed;z-index:13;left:env(safe-area-inset-left,0px);top:max(var(--md-top),env(safe-area-inset-top,0px));
+  font:clamp(14px,1.03vw,21px)/1.34 Georgia,Cambria,serif;pointer-events:none;color:var(--md-ink);isolation:isolate;
+}
+#master-kit[hidden],#master-kit [hidden]{display:none!important}
+#master-kit :is(button,input,select,a):not(:where(#folio-cuerpo *)){font:inherit}
+#master-kit button:not(:where(#folio-cuerpo *)){color:inherit;border:0;background:none;cursor:pointer;padding:0}
+#master-kit button:disabled{cursor:default;opacity:.47}
+#master-kit :is(button,a,input,select,summary):focus-visible{outline:2px solid #96601e;outline-offset:2px}
+#master-kit button,#master-kit a,#master-kit summary{touch-action:manipulation}
+#master-kit #md-spine{
+  position:absolute;top:clamp(8px,4dvh,46px);left:0;width:calc(var(--md-spine-width) + 13px);min-width:44px;height:7.7em;min-height:92px;
+  z-index:2;pointer-events:auto;touch-action:none;cursor:grab;color:#f1dfaf;text-shadow:0 1px 2px #271709;user-select:none;
+}
+.md-spine-cover{
+  position:absolute;left:-6px;top:0;bottom:0;width:calc(var(--md-spine-width) + 5px);display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:.45em 0 .35em;border:1px solid #392a1b;border-radius:0 7px 6px 0;
+  background:linear-gradient(90deg,#211c14 0,#6c4b32 16%,#4d3525 33%,#483021 62%,#71533b 89%,#2c241d 100%);box-shadow:inset -3px 0 0 #b0966d5c,1px 0 #a18b5c,2px 3px 2px #140e0999;
+  transition:transform .18s ease,box-shadow .18s ease;transform-origin:left center
+}
+.md-spine-cover::before{content:'';position:absolute;inset:.28em 4px;border-top:1px solid #b49a65;border-bottom:1px solid #b49a65;box-shadow:0 1px #231a12,0 -1px #342518}
+.md-spine-cover i{position:relative;width:72%;height:.22em;background:linear-gradient(#5a482b,#c1a06b 37%,#86623d 72%,#352518);box-shadow:0 1px 2px #25180b;border-radius:0 2px 2px 0}
+.md-spine-cover b{position:relative;writing-mode:vertical-rl;transform:rotate(180deg);font:600 .85em "Cinzel de clase",Cinzel,Georgia,serif;letter-spacing:.095em}
+#md-spine:is(:hover,:focus-visible) .md-spine-cover{transform:translateX(3px)}
+#master-kit[data-pulling=true] .md-spine-cover{transform:perspective(250px) translateX(5px) rotateY(-14deg);box-shadow:inset -2px 0 #ceb080,4px 6px 6px #110d0699}
+#md-spine:focus-visible{outline-offset:-2px}
+#master-kit[data-open=true] #md-spine{visibility:hidden;pointer-events:none}
+#md-book{
+  display:flex;flex-direction:column;position:relative;left:5px;width:min(37.2em,calc(100vw - 17px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));pointer-events:auto;transform-origin:0 30%;outline:none;
+}
+#master-kit[data-open=true] #md-book{animation:md-unfold .30s cubic-bezier(.17,.74,.2,1) both}
+#master-kit[data-closing=true] #md-book{animation:md-shut .17s ease-in both;pointer-events:none}
+@keyframes md-unfold{from{opacity:.55;transform:perspective(1150px) translateX(-2em) rotateY(-31deg) rotate(-.7deg)}to{opacity:1;transform:perspective(1150px) translateX(0) rotateY(0) rotate(0)}}
+@keyframes md-shut{to{opacity:0;transform:perspective(1000px) translateX(-1.3em) rotateY(-20deg)}}
+.md-cover{
+  position:relative;padding:.46em .45em .55em .62em;border:1px solid #352619;border-radius:5px 10px 8px 3px;
+  background-color:#4a3526;background-image:linear-gradient(104deg,#62442d8a,transparent 42%,#1f271e78),var(--tablet-wood);
+  box-shadow:inset 1px 1px #b79766,inset -2px -2px #3e2d1e,0 2px #806343,1px 4px #34271a,3px 8px 8px #110e0980
+}
+.md-cover::before{content:'';position:absolute;z-index:-1;inset:8px 9px 4px 11px;border-radius:3px 8px 4px 3px;background:repeating-linear-gradient(0deg,#aa9568 0 1px,#d5bf91 1px 2px,#b49d73 2px 3px);transform:translate(2px,2px)}
+.md-paper{
+  position:relative;isolation:isolate;border-radius:1px 5px 5px 2px;border:1px solid #9b855e;
+  background-color:var(--md-paper);background-image:linear-gradient(90deg,#b99a67 0%,#d9c396 3%,#e0cda4 15%,#d9c499 40%,#c2aa7c 48.5%,#9d8258 49.65%,#b59a6e 50.15%,#e6d1a7 53%,#dcc69b 88%,#cbb285 99%),var(--md-paper-grain);
+  box-shadow:0 1px #5e5037,0 2px #c6ad7c,0 3px #99825c,inset 0 1px 4px #7b633f77;color:var(--md-ink)
+}
+.md-paper::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:var(--md-paper-grain);mix-blend-mode:multiply;opacity:.29;background-size:215px 215px;border-radius:inherit}
+.md-paper::after{content:'';position:absolute;z-index:3;pointer-events:none;top:0;bottom:0;left:49.6%;width:1px;background:#584c3563;box-shadow:1px 0 1px #cfbb909e}
+.md-bookhead{position:relative;display:flex;align-items:baseline;justify-content:space-between;padding:.82em 1.28em .28em}
+.md-bookhead::after{position:absolute;content:'';left:1.25em;right:1.25em;bottom:0;height:1px;background:linear-gradient(90deg,#8e7148aa,transparent 43%,transparent 55%,#9d835e77)}
+#master-kit :is(h2,h3,p):not(:where(#folio-cuerpo *)){margin:0}
+#master-kit :is(h2,h3,legend):not(:where(#folio-cuerpo *)),.md-caption h3,#md-call,#master-kit .md-stamp,.md-ribbons button{font-family:"Cinzel de clase",Cinzel,Georgia,serif}
+#master-kit h2{font-size:1.55em;line-height:1.05;letter-spacing:-.045em;font-weight:650}
+#master-kit #md-shut{width:44px;height:40px;display:grid;place-items:center;position:absolute;top:0;right:.24em;font:1.65em/1 Georgia,serif;color:#665333;text-shadow:0 1px #f4ddaa}
+.md-scroll{max-height:calc(100dvh - var(--md-top) - 7em - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9f865b #d0b78b}
+.md-spread{display:grid;grid-template-columns:1fr 1fr;position:relative;min-height:14em;align-items:start}
+.md-script{min-width:0;padding:.85em 1.14em 1.04em}
+.md-spread>.md-script+div{padding-left:1.28em}
+#master-kit h3{font-size:1.07em;line-height:1.14;letter-spacing:-.03em}
+#master-kit .md-instruction,#master-kit .md-note{font-style:italic;color:var(--md-muted);font-size:.9em;line-height:1.36}
+.md-specimen{align-self:stretch;position:relative;isolation:isolate;min-height:16.2em;margin:.64em .43em .75em .7em;overflow:hidden}
+.md-plate-art{position:absolute;inset:-1px;background-repeat:no-repeat;background-size:cover;background-position:50% 35%;mask-image:linear-gradient(0deg,transparent 3%,#0002 12%,#000 41%,#000 92%,#000e 100%);filter:saturate(.85) sepia(.10)}
+.md-caption{position:absolute;bottom:.2em;left:.7em;right:.55em;z-index:2;text-shadow:0 1px #e7d5ad}
+#master-kit .md-caption h3{font-size:1.55em;margin-bottom:.08em}
+.md-caption p{font-size:.84em;color:#50402b}
+.md-coin,.md-roster img{position:relative;display:block;width:3.25em;height:2.95em;aspect-ratio:1;object-fit:cover;object-position:50% 42%;border-radius:50%;border:.23em ridge #ab8359;box-shadow:0 2px 0 #704a30,1px 4px 3px #3a2c1c62;background:#4f4d3d;transition:transform .15s ease,box-shadow .15s ease;pointer-events:none}
+#master-kit .md-filter{margin:.32em 0}.md-filter input{border:0;border-bottom:1px solid #947b53;background:#f4e5be40;color:var(--md-ink);min-height:32px}
+.md-caption h3,.md-actor-title h3,.md-roster b,.md-weapon b{overflow-wrap:anywhere;min-width:0}
+.md-options{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;border-top:1px solid #9e855c82;column-gap:.5em;padding-top:.25em;font-size:.84em}
+.md-size-label{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:.4em}
+#master-kit .md-check{display:flex;align-items:center;gap:.4em;min-height:2.1em}
+#master-kit input[type=checkbox]{width:1.02em;height:1.02em;margin:0;accent-color:#4b5941;cursor:pointer;flex:none}
+#master-kit :is(select,input[type=number],input:not([type]),input[type=url]){color:#33291b;border:0;border-bottom:1px solid #947b53;border-radius:0;background:#f4e5be40;padding:.24em .28em;min-width:0;max-width:100%;color-scheme:light}
+#master-kit select{cursor:pointer}
+#master-kit .md-field,#master-kit .md-dimensions label,.md-ledger-fields label{display:grid;gap:.18em;font-size:.87em;color:#59472f}
+#master-kit .md-field input{font-size:1.12em;width:100%;color:var(--md-ink)}
+#master-kit fieldset{min-inline-size:0;margin:.7em 0 0;padding:.44em 0 0;border:0;border-top:1px solid #90734c89}
+#master-kit legend{padding:0 .42em 0 0;color:var(--md-mark);font-size:.86em;font-weight:650;line-height:1.15}
+#master-kit .md-script>fieldset:first-child{margin-top:0}
+.md-dimensions{display:flex;align-items:flex-end;gap:.5em}.md-dimensions>span{padding-bottom:.25em;color:#786142}.md-dimensions label{flex:1}
+#master-kit .md-stamp{background:#514c36;border:1px solid #8e7751;box-shadow:inset 0 1px #c1ad7b55,0 2px #3d3423;color:#f7e4ba;border-radius:1px 4px 1px 3px;padding:.36em .83em;font-size:.82em;min-height:32px;margin:.52em 0 .1em}
+.md-tools,.md-links,.md-turn-controls,.md-props,.md-round-head,.md-actor-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35em .65em}
+#master-kit .md-tools button,#master-kit .md-links a,#master-kit .md-turn-controls button,#master-kit .md-props button,#master-kit #md-next-round,#master-kit #md-refresh,#master-kit .md-remove,#master-kit .md-ability,[data-md-respond]{color:#654324;text-decoration:underline;text-decoration-color:#95724594;text-underline-offset:.22em;padding:.2em 0;font-size:.9em}
+.md-background-well{position:relative;display:flex;align-items:center;gap:.5em;flex-wrap:wrap;min-height:2.9em;border:1px solid #9e855e;padding:.35em .5em;background:linear-gradient(112deg,#5d4f390d,#a88d5d22);box-shadow:inset 0 1px 3px #67523229}
+#master-kit .md-background-well button{color:#4d3a23;font-style:italic;font-size:.9em;text-decoration:underline;text-underline-offset:3px}
+#master-kit details{margin:.33em 0 0}
+#master-kit summary{cursor:pointer;font-size:.86em;color:#684c2f;padding:.27em 0;min-height:26px}
+.md-ribbons{display:flex;justify-content:flex-end;gap:.28em;padding-right:.95em;padding-left:1.4em;position:relative;z-index:1}
+.md-log{list-style:none;margin:.28em 0;padding:0}.md-log li{border-bottom:1px solid #9b805752;padding:.27em 0;font-size:.85em}.md-log i{font-style:normal;color:#705431;margin-right:.35em}
+.md-radius{display:flex;align-items:center;gap:.3em;font-size:.82em;flex-wrap:wrap}.md-radius input{width:3.3em}.md-radius:has(input:disabled){opacity:.6}
+.md-shelves{display:grid;gap:.2em;margin:.35em 0}.md-shelves button{text-align:left;border-bottom:1px solid #9f856253!important;font-size:.88em!important;padding:.25em .1em!important;min-height:32px}.md-shelves button b,.md-shelves button small{display:block}.md-shelves button small{font-size:.8em;color:#735c3d}
+.md-shelves button[aria-pressed=true]{border-left:3px solid #7e643b!important;padding-left:.32em!important}
+#master-kit .md-ribbons button{
+  color:#e4d1a5;font-size:.85em;font-weight:600;min-height:35px;padding:.5em .8em .48em;line-height:1.2;
+  background:linear-gradient(90deg,#35392b,#53604a 6%,#474e3d 92%,#32382d);border:1px solid #6c6854;border-top:0;border-radius:0 0 4px 2px;
+  text-shadow:0 1px #23251d;box-shadow:inset 0 4px 5px -2px #20190d,0 2px 2px #19130d55
+}
+#master-kit .md-ribbons button[aria-selected=true]{background:linear-gradient(90deg,#765e39,#90764e 8%,#7d603d 92%,#5f4b31);color:#fff0c8;border-color:#9f855b;transform:translateY(2px)}
+.md-roster{display:grid;gap:.18em;margin-top:.33em}
+#master-kit .md-roster button{display:grid;grid-template-columns:2.45em minmax(0,1fr);align-items:center;gap:.46em;width:100%;text-align:left;min-height:2.65em;border-bottom:1px solid #9478525e}
+#master-kit .md-roster button[aria-pressed=true]{color:#6a3421}
+.md-roster img{width:2.12em;height:1.98em;border-width:2px}
+.md-roster button>span{display:grid;line-height:1.15}
+.md-roster small{font-size:.73em;color:var(--md-muted)}
+.md-round-head,.md-actor-title{justify-content:space-between;align-items:center;gap:.3em}
+.md-turn-controls{gap:.3em .8em;margin-top:.36em}.md-actor-title>span{font-size:.86em;white-space:nowrap}
+.md-dice-rack{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:.22em .28em;margin-top:.2em;background:linear-gradient(#59473130,#7b624019);box-shadow:inset 0 1px 2px #59452d42;padding:.14em .28em}
+#master-kit .md-die{display:inline-grid;align-content:center;justify-items:center;gap:1px;min-width:2.55em;min-height:2.9em;touch-action:none;cursor:grab;user-select:none}
+.md-die img,.md-weapon img{width:2.6em;height:2.55em;object-fit:contain;filter:drop-shadow(1px 2px 1px #392c1c66);pointer-events:none}
+.md-die small{font-size:.71em;color:#4b3b25}
+.md-lifetrack{display:flex;align-items:center;justify-content:flex-start;gap:.6em;margin:.34em 0 .6em}
+#master-kit .md-lifesocket{display:grid;gap:.23em;min-width:3.5em;min-height:44px;justify-items:center;color:#5e422e;cursor:grab;touch-action:none;font-size:.83em}
+.md-well{display:grid;place-items:center;position:relative;width:3.15em;height:2.29em;box-shadow:inset 1px 2px 3px #453621a6,0 1px #e8d4ac;border-radius:.2em;background:linear-gradient(140deg,#705b40 5%,#a88d64 67%,#ab946c)}
+.md-well i{position:relative;display:block;width:2.6em;height:1.88em;background:var(--life-seal) center/100% 100% no-repeat;border-radius:.12em;box-shadow:0 2px 1px #60412d;pointer-events:none}
+.md-lifesocket:disabled .md-well i{visibility:hidden}.md-lifesocket:disabled{opacity:.73!important}
+.md-held-life{position:fixed;display:none;pointer-events:none;z-index:5;transform:translate(-50%,-68%) rotate(-5deg);background:#682c20 var(--life-seal) center/100% 100% no-repeat;border-radius:2px;box-shadow:0 2px #522b1c,2px 7px 5px #27180b72}
+.md-held-medal,.md-held-die{position:fixed;z-index:6;pointer-events:none;transform-origin:center;will-change:transform}
+.md-held-medal{object-fit:cover;object-position:50% 41%;border:.23em ridge #bf9467;border-radius:50%;box-shadow:inset 0 0 2px #f1c78f,0 2px #835a38,0 4px #684529,0 5px #3c2e20,4px 9px 7px #1f180f73}
+.md-held-die{filter:drop-shadow(3px 7px 4px #20170d6b)}
+#master-kit .md-gold{display:flex;align-items:center;gap:.58em;min-height:44px;touch-action:none;cursor:grab;font-weight:600;color:#604022}
+.md-gold img{width:2.66em;height:2.4em;object-fit:contain;pointer-events:none;filter:drop-shadow(1px 3px 2px #6a542e77)}
+.md-life-arrow{color:#826a44;font:1.12em Georgia,serif}
+#master-kit .md-weapon{display:flex;align-items:center;gap:.85em;cursor:grab;touch-action:none;text-align:left;min-height:3em;width:100%;user-select:none}
+.md-weapon b{display:block;font:650 .94em "Cinzel de clase",Cinzel,Georgia,serif}.md-weapon small{display:block;font-size:.82em;color:#6b573a}
+.md-skill-line+.md-skill-line{border-top:1px dashed #a78d696b}.md-skill-line{margin-top:.35em}.md-record details p{font-size:.82em;line-height:1.35;color:#5b4c37;white-space:pre-line}
+.md-ledger-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em .75em;margin-top:.55em}
+.md-links{align-items:center;gap:.35em .65em}.md-note{margin:.45em 0!important}.md-field+.md-links{margin-top:.4em}
+#master-kit .md-remove{color:#783f30}#master-kit .md-script button:hover:not(:disabled){color:#7e3d23}
+#master-kit .md-stamp:hover:not(:disabled){color:#fff0c5;background:#5b583c}
+.md-no-actors{font-size:.87em;font-style:italic}
+@media(max-width:600px){
+  #master-kit{font-size:14px;--md-top:max(53px,8.8dvh);--md-spine-width:25px}
+  #md-book{left:3px;width:min(37.2em,calc(100vw - 10px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+  .md-scroll{max-height:calc(100dvh - var(--md-top) - 6.5em - env(safe-area-inset-bottom,0px))}
+  .md-bookhead{padding:.8em .91em .4em}.md-script{padding:.64em .7em .85em}.md-spread>.md-script+div{padding-left:.75em}
+  .md-spread{min-height:14em}.md-specimen{margin:.42em .25em .5em .4em;min-height:16em}
+  .md-options{grid-template-columns:minmax(0,1fr)}.md-size-label{grid-column:auto}.md-coin{width:2.8em;height:2.55em}
+  .md-ribbons{gap:.22em;padding:0 .5em}.md-ribbons button{flex:1}#master-kit .md-ribbons button{padding:.35em .27em;min-height:44px}
+  #master-kit #md-shut,#master-kit .md-check,#master-kit summary,#master-kit .md-tools button,#master-kit .md-turn-controls button,#master-kit .md-props button,#master-kit #md-refresh,#master-kit #md-next-round,#master-kit .md-stamp,#master-kit .md-ability,#master-kit .md-links a{min-height:44px}
+  #master-kit .md-check{min-height:32px}.md-scroll select,.md-scroll input:not([type=checkbox]):not([type=file]){min-height:35px}
+  .md-tools{gap:0 .65em}.md-turn-controls,.md-round-head{gap:0 .4em}.md-dice-rack{gap:0}.md-ledger-fields{gap:.32em .4em}
+  #master-kit .md-die{min-width:43px;min-height:44px}.md-roster button{min-height:44px!important}
+}
+@media(max-height:490px) and (orientation:landscape){#master-kit{--md-top:31px;font-size:13px}.md-scroll{max-height:calc(100dvh - 113px)}.md-bookhead{padding-top:.5em}}
+@media(prefers-reduced-motion:reduce){#master-kit *,#master-kit *::before,#master-kit *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Cubierta, folios y cintas de un único volumen. */
+#master-kit{
+  --md-ink:#352b22;--md-muted:#62513b;--md-rubrica:#763b2d;
+  --md-paper:#e2d2af;
+  --md-sheet-gradient:linear-gradient(90deg,#cfb993 0%,#e7d7b6 5%,#eadbbd 28%,#e0ccaa 46%,#c9af86 49.4%,#ac8f68 49.9%,#c4a982 50.25%,#e5d3b1 53.5%,#eaddc0 81%,#deccaa 100%);
+  font-size:clamp(15px,1vw,19px);
+}
+#md-book{width:min(clamp(555px,45vw,790px),calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right)));left:5px}
+.md-cover{
+  padding:6px 8px 8px 10px;border:1px solid #2c261c;border-radius:3px 8px 6px 2px;
+  background:linear-gradient(95deg,#423526 0 3px,#7b6946 4px,#393e33 6px,#394638 19%,#2a362d 84%,#424938);
+  box-shadow:inset 0 0 0 1px #857450,inset 0 0 0 3px #394137,0 2px #594632,1px 4px #362a20,2px 9px 12px #130d0980;
+}
+.md-paper{background:var(--md-sheet-gradient);border:1px solid #b19a73;border-radius:1px 3px 3px 1px;}
+.md-paper::after{left:49.9%;background:#7d604327;box-shadow:none}
+.md-bookhead{min-height:65px;align-items:center;padding:.72em 3.4em .65em 1.28em;user-select:none;touch-action:pan-y}
+.md-bookhead::after{left:1.25em;right:1.25em;background:linear-gradient(90deg,#8a714eab,transparent 46%,transparent 54%,#8a714e70)}
+#md-running-title{display:block;font:italic .85em/1.2 Georgia,Cambria,serif;color:var(--md-muted);margin-bottom:.22em}
+#master-kit #md-heading{font:600 1.78em/1.04 "Cinzel de clase",Cinzel,Georgia,serif;letter-spacing:-.04em;color:var(--md-ink)}
+#master-kit :is(#md-shut,.md-bookhead>#folio-cerrar){position:absolute;inset:4px 4px auto auto;width:44px;height:44px;min-width:44px;line-height:1;font:1.6em Georgia,serif;color:#5e4a35}
+.md-bookhead>#folio-cerrar,#master-kit[data-chapter=mesa] #md-shut{display:none}
+#master-kit[data-chapter=mesa] .md-bookhead>#folio-cerrar{display:grid;place-items:center}
+#md-leaves{position:relative;isolation:isolate;overflow:hidden;max-height:none;height:clamp(285px,39dvh,425px);touch-action:pan-y}
+#md-leaves>.md-spread{
+  position:absolute;inset:0;min-height:0;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#9f8560 transparent;
+  background-color:var(--md-paper);background-image:var(--md-paper-grain),var(--md-sheet-gradient);background-blend-mode:multiply,normal;
+}
+#md-leaves>.md-hoja-entra{z-index:1;pointer-events:none}
+#md-leaves>.md-hoja-sale{z-index:2;pointer-events:none;will-change:clip-path}
+#md-leaves[data-girando]{user-select:none}
+.md-bookhead,.md-specimen,.md-colophon{cursor:grab}
+.md-paper:has(#md-leaves[data-girando]),#md-leaves[data-girando]{cursor:grabbing}
+#md-curl{display:none;position:absolute;top:0;bottom:0;left:0;width:100px;z-index:3;pointer-events:none;transform-origin:0 0;
+  background:linear-gradient(90deg,#684b2d77 0%,#bc9f76 4%,#e6d2af 22%,#f4e5c9 44%,#ddc5a0 64%,#76563464 81%,transparent);
+}
+#md-leaves[data-girando]>#md-curl{display:block}
+.md-colophon{position:relative;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;justify-items:center;margin:0 .55em;border-top:1px solid #a3875f66;color:#755e43;touch-action:pan-y;user-select:none}
+#master-kit .md-colophon button{position:relative;width:48px;height:44px;font:1.6em/1 Georgia,serif;color:#775739}
+.md-colophon button:not(:disabled)::after{content:'';position:absolute;bottom:2px;width:13px;height:13px;background:linear-gradient(135deg,#937854,#d9c5a0 46%,#f4e6c9 58%,#c4aa83);clip-path:polygon(100% 0,100% 100%,0 100%);pointer-events:none}
+#md-next::after{right:1px}#md-prev::after{left:1px;transform:scaleX(-1)}
+#master-kit .md-colophon button:hover:not(:disabled){color:var(--md-rubrica)}
+#master-kit .md-colophon button:disabled{opacity:.18}
+#md-pagination{font:500 .82em "Cinzel de clase",Cinzel,Georgia,serif;letter-spacing:.08em}
+.md-ribbons{justify-content:flex-start;gap:4px;padding:0 .9em 0 1.35em;align-items:start}
+#master-kit .md-ribbons button{
+  flex:0 1 auto;border:0;border-radius:0;padding:.22em .91em .4em;min-height:42px;
+  background:linear-gradient(90deg,#29352b 0 2px,#8b835e 2px 3px,#3e493a 3px 94%,#78775a 95%,#333f32 97%);
+  color:#e5d6ae;text-shadow:0 1px 1px #26271c;letter-spacing:.005em;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 3px),0 100%);box-shadow:inset 0 3px 4px #241c1480;
+}
+#master-kit .md-ribbons button[aria-selected=true]{color:#fff0c9;transform:translateY(1px);background:linear-gradient(90deg,#5c322a 0 2px,#ad815e 2px 3px,#784537 3px 94%,#a77b57 95%,#603b30 97%)}
+#master-kit .md-ribbons button:focus-visible{outline-offset:-4px;outline-color:#efda9d}
+body:has(#master-kit[data-open=true]) #folio-mesa>#folio-abrir{visibility:hidden}
+.md-vocal{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Una lámina grande, un índice escrito y la única pieza que sale del libro. */
+#md-leaves>#md-bestiario{align-items:stretch}
+.md-specimen{isolation:isolate;min-height:0;margin:.22em .32em .35em .38em;user-select:none;pointer-events:auto;touch-action:pan-y}
+.md-plate-art{position:absolute;inset:0;background-size:cover;background-position:50% 38%;
+  mask-image:linear-gradient(0deg,transparent 7%,#0001 23%,#0008 43%,#000 64%,#000 96%,#000e);
+}
+.md-specimen::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;box-shadow:inset 0 0 12px 4px #deccaa8a}
+.md-caption{position:absolute;z-index:1;inset:auto .85em .65em;padding:0;color:#392c22;background:none}
+#master-kit .md-caption h3{font:600 clamp(30px,3.1vw,53px)/1.05 "Cinzel de clase",Cinzel,Georgia,serif;letter-spacing:-.045em;color:#34291f;text-shadow:0 1px #f1dfb37a}
+#master-kit .md-epithet{margin:.18em 0 .22em;color:#5c4834;font:italic 1em/1.15 Georgia,Cambria,serif}
+#md-profile{display:flex;gap:clamp(12px,1.4vw,23px);margin:.5em 0 0}
+#md-profile div{display:flex;align-items:baseline;gap:.28em}
+#md-profile dt{color:#624d36;font:small-caps .83em Georgia,serif}
+#md-profile dd{margin:0;color:#392e21;font:600 1.02em "Cinzel de clase",Georgia,serif}
+#master-kit .md-creatures{display:flex;flex-direction:column;justify-content:space-between;gap:.6em;padding:.25em 1.15em .6em 1.25em;min-width:0}
+.md-index-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#master-kit .md-index-heading{font:600 .93em/1.2 "Cinzel de clase",Cinzel,Georgia,serif;letter-spacing:.015em;color:var(--md-rubrica)}
+#master-kit #md-refresh{width:44px;min-height:44px;padding:0;display:grid;place-items:center;font:1.32em Georgia,serif;text-decoration:none;color:#725737}
+.md-index-list{display:grid}
+.md-index-list[data-many=true]{max-height:12em;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#master-kit .md-index-entry{display:flex;align-items:center;min-height:2.32em;gap:.55em;position:relative;width:100%;text-align:left;border-bottom:1px solid #a88a604d;font:1.08em/1.16 Georgia,serif;touch-action:pan-y}
+.md-index-entry::before{content:'';width:.4em;height:1.05em;flex:none;margin-left:1px}
+.md-index-entry[aria-pressed=true]::before{background:var(--md-rubrica);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
+#master-kit .md-index-entry[aria-pressed=true]{color:#663729;font-weight:bold}
+#master-kit .md-index-entry:hover{color:#763b2d}
+.md-index-name{overflow-wrap:anywhere}
+.md-deployment{padding-top:.28em}
+#master-kit #md-take-pawn{display:flex;align-items:center;gap:.66em;text-align:left;min-height:58px;touch-action:none;user-select:none;cursor:grab;width:100%;line-height:1.12}
+.md-token-well{position:relative;display:grid;place-items:center;width:3.35em;height:3.05em;flex:none;border-radius:50%;background:radial-gradient(ellipse,#6e5c42 16%,#8c7859 64%,#c6ae83 72%,#e6d3ae 76%);box-shadow:inset 0 2px 3px #6a52386b,0 1px #f0dfbe99}
+.md-token-well .md-coin{width:2.88em;height:2.68em;object-position:50% 39%;border-width:2px;transition:transform .15s ease;box-shadow:0 2px #856138,0 3px #59472e,1px 4px 3px #412f1c77}
+#md-take-pawn:is(:hover,:focus-visible) .md-coin{transform:translateY(-2px)}
+.md-take-label{display:grid;gap:.18em}
+.md-take-label b{font:600 .99em/1.16 "Cinzel de clase",Cinzel,Georgia,serif;color:#4c3927}
+.md-take-label small{font:italic .85em/1.2 Georgia,serif;color:#67533b}
+#master-kit #md-staging{margin:.35em 0 0;border-top:1px solid #a78a625f}
+#md-staging summary{display:flex;align-items:center;gap:.4em;font-size:.86em;line-height:1.22}
+#md-staging summary::after{content:'⌄';font:1em Georgia,serif;margin-left:.25em}
+#md-staging[open] summary::after{transform:rotate(180deg)}
+#md-placement-note{flex:auto;text-align:right;color:#59442f}
+#master-kit #md-staging .md-options{border:0;padding:0;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:2px .4em}
+#md-staging .md-size-label{grid-column:1/-1}
+#master-kit .md-fold,#master-kit #md-atlas{border-bottom:1px solid #aa8b624c;margin:0}
+#master-kit .md-fold>summary,#master-kit #md-atlas>summary{font:1.02em/1.2 Georgia,serif;color:#503d2c;padding:.49em 0}
+#master-kit .md-script>.md-index-heading{margin:.2em 0 .55em}
+#md-folio-host{grid-column:1/-1;min-width:0}
+#master-kit #folio-cuerpo{width:100%;max-height:none;position:static;display:block;border:0;background:transparent;box-shadow:none;border-radius:0;animation:none}
+#master-kit #folio-cuerpo>header{display:none}
+#master-kit #folio-cuerpo>nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 1.1em;padding:0;background:transparent;border-bottom:1px solid #a48b674f}
+#master-kit #folio-cuerpo>nav button{position:relative;min-width:0;min-height:44px;padding:0 .18em;font:600 .91em/1.12 "Cinzel de clase",Cinzel,Georgia,serif;color:#65533e}
+#master-kit #folio-cuerpo>nav button[aria-current=page]{color:#713f2e;background:none;border:0}
+#master-kit #folio-cuerpo>nav button[aria-current=page]::after{content:'';position:absolute;inset:auto 17% 1px;height:2px;background:#98624b}
+#master-kit #folio-contenido{overflow:visible;max-height:none;padding:.55em 1.25em .9em}
+#master-kit #md-mesa{background-image:var(--md-paper-grain),linear-gradient(90deg,#d5bf9b,#e9d9b9 7%,#e7d7b6 91%,#d7c29e)}
+#master-kit[data-chapter=mesa] .md-paper::after{display:none}
+#master-kit #folio-puestos .md-script{padding:.25em .4em}
+
+@media(max-width:600px){
+  #master-kit{font-size:15px;--md-top:max(46px,6.6dvh)}
+  #md-book{left:3px;width:calc(100vw - 9px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+  .md-cover{padding:4px 5px 6px 7px}
+  #master-kit{--md-sheet-gradient:linear-gradient(90deg,#d1bb96,#e5d4b3 6%,#eadcbe 61%,#e0cead 96%,#d3bb94)}
+  .md-paper::after{display:none}
+  .md-bookhead{min-height:53px;padding:.48em 42px .42em 1em}
+  #md-running-title{font-size:.77em}#master-kit #md-heading{font-size:1.53em}
+  #md-leaves{height:clamp(230px,43dvh,373px)}
+  #md-leaves>.md-spread{display:block}
+  #md-leaves>#md-bestiario{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(126px,1fr) auto}
+  #master-kit .md-specimen{position:relative;margin:0 .44em;min-height:128px}
+  .md-plate-art{inset:0 29% 0 0;background-position:44% 34%;mask-image:linear-gradient(90deg,#000 0 40%,#000d 59%,transparent 99%)}
+  .md-specimen::after{inset:0 32% 0 0;box-shadow:none;background:linear-gradient(0deg,#dfccab69,transparent 17%,transparent 94%,#dcc8a638)}
+  .md-caption{inset:0 .48em 0 54%;display:flex;flex-direction:column;justify-content:center;align-items:start}
+  #master-kit .md-caption h3{font-size:clamp(24px,7.6vw,38px);line-height:1.05}
+  #master-kit .md-epithet{font-size:.92em}
+  #md-profile{gap:.65em;margin:.43em 0 0;flex-wrap:wrap}
+  #md-profile div{display:grid;gap:1px}#md-profile dt{font-size:.8em}#md-profile dd{font-size:1.02em}
+  #master-kit .md-creatures{display:block;padding:0 .95em .1em}
+  .md-index-top{min-height:35px}#master-kit #md-refresh{width:44px;height:44px;min-height:44px}
+  .md-index-list{grid-template-columns:1fr 1fr;column-gap:1.1em}
+  #master-kit .md-index-entry{min-height:44px;font-size:1.03em}
+  .md-index-list[data-many=true]{max-height:8.8em}
+  .md-deployment{position:relative;margin-top:4px;border-top:1px solid #a58a6359;padding-top:3px}
+  #master-kit #md-take-pawn{position:absolute;top:3px;left:0;width:64%;min-height:58px;gap:.44em}
+  .md-token-well{font-size:.94em}.md-take-label b{font-size:.92em}.md-take-label small{font-size:.8em}
+  #master-kit #md-staging{border:0;margin:0}
+  #master-kit #md-staging summary{position:relative;display:grid;align-content:center;gap:.13em;min-height:58px;margin-left:65%;padding:0 15px 0 .2em}
+  #md-staging summary::after{position:absolute;right:0;top:42%}
+  #md-placement-note{text-align:left;font-size:.91em;max-width:10.5em}
+  #master-kit #md-staging .md-check{min-height:44px}
+  .md-colophon{grid-template-columns:44px 1fr 44px}
+  .md-ribbons{gap:3px;padding:0 .45em}
+  #master-kit .md-ribbons button{flex:1;min-height:44px;font-size:.86em;padding:.2em .2em .4em}
+  #master-kit .md-script{padding:.65em 1em}
+  #master-kit .md-fold>summary,#master-kit #md-atlas>summary{display:list-item;min-height:44px;padding:.7em 0 .45em}
+  #master-kit #folio-cuerpo>nav{margin:0 .65em}
+  #master-kit #folio-contenido{padding:.42em .75em .7em}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #master-kit{--md-top:20px;font-size:14px}
+  #master-kit .md-bookhead{min-height:42px;padding-top:.28em;padding-bottom:.28em}
+  #md-leaves{height:clamp(84px,calc(100dvh - 188px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),330px)}
+  #master-kit .md-ribbons button{min-height:44px}
+}

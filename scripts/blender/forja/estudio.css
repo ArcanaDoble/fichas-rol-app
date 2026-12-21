@@ -1,0 +1,972 @@
+@font-face {
+  font-family: Cinzel;
+  src: url(/arte/cinzel.woff2) format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --tinta: #f1d59e;
+  --luz: #fff3cc;
+  --oro: #c6995a;
+  --letra: Cinzel, Georgia, serif;
+  --cabecera: clamp(68px, 9.5vh, 105px);
+  --pie: clamp(46px, 7.6vh, 82px);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden],
+.formas {
+  display: none !important;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  margin: 0;
+  background: #20130d url(/arte/nogal-de-mesa.webp) center / cover;
+  font: 500 17px var(--letra);
+  user-select: none;
+  -webkit-user-select: none;
+  color: var(--tinta);
+  touch-action: none;
+  text-shadow:
+    0 2px 3px #100701,
+    0 1px #130a03;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+input,
+a {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+}
+a {
+  text-decoration: none;
+}
+button,
+input {
+  background: none;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+button,
+a {
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+}
+button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+button:enabled:hover,
+button[aria-pressed='true']:not(#sonido),
+a:hover,
+a[aria-current] {
+  color: var(--luz);
+}
+:focus-visible {
+  outline: 2px solid #ffdfa3;
+  outline-offset: 3px;
+}
+#mesa,
+#patina,
+main,
+#zonas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#patina {
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 43%, transparent 35%, #17080020 70%, #1005017d 110%),
+    linear-gradient(#0b050374, transparent 16%, transparent 72%, #1406019a);
+}
+svg {
+  width: 1.55em;
+  height: auto;
+  aspect-ratio: 1;
+  display: block;
+}
+button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px #130700);
+}
+header,
+.nombre,
+nav,
+.acciones,
+nav a,
+.inscripcion,
+#pista,
+#buscador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+header {
+  position: relative;
+  z-index: 2;
+  height: var(--cabecera);
+  padding: 0 3.1vw;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #10090378, #28100629);
+}
+.teclado header {
+  background: #25160f url(/arte/nogal-de-mesa.webp) center / cover;
+}
+header::after,
+#pista::before,
+#pista::after {
+  content: '';
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #9e6738 18%,
+    #dbb56d 49%,
+    #9e6738 82%,
+    transparent
+  );
+  box-shadow: 0 2px 0 #160b04aa;
+}
+header::after {
+  position: absolute;
+  inset: auto 2.45vw 0;
+  opacity: 0.65;
+}
+.nombre {
+  gap: clamp(7px, 1vw, 22px);
+  line-height: 1;
+  font-size: clamp(19px, 2.1vw, 40px);
+  font-weight: 600;
+}
+.nombre svg {
+  width: 1.74em;
+  color: #deb779;
+  filter: drop-shadow(0 2px 1px #160800);
+}
+small {
+  display: block;
+  font-size: 0.57em;
+  letter-spacing: 0.12em;
+  color: #d5b587;
+  margin-top: 0.4em;
+  font-weight: 500;
+}
+.nombre small {
+  font-size: 0.406em;
+  letter-spacing: 0.134em;
+  line-height: 1.18;
+}
+nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
+}
+nav a {
+  font-size: clamp(16px, 1.46vw, 28px);
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+  height: 100%;
+  padding: 0 clamp(14px, 1.85vw, 51px);
+  color: #d3b488;
+  gap: 0.67em;
+}
+nav a span {
+  font-size: 0.75em;
+  position: relative;
+  color: var(--oro);
+  width: 1.6em;
+  text-align: center;
+}
+nav a span::before {
+  content: '';
+  position: absolute;
+  width: 1.38em;
+  height: 1.38em;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -52%) rotate(45deg);
+  border: 1px solid currentColor;
+  opacity: 0.53;
+}
+nav a[aria-current] {
+  background: linear-gradient(transparent, #e7972d0b 60%, #c4874d21);
+}
+nav a[aria-current] span {
+  color: var(--luz);
+}
+nav a[aria-current]::before {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 3%;
+  right: 3%;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffd288 42%,
+    #fff5b8 50%,
+    #ffd383 58%,
+    transparent
+  );
+}
+nav a[aria-current]::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 1;
+  width: 0.46em;
+  height: 0.46em;
+  transform: translate(-50%, 50%) rotate(45deg);
+  background: #ffe5a0;
+  border: 2px solid #7e4c24;
+}
+.acciones {
+  gap: 0.45vw;
+}
+.acciones button {
+  width: clamp(40px, 3.3vw, 75px);
+  height: clamp(40px, 3.3vw, 75px);
+}
+.acciones svg {
+  width: clamp(24px, 2vw, 40px);
+}
+main,
+#zonas,
+#muestras,
+#huecos,
+#suelo,
+#bolsa {
+  pointer-events: none;
+}
+.toque,
+#buscador,
+#rotulo button {
+  pointer-events: auto;
+}
+.toque {
+  min-height: 0;
+  min-width: 0;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+#tirador:enabled,
+.toque[data-pieza],
+.toque[data-ocupada] {
+  cursor: grab;
+}
+#borrar {
+  min-width: 1.55em;
+  min-height: 1.5em;
+  text-shadow: inherit;
+}
+#borrar svg {
+  width: 0.95em;
+  filter: none;
+  stroke-width: 2.35;
+}
+#buscador #borrar {
+  flex: 0 0 var(--asa-lente, 23%);
+  min-width: 32px;
+  min-height: 34px;
+  height: 100%;
+  color: #fff1c4;
+}
+#buscador #borrar svg {
+  width: min(1.05em, 45%);
+  filter: drop-shadow(0 1px 1px #321609);
+}
+#buscador #borrar:hover {
+  color: white;
+}
+#borrar:not([hidden]) + #lente {
+  display: none;
+}
+#buscador #buscar {
+  padding-left: 12%;
+}
+#buscador[data-astro] #buscar {
+  padding-left: 13%;
+}
+#buscador[data-astro] #lente {
+  flex-basis: var(--asa-lente, 19%);
+}
+/* Aprovecha el extremo libre del pergamino para el nombre al filtrar. */
+#buscador:has(#borrar:not([hidden])) #buscar {
+  padding-left: 9.5%;
+  padding-right: 0;
+}
+#buscador[data-breve] #buscar {
+  padding-left: 6.5%;
+  letter-spacing: -0.023em;
+}
+@media (hover: hover) and (pointer: fine) {
+  .plumin #mesa {
+    cursor: var(--puntero, auto), auto;
+  }
+  .plumin button:enabled:not(.toque),
+  .plumin a,
+  .plumin #cierre,
+  .plumin #cofre,
+  .plumin #broche {
+    cursor: var(--puntero, pointer), pointer;
+  }
+}
+.arrastra *,
+.gira * {
+  cursor: grabbing !important;
+}
+.toque:focus-visible {
+  outline: 1.5px dashed var(--luz);
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+.inscripcion,
+#buscador {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.inscripcion {
+  height: 3.1em;
+  font-size: clamp(18px, 1.8vw, 40px);
+}
+.inscripcion div {
+  flex: 1;
+  min-width: 0;
+}
+.inscripcion strong {
+  display: block;
+  color: #ffe7b7;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inscripcion small {
+  line-height: 1.16;
+  margin-top: 0.34em;
+  font-size: 0.56em;
+  letter-spacing: 0.1em;
+}
+.inscripcion i {
+  color: var(--oro);
+  font-style: normal;
+}
+#rotulo svg {
+  width: 1.73em;
+}
+#despues svg {
+  transform: scaleX(-1);
+}
+#pista {
+  position: absolute;
+  bottom: 0;
+  height: var(--pie);
+  left: 0;
+  right: 0;
+  gap: 1.4em;
+  padding: 0 4vw max(0.7vh, env(safe-area-inset-bottom));
+  text-align: center;
+  font:
+    italic clamp(18px, 1.56vw, 34px) / 1.18 Georgia,
+    serif;
+  color: #f7d8a4;
+}
+#pista::before,
+#pista::after {
+  width: min(13vw, 230px);
+  opacity: 0.63;
+  flex-shrink: 0;
+}
+#buscador {
+  font:
+    italic 20px/1 Georgia,
+    serif;
+  color: #361804;
+  text-shadow: none;
+}
+#buscar {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  font-size: inherit;
+  padding: 0 0.25em;
+  color: inherit;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  appearance: none;
+  border-radius: 0;
+}
+#buscar::-webkit-search-cancel-button {
+  display: none;
+}
+#buscar::placeholder {
+  color: inherit;
+  opacity: 0.82;
+}
+#buscador:focus-within #buscar {
+  background: linear-gradient(0deg, #703e247a 1px, transparent 2px);
+}
+#lente {
+  min-height: 0;
+  flex: 0 0 23%;
+  height: 100%;
+}
+#lente svg {
+  width: 1.32em;
+}
+#buscador #lente svg {
+  visibility: hidden;
+}
+#punta-bran,
+#pluma {
+  position: fixed;
+  width: 40px;
+  height: 43px;
+  z-index: 4;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  transform-origin: 2px 41px;
+  filter: drop-shadow(1px 2px 2px #170f08);
+}
+#guia svg {
+  transform: rotate(-7deg);
+}
+#mirada span,
+.bran nav,
+.bran #zonas,
+.bran #rotulo,
+.bran #buscador,
+.bran .acciones button:not(#mirada):not(#vista-mesa) {
+  display: none;
+}
+.bran #mirada {
+  display: flex;
+  gap: 0.68em;
+  width: auto;
+  padding-inline: 8px;
+}
+.bran #mirada span {
+  display: block;
+  font-size: clamp(13px, 1.3vw, 26px);
+  white-space: nowrap;
+}
+.bran #mirada svg {
+  color: var(--oro);
+}
+.bran #destino {
+  min-width: 185px;
+}
+.bran #destino small {
+  font-size: 0.65em;
+}
+body.bran header {
+  align-items: center;
+}
+@media (max-width: 845px) and (orientation: landscape) {
+  body.bran .nombre,
+  body.bran .nombre div {
+    display: flex;
+  }
+}
+@media (min-width: 981px) and (max-width: 1180px) {
+  nav a {
+    padding-inline: 1.13vw;
+  }
+  .acciones {
+    gap: 0;
+  }
+}
+@media (max-width: 845px) and (min-width: 721px) and (min-aspect-ratio: 4/5) and (orientation: portrait) {
+  body:not(.bran) .nombre div,
+  nav a span {
+    display: none;
+  }
+  nav {
+    left: 42%;
+  }
+}
+@media (max-width: 384px) {
+  .acciones button {
+    min-width: 33px;
+    width: 10vw;
+  }
+  body:not(.bran) .nombre {
+    gap: 4px;
+  }
+}
+@media (max-width: 350px) {
+  body:not(.bran) .nombre div {
+    display: none;
+  }
+  .bran .nombre svg {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 4/5), (max-width: 720px) and (orientation: portrait) {
+  body.bran {
+    --cabecera: clamp(58px, 9dvh, 98px);
+  }
+  .bran .nombre,
+  .bran .acciones {
+    height: 100%;
+  }
+}
+#guia[aria-pressed='true'] svg {
+  filter: drop-shadow(1px 1px 4px #ffc26697);
+}
+#guia[aria-pressed='false']:not(:hover) svg {
+  opacity: 0.84;
+  filter: saturate(0.6);
+}
+#espera {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1em;
+  font-size: clamp(18px, 2vw, 30px);
+  background: #120904cf;
+  padding: 5vw;
+  text-align: center;
+}
+#espera svg {
+  width: 3.8em;
+}
+@media (max-width: 980px) {
+  header {
+    padding: 0 1.7vw;
+  }
+  .nombre svg {
+    width: 1.4em;
+  }
+  .nombre {
+    gap: 6px;
+    font-size: 17px;
+  }
+  nav a {
+    font-size: 15px;
+    padding: 0 1.3vw;
+  }
+  .acciones {
+    gap: 0;
+  }
+  .acciones button {
+    min-width: 35px;
+    width: 35px;
+  }
+}
+@media (max-aspect-ratio: 4/5), (max-width: 720px) and (orientation: portrait) {
+  :root {
+    --cabecera: clamp(90px, 12.5dvh, 118px);
+    --pie: clamp(46px, 7.1dvh, 72px);
+  }
+  header {
+    align-items: flex-start;
+    padding: env(safe-area-inset-top) 4vw 0;
+  }
+  .nombre,
+  .acciones {
+    height: 53%;
+  }
+  .nombre svg {
+    width: 1.78em;
+  }
+  .nombre {
+    font-size: clamp(14px, 4vw, 18px);
+  }
+  .acciones button {
+    width: clamp(34px, 10vw, 50px);
+    height: 44px;
+  }
+  nav {
+    bottom: 0;
+    height: 47%;
+    width: 100%;
+  }
+  nav a {
+    flex: 1;
+    padding: 0 6px;
+    font-size: clamp(13px, 3.85vw, 20px);
+  }
+  nav a span {
+    font-size: 0.73em;
+  }
+  .inscripcion {
+    font-size: clamp(15px, 4.2vw, 23px);
+  }
+  #pista {
+    font-size: clamp(16px, 4.2vw, 21px);
+    padding-inline: 5vw;
+  }
+  #pista::before,
+  #pista::after {
+    display: none;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  :root {
+    --cabecera: 44px;
+    --pie: 36px;
+  }
+  .nombre small {
+    display: none;
+  }
+  #pista {
+    font-size: 15px;
+  }
+  .inscripcion {
+    font-size: 15px;
+  }
+  .acciones button {
+    min-height: 34px;
+    min-width: 34px;
+  }
+  .acciones svg {
+    width: 22px;
+  }
+}
+@media (max-width: 845px) and (orientation: landscape) {
+  .nombre div,
+  nav a span {
+    display: none;
+  }
+  nav {
+    left: 40%;
+  }
+  nav a {
+    font-size: clamp(12px, 2.45vw, 16px);
+  }
+}
+@media (max-width: 610px) and (orientation: landscape) {
+  .nombre {
+    display: none;
+  }
+  nav {
+    left: 1%;
+    transform: none;
+  }
+  .acciones {
+    margin-left: auto;
+  }
+}
+@media (max-width: 350px) {
+  nav a span,
+  .nombre small {
+    display: none;
+  }
+  .nombre {
+    font-size: 14px;
+  }
+}
+
+#otra-fila {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: var(--luz);
+  text-shadow: 0 1px 3px #180b04;
+  font:
+    600 clamp(12px, 1.08vw, 21px) / 1 Cinzel,
+    Georgia,
+    serif;
+}
+#otra-fila svg {
+  width: 65%;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+#otra-fila[data-atras] svg {
+  transform: none;
+}
+#otra-fila span {
+  pointer-events: none;
+}
+
+.recogida :is(#rotulo, #buscador, #muestras, #tirador) {
+  visibility: hidden;
+}
+#otra-fila {
+  gap: 0;
+  text-align: center;
+}
+#otra-fila svg {
+  height: 0.8em;
+  width: 1.55em;
+}
+#otra-fila span {
+  font-variant-numeric: lining-nums;
+  margin-top: -0.04em;
+}
+#sello,
+#peana-bran {
+  border-radius: 50%;
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  :root {
+    --cabecera: 82px;
+    --pie: 42px;
+  }
+  .acciones {
+    height: 44px;
+  }
+  nav {
+    height: 38px;
+  }
+  .inscripcion {
+    height: 2.6em;
+  }
+  #pista {
+    font-size: 15px;
+  }
+}
+@media (max-height: 410px) and (orientation: landscape) {
+  .inscripcion {
+    font-size: 14px;
+    height: 2.55em;
+  }
+  .inscripcion small {
+    font-size: 0.645em;
+    margin-top: 0.15em;
+  }
+  #pista {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px), (max-height: 370px) {
+  #buscador #buscar {
+    padding-left: 8%;
+  }
+  #buscador #lente {
+    flex-basis: 20%;
+  }
+  #borrar {
+    min-width: 1.28em;
+  }
+}
+@media (max-width: 680px) and (orientation: landscape) {
+  #rotulo button {
+    min-width: 31px;
+  }
+  #rotulo strong {
+    font-size: 0.875em;
+  }
+  #destino strong {
+    font-size: 0.9em;
+  }
+}
+/* El puesto normal ha dejado libre la segunda fila de herramientas. */
+.principal .nombre,
+.principal .nombre div {
+  display: flex;
+}
+.principal .nombre div {
+  flex-direction: column;
+  white-space: nowrap;
+}
+.principal nav {
+  display: none;
+}
+@media (max-aspect-ratio: 4/5), (max-width: 720px) and (orientation: portrait) {
+  body.principal {
+    --cabecera: calc(clamp(52px, 7.7dvh, 80px) + env(safe-area-inset-top));
+  }
+  .principal header {
+    align-items: center;
+    padding-inline: 3vw;
+  }
+  .principal .nombre,
+  .principal .acciones {
+    height: 100%;
+  }
+  .principal .acciones button {
+    width: clamp(35px, 10.6vw, 52px);
+  }
+  .principal .nombre small {
+    font-size: clamp(8px, 2.1vw, 10px);
+    letter-spacing: 0.06em;
+  }
+}
+@media (max-width: 375px) {
+  .principal .nombre svg {
+    display: none;
+  }
+  .principal .acciones button {
+    min-width: 32px;
+    width: clamp(32px, 11vw, 42px);
+  }
+}
+
+/* El travesaño queda fuera del área de juego. El otro puesto conserva toda su cámara. */
+#puesto {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: #1b1009 url(/arte/nogal-de-mesa.webp) center / cover;
+  border: none;
+  color: var(--tinta);
+  overflow: hidden;
+}
+#puesto[open] {
+  display: flex;
+  flex-direction: column;
+}
+#puesto iframe {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+}
+#puesto iframe[inert] {
+  opacity: 0;
+}
+#entrada-bran {
+  position: absolute;
+  inset: clamp(52px, 8vh, 80px) 0 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  background: radial-gradient(closest-side, #60402619, #1c0c0680 125%);
+  pointer-events: none;
+}
+#entrada-bran::before {
+  content: '';
+  grid-area: 1/1;
+  width: min(92vw, 102vh, 900px);
+  aspect-ratio: 1.75;
+  background: url(/arte/bran.webp) left 13% top/59% auto no-repeat;
+  mask-image: radial-gradient(ellipse 30% 52% at 33% 47%, black 31%, #000b 56%, transparent 89%);
+}
+#entrada-bran div {
+  position: relative;
+  grid-area: 1/1;
+  margin-left: min(32vw, 36vh, 340px);
+  text-align: center;
+  text-shadow: 0 2px 6px #160903;
+  color: var(--luz);
+  line-height: 1;
+}
+#entrada-bran span {
+  display: block;
+  font-size: clamp(14px, min(3.1vw, 3.8vh), 29px);
+  letter-spacing: 0.09em;
+  color: var(--tinta);
+}
+#entrada-bran strong {
+  display: block;
+  font-size: clamp(35px, min(9.4vw, 10.6vh), 90px);
+  font-weight: 650;
+}
+#entrada-bran div:after {
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 0.54em auto;
+  background: linear-gradient(to right, transparent, #d8b073, transparent);
+}
+.travesano {
+  background: linear-gradient(180deg, #10090378, #28100620 42%, #1009037b);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 3.8fr) 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: env(safe-area-inset-top) max(16px, 2.4vw) 0;
+  min-height: clamp(44px, 6.6vh, 60px);
+  border-block-end: 1px solid #aa7c43;
+  box-shadow:
+    inset 0 -3px 0 #190d08,
+    inset 0 -4px 0 #86582c8a,
+    0 4px 6px #160b0680;
+  font-size: clamp(13px, 1.3vw, 17px);
+  font-weight: 650;
+}
+.travesano button,
+.travesano a {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.5em;
+  min-height: 40px;
+}
+.travesano a {
+  justify-self: end;
+}
+.travesano svg {
+  width: 1.28em;
+}
+#consejo {
+  text-align: center;
+  text-wrap: balance;
+  font:
+    italic clamp(17px, 1.6vw, 22px) / 1.07 Georgia,
+    serif;
+  color: var(--luz);
+}
+@media (max-width: 680px) {
+  .travesano {
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+    padding: env(safe-area-inset-top) 9px 3px;
+    min-height: 53px;
+    font-size: 12px;
+  }
+  .travesano svg {
+    width: 1.06em;
+  }
+  #consejo {
+    font-size: clamp(13px, 3.8vw, 17px);
+  }
+}
+@media (max-width: 460px) {
+  .travesano a,
+  .travesano button {
+    display: grid;
+    grid-template-rows: 16px 15px;
+    justify-items: center;
+    gap: 1px;
+    font-size: 10px;
+  }
+  .travesano svg {
+    width: 16px;
+  }
+  .travesano a svg {
+    grid-row: 1;
+  }
+}

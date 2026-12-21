@@ -22,7 +22,7 @@ export function makeDestinationTile() {
   );
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(0.98, 0.98),
-    new THREE.MeshStandardMaterial({ roughness: 0.91 })
+    new THREE.MeshBasicMaterial()
   );
   const tint = new THREE.Mesh(
     new THREE.PlaneGeometry(0.98, 0.98),
@@ -35,11 +35,19 @@ export function makeDestinationTile() {
   for (const mesh of [face, tint, outline]) mesh.rotation.x = -Math.PI / 2;
   group.add(side, face, tint, outline);
   group.visible = false;
+  let raised = false;
+  let height = 0;
   function select(table, point, hostile) {
     const cell = point && pawnCell(table, point);
-    group.visible = Boolean(cell);
-    group.userData.cell = cell;
+    raised = Boolean(cell);
     if (!cell) return;
+    const previous = group.userData.cell;
+    const moved = previous?.x !== cell.x || previous?.z !== cell.z;
+    if (!moved && group.userData.hostile === hostile &&
+        face.material.map === table.mapTexture) return;
+    if (moved) height = 0;
+    group.userData.cell = cell;
+    group.visible = true;
     const scene = table.game.scenes[table.game.sceneId];
     const u = (cell.x + 0.01) / scene.cols,
       v = 1 - (cell.z + 0.01) / scene.rows;
@@ -56,21 +64,37 @@ export function makeDestinationTile() {
     const ground = table.map.userData.surface || table.map.children[1];
     if (ground?.material?.color)
       face.material.color.copy(ground.material.color);
-    // The trial's offset is .032 cells on screen. At zenith a real lift only
-    // shows its shadow, so the outline remains even with reduced motion.
-    const height = table.reduceMotion ? 0.006 : 0.085;
-    group.position.set(table.metricX(cell.x + 0.5), 0.043, cell.z + 0.5);
+    group.position.set(table.metricX(cell.x + 0.5), (ground?.position.y ?? 0.012) + 0.002, cell.z + 0.5);
     group.scale.x = table.cellAspect;
-    side.position.y = height / 2;
-    side.scale.y = height;
-    face.position.y = height;
-    tint.position.y = height + 0.001;
-    outline.position.y = height + 0.002;
     tint.material.color.set(hostile ? '#df7747' : '#edcd86');
     tint.material.opacity = hostile ? 0.2 : 0.17;
     outline.material.color.set(hostile ? '#e9a083' : '#e6cb91');
     group.userData.hostile = hostile;
   }
+  function step(dt, reduced) {
+    // .032 cells on screen at the original camera angle.
+    const target = raised ? (reduced ? 0.006 : 0.058) : 0;
+    height += (target - height) * (reduced ? 1 : 1 - Math.exp(-dt * 29));
+    if (Math.abs(target - height) < 0.001) height = target;
+    group.visible = raised || height > 0;
+    if (!group.visible) group.userData.cell = null;
+    // Separate the stone face from the box top so both surfaces keep a clean edge.
+    const thickness = Math.max(0, height - 0.003);
+    side.visible = thickness > 0;
+    side.position.y = thickness / 2;
+    side.scale.y = Math.max(0.001, thickness);
+    face.position.y = height;
+    tint.position.y = height + 0.001;
+    outline.position.y = height + 0.002;
+    return height !== target;
+  }
   group.userData.select = select;
+  group.userData.step = step;
+  group.userData.reset = () => {
+    raised = false;
+    height = 0;
+    group.visible = false;
+    group.userData.cell = null;
+  };
   return group;
 }

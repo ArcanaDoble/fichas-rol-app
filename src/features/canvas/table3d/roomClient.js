@@ -51,6 +51,10 @@ async function request(url, session, body, { signal, blob = false } = {}) {
     },
     ...(body && { body: JSON.stringify(body) }), signal, cache: 'no-store', credentials: 'same-origin',
   });
+  if ((result.ok || result.status === 404 || result.status === 405) &&
+      result.headers.get('content-type')?.includes('text/html')) {
+    throw new Error('Para jugar al prototipo, abre NOMA desde el servidor local de la mesa.');
+  }
   if (!result.ok) {
     let errorText = 'No se ha podido contactar con la mesa.';
     try { errorText = (await result.json()).error || errorText; } catch { /* Hosting unavailable. */ }

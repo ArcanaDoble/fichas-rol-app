@@ -185,14 +185,15 @@ const createNewScenario = async () => {
     };
 
     const loadScenario = (scenario) => {
-        lastRemoteScenarioItemsRef.current = scenario.items || [];
+        const items = Array.isArray(scenario.items) ? scenario.items : [];
+        lastRemoteScenarioItemsRef.current = items;
         localUnsavedEditsRef.current = {};
         localUnsavedConfigEditsRef.current = {};
         localUnsavedScenarioEditsRef.current = {};
         recentLocalWritesRef.current = {};
         pendingBoardHandTransferLocksRef.current.clear();
         setPendingImageFile(null);
-        setActiveScenario(scenario);
+        setActiveScenario({ ...scenario, items });
         if (scenario.config) setGridConfig(normalizeGridConfig(scenario.config));
 
         // Determinar cámara inicial
@@ -201,10 +202,8 @@ const createNewScenario = async () => {
         if (isPlayerView) {
             // Prefer the token matching the current character name, fall back to any controlled token
             const charName = characterData?.name;
-            const playerToken = charName
-                ? (scenario.items?.find(i => i.controlledBy?.includes(playerName) && i.name === charName)
-                    || scenario.items?.find(i => i.controlledBy?.includes(playerName)))
-                : scenario.items?.find(i => i.controlledBy?.includes(playerName));
+            const playerToken = (charName && items.find(i => i.controlledBy?.includes(playerName) && i.name === charName))
+                || items.find(i => i.controlledBy?.includes(playerName));
             if (playerToken) {
                 const playerZoom = 1.2;
                 initialCamera = {

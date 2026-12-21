@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Velada · Patio de Ceniza</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="interfaz.css" />
+  </head>
+  <body>
+    <main>
+      <canvas
+        id="mesa"
+        tabindex="0"
+        aria-label="Mesa de Roguelite. Usa las flechas y pulsa Intro para elegir una pieza o casilla."
+      ></canvas>
+      <div id="vignette"></div>
+      <header>
+        <button id="title" data-do="journal" title="Abrir la crónica">
+          <svg viewBox="-25 -25 50 50" fill="none" stroke="currentColor">
+            <circle r="17" />
+            <circle r="14" />
+            <path
+              d="M0 -24 4 -4 24 0 4 4 0 24 -4 4 -24 0 -4 -4Z"
+              fill="#573421"
+            />
+            <path
+              d="M0 -24 0 0 4 -4ZM24 0 0 0 4 4ZM0 24 0 0 -4 4ZM-24 0 0 0 -4 -4Z"
+              fill="currentColor"
+            />
+            <circle r="3" fill="#f3c06b" />
+          </svg>
+          <span
+            ><b id="name">Patio de Ceniza</b
+            ><small id="round">Roguelite</small></span
+          >
+        </button>
+        <nav id="controls" aria-label="Mesa"></nav>
+      </header>
+      <div id="camera" aria-label="Cámara"></div>
+      <div id="status" role="status"></div>
+      <div id="inspect" hidden></div>
+      <footer>
+        <div id="turn"></div>
+        <div id="actions"></div>
+      </footer>
+      <aside id="panel" aria-label="Cuaderno de mesa" hidden>
+        <button class="close" aria-label="Cerrar" data-do="close">×</button>
+        <section id="paper"></section>
+      </aside>
+      <section id="boot" role="status">
+        <h1>Patio de Ceniza</h1>
+        <p>Preparando la mesa…</p>
+      </section>
+    </main>
+    <script type="module" src="mesa.js"></script>
+  </body>
+</html>

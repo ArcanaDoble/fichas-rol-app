@@ -8,6 +8,7 @@ import { DndProvider } from 'react-dnd';
 import { TouchBackend } from 'react-dnd-touch-backend';
 import { ConfirmProvider } from './components/Confirm';
 import reportWebVitals from './reportWebVitals';
+const { isLegacyCanvasEntry } = require('./features/canvas/table3d/legacyRoute');
 
 // Si hay Service Workers registrados (de versiones antiguas PWA), los eliminamos
 // para forzar que el navegador use siempre el contenido fresco del servidor.
@@ -20,11 +21,14 @@ if ('serviceWorker' in navigator) {
 }
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
+const location = window.location;
+const legacyCanvas = location.pathname.replace(/\/$/,'') === '/canvas-3d' &&
+  isLegacyCanvasEntry(new URLSearchParams(location.search));
 root.render(
   <React.StrictMode>
     <DndProvider backend={TouchBackend} options={{ enableMouseEvents: true }}>
       <ConfirmProvider>
-        {window.location.pathname.replace(/\/$/,'') === '/canvas-3d' ? <Canvas3DEntry/> : <App />}
+        {legacyCanvas ? <Canvas3DEntry/> : <App />}
       </ConfirmProvider>
     </DndProvider>
   </React.StrictMode>

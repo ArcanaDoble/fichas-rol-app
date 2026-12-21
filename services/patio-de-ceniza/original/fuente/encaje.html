@@ -1,0 +1,91 @@
+<div id="loose-gear"></div>
+<section id="player-mat" aria-label="Tablero personal de Bran">
+  <div id="mat-drawer">
+    <div class="drawer-timber">
+      <button id="mat-lip" type="button" aria-label="Abrir el cajón de equipo" aria-expanded="false" aria-controls="equipment-leaf" title="Tirar del asa para abrir el equipo"><span class="drawer-fitting" aria-hidden="true"><span class="drawer-escutcheon"><i class="drawer-bail"></i></span><span class="drawer-name">Equipo</span></span></button>
+    </div>
+    <section id="equipment-leaf" aria-label="Cajón de equipo de Bran" hidden inert>
+      <div class="leaf-group body-well" role="group" aria-labelledby="drawer-armor"><h3 id="drawer-armor">Armadura</h3><div class="leaf-wells"><div class="leaf-socket" data-slot="body"><button type="button" aria-label="Encaje de armadura"></button></div></div></div>
+      <div class="leaf-group trinket-well" role="group" aria-labelledby="drawer-accessories"><h3 id="drawer-accessories">Accesorios</h3><div class="leaf-wells"><div class="leaf-socket" data-slot="acc0"><button type="button" aria-label="Primer accesorio"></button></div><div class="leaf-socket" data-slot="acc1"><button type="button" aria-label="Segundo accesorio"></button></div></div></div>
+      <div class="leaf-group inventory-well" role="group" aria-labelledby="drawer-items"><h3 id="drawer-items">Inventario</h3><div class="leaf-wells"><div class="leaf-socket" data-slot="inv0"><button type="button" aria-label="Primer consumible"></button></div><div class="leaf-socket" data-slot="inv1"><button type="button" aria-label="Segundo consumible"></button></div><div class="leaf-socket" data-slot="inv2"><button type="button" aria-label="Tercer consumible"></button></div></div></div>
+    </section>
+  </div>
+  <div class="mat-surface">
+    <div class="mat-identity">
+      <button id="mat-portrait" type="button" aria-label="Bran · abrir o cerrar el cajón de equipo" aria-expanded="false" title="Bran · ver equipo"><img alt="" draggable="false"><small class="class-name">Bárbaro</small><span>Bran</span></button>
+      <button id="mat-stance" type="button" aria-pressed="false">Exponerse</button>
+    </div>
+    <div class="mat-gear">
+      <section class="gear-bay" data-bay="active" aria-label="Conjunto activo">
+        <div class="bay-legend"><span data-full="En las manos" data-short="Manos">En las manos</span><b id="mat-cd">CD 7</b></div>
+        <div class="mould" id="active-mould" role="group" aria-label="Encajes de las dos manos">
+          <button class="empty-hand left-hand" type="button"><span>Mano I</span></button>
+          <button class="empty-hand right-hand" type="button"><span>Mano II</span></button>
+        </div>
+      </section>
+      <div class="mat-joint">
+        <i aria-hidden="true"></i>
+        <button id="coupling" type="button" aria-label="Juntura del equipo" title="Deja aquí el dado que pagas"><span></span></button>
+        <i aria-hidden="true"></i>
+      </div>
+      <section class="gear-bay sheath" data-bay="spare" aria-label="Conjunto preparado">
+        <div class="bay-legend"><span data-full="En la funda" data-short="Funda">En la funda</span></div>
+        <div class="mould" id="spare-mould" role="group" aria-label="Encajes del conjunto enfundado">
+          <button class="empty-hand left-hand" type="button"><span>Mano I</span></button>
+          <button class="empty-hand right-hand" type="button"><span>Mano II</span></button>
+        </div>
+      </section>
+    </div>
+    <div id="mat-action-cradle" class="mat-action-cradle">
+      <div class="bay-legend"><span id="tray-engraving" aria-live="polite" aria-atomic="true">Dados de acción</span></div>
+      <div id="action-dice-seats"></div>
+    </div>
+    <div class="mat-implements">
+      <div id="mat-purse"></div>
+      <div id="mat-turn-place"></div>
+    </div>
+    <div class="mat-resources">
+      <div id="vital-rack"><span class="engraved-name">Vida</span><div id="life-stones"></div><b id="life-count">8/8</b><div id="stone-cup" role="group" aria-label="Cazoleta de Vida" title="Losetas de Vida retiradas"></div><span id="lost-life-caption" class="engraved-name" hidden>Perdida <b>0</b></span></div>
+      <div id="spent-rail" aria-label="Dados comprometidos y gastados"><span class="engraved-name" id="rail-name">Gastados</span><div id="rail-dice"></div></div>
+      <div id="anger-rack"><span class="engraved-name">Furia</span><div id="anger-marks"></div></div>
+      <div id="class-resource" hidden><span class="engraved-name">Recurso</span><div id="class-resource-rail" role="img" aria-label="Carril para el recurso de clase"></div></div>
+    </div>
+  </div>
+  <button id="mat-grab" type="button" aria-label="Mover la ficha de Bran" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home" title="Mover la ficha de Bran · arrastra el asa o usa las flechas. Inicio la devuelve a su sitio.">
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 100 25" preserveAspectRatio="none">
+      <defs>
+        <path id="asa-tira" d="M10 17.9C15.3 14.8 16.5 9.5 23.6 7.0C33.7 3.7 66.6 3.9 76.8 6.9C83.4 9.0 85.3 14.7 90 17.9L87.9 20.4C81.9 18.7 79.9 15.7 74.7 14.6C64.9 12.5 35.1 12.5 25.4 14.6C20.8 15.6 17.3 19.1 12.1 20.4Z"/>
+        <clipPath id="asa-perfil"><use href="#asa-tira"/></clipPath>
+        <linearGradient id="asa-reflejo" x1="0" x2=".22" y1="0" y2="1" gradientUnits="objectBoundingBox">
+          <stop stop-color="#d49b69" stop-opacity=".66"/><stop offset=".22" stop-color="#ba805b" stop-opacity=".30"/>
+          <stop offset=".51" stop-color="#6c432e" stop-opacity=".16"/><stop offset="1" stop-color="#271712" stop-opacity=".82"/>
+        </linearGradient>
+        <linearGradient id="asa-laton" x1="0" x2=".72" y1="0" y2="1" gradientUnits="objectBoundingBox">
+          <stop stop-color="#d4b989"/><stop offset=".20" stop-color="#ad9368"/><stop offset=".43" stop-color="#77674b"/>
+          <stop offset=".73" stop-color="#97805a"/><stop offset="1" stop-color="#4b412e"/>
+        </linearGradient>
+        <radialGradient id="asa-remache" cx=".32" cy=".25" r=".78">
+          <stop stop-color="#e2c99a"/><stop offset=".36" stop-color="#b49867"/><stop offset=".76" stop-color="#887149"/><stop offset="1" stop-color="#4a3b28"/>
+        </radialGradient>
+        <g id="asa-grapa">
+          <path d="M3.3 21.2 4.9 16.7 12.8 13.4 15.9 14.5 17.2 18.0 9.1 22.2Z" fill="#211a14" opacity=".84"/>
+          <path d="M3.6 19.9 4.9 16.1 12.7 12.9 15.6 13.9 16.7 17.0 9.1 21.1Z" fill="url(#asa-laton)" stroke="#51422e" stroke-width=".8"/>
+          <path d="m5.2 16.5 7.5-3.1 2.5.8" fill="none" stroke="#dbc29a" stroke-opacity=".68" stroke-width=".65"/>
+          <circle cx="8.4" cy="17.4" r="1.9" fill="url(#asa-remache)" stroke="#615036" stroke-width=".7"/>
+        </g>
+      </defs>
+      <path class="asa-sombra" fill="#201813" d="M8.7 19.2Q14 18.1 21.2 15.0C32 11.6 69.2 12.1 79.4 15.1Q87.2 18.9 92.1 19.3L88.2 22.1C77.3 20.4 71.5 18.9 62.6 18.9L36.5 18.8C25.8 18.7 19.4 21.1 11.6 22.3Z"/>
+      <g class="asa-cuero">
+        <use href="#asa-tira" fill="#5b3928" stroke="#34231b" stroke-width="1.35" stroke-linejoin="round"/>
+        <g clip-path="url(#asa-perfil)">
+          <foreignObject width="100" height="25"><div class="asa-grano"></div></foreignObject>
+          <use href="#asa-tira" fill="url(#asa-reflejo)"/>
+          <path d="M12.3 17.9C17 15.1 18 10.3 24.7 8.4C36.3 5.5 64 5.4 75.8 8.3C81.5 9.8 84.2 15.3 87.9 17.9" fill="none" stroke="#d6ac80" stroke-opacity=".79" stroke-width=".82" stroke-linecap="round" stroke-dasharray="1.55 2.4"/>
+          <path d="M13.3 19.1C19.5 16.2 20.8 14.6 25.4 13.5C35.8 11.1 65.1 11.4 75.2 13.6C80 14.7 83.7 18.2 87.1 19.2" fill="none" stroke="#a27958" stroke-opacity=".75" stroke-width=".72"/>
+        </g>
+        <use class="asa-al-foco" href="#asa-tira" fill="none" stroke="#ffe2a2" stroke-width="1.7" stroke-linejoin="round"/>
+      </g>
+      <use href="#asa-grapa"/><use href="#asa-grapa" transform="translate(100 0) scale(-1 1)"/>
+    </svg>
+  </button>
+</section>

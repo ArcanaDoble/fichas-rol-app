@@ -125,7 +125,7 @@ test('loads a campaign sheet without converting old stats and saves new values a
     </FreeParryProvider>,
   );
 
-  expect(await screen.findByRole('button', { name: 'Editar Retrato' })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Editar retrato y token' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name:'Abrir Parry libre con Yerma' }));
   expect(await screen.findByRole('textbox', { name:'Tu personaje' })).toHaveValue('Yerma');
   fireEvent.click(screen.getByRole('button', { name:'Cerrar Parry libre' }));
@@ -304,7 +304,7 @@ test('loads a campaign sheet without converting old stats and saves new values a
   expect(writes.every((entry) => entry.path === `characters/${yerma.id}` || entry.path === `campaignCharacterSheets/${yerma.id}`)).toBe(true);
 
   fireEvent.click(screen.getByText('RESUMEN').closest('button'));
-  fireEvent.click(screen.getByRole('button', { name: 'Editar Retrato' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Editar retrato y token' }));
   expect(screen.getByRole('button', { name: 'Portada' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Avatar' })).toBeInTheDocument();
 }, 20000);

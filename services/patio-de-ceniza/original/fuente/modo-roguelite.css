@@ -1,0 +1,66 @@
+#rog-pliego[hidden],#rog-pliego [hidden]{display:none!important}
+.rog-pliego{--rog-ink:#342d21;--rog-gold:#c5a161;--rog-ser:"Cinzel de clase",Georgia,serif;max-width:100%;color:var(--rog-ink);font:1rem/1.32 Georgia,serif}
+.rog-pliego button{font:inherit;color:inherit;cursor:pointer}
+.rog-pliego button:focus-visible{outline:2px solid #754926;outline-offset:3px}
+.rog-pliego button:disabled{cursor:default}
+.rog-titulo{margin:0 0 .45rem}
+.rog-titulo>span{font-size:.88em;font-style:italic;color:#67523b}
+.rog-titulo h3{margin:.05em 0 .2em;font:600 clamp(1.28rem,3.5vw,1.67rem)/1.1 var(--rog-ser)}
+.rog-pista,.rog-coste p,#rog-talla p{margin:.35rem 0 .5rem;font-style:italic}
+.rog-regla{display:flex;align-items:baseline;gap:.55em;border-bottom:1px solid #886d4490;padding:.65em 0 .16em;margin-bottom:.4em}
+.rog-regla h4{font:650 1em/1.24 var(--rog-ser);margin:0}
+.rog-regla span{margin-left:auto;font-size:.92em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rog-carril{display:flex;align-items:stretch;gap:.46em;overflow-x:auto;scrollbar-width:thin}
+.rog-carril:empty{display:none}
+.rog-bloque{display:flex;gap:.12em;border-bottom:2px solid #58483357;padding:.12em 0 .29em}
+.rog-retrato{display:inline-grid;grid-template-columns:2.3em max-content;align-items:center;gap:.2em;position:relative;padding:.12em .14em!important;border:0!important;background:transparent!important;text-align:left}
+.rog-retrato img{height:2.22em;width:2.22em;border-radius:50%;border:2px solid #896b41;object-fit:cover;background:#514c3e}
+.rog-retrato.enemy img{border-color:#8b5135}
+.rog-retrato.activo img{outline:2px solid #66471c;outline-offset:1px}
+.rog-retrato.gastado{opacity:.64}
+.rog-retrato .rog-cifra{display:grid;text-align:left;min-width:1em}
+.rog-cifra small{font-size:.72em;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rog-cifra strong{font:650 1.05em/1.2 var(--rog-ser)}
+.rog-banco,.rog-piezas,.rog-destino,#rog-eleccion,#rog-mano{display:flex;align-items:center;flex-wrap:wrap;gap:.35em .55em}
+.rog-destino:empty,.rog-banco:empty{display:none}
+.rog-destino{margin-top:.75em;padding-top:.42em;border-top:1px solid #80694670}
+.rog-pieza,.rog-talla,.rog-dado{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:44px;max-width:100%;padding:.35em .55em!important;border:1px solid #8e744b!important;border-radius:3px;color:#30291d!important;background:linear-gradient(112deg,#c6aa74,#e2cc9d 38%,#d1b680)!important;box-shadow:inset 0 0 0 2px #e5d0a54a,0 2px 0 #8a704c;font-family:var(--rog-ser)!important;font-size:.91em!important;font-weight:600!important;text-align:center;touch-action:manipulation}
+.rog-pieza:active,.rog-talla:active,.rog-dado:active{transform:translateY(1px)}
+.rog-pieza[data-rog-sprint],.rog-dado,.rog-chip{cursor:grab}
+.rog-pieza[data-rog-sprint]::before{content:"";width:.77em;height:1.03em;border:2px solid #71512c;border-top:0;transform:skew(-13deg);border-radius:1px 1px .31em .31em;box-shadow:inset 0 -2px 0 #a58a5e}
+.rog-talentos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em}
+.rog-talla{width:100%;min-width:0;flex-direction:column;gap:.18em;min-height:58px;position:relative;padding:.32em .1em!important;border-color:#74613e!important;background:linear-gradient(100deg,#64543c,#7e6947 48%,#64543b)!important;color:#fff0c6!important}
+.rog-talla[disabled]{color:#c5b792!important;background:#695e4a!important}
+.rog-talla[data-spent=true]{box-shadow:inset 0 2px 5px #463c2c;opacity:.62}
+.rog-talla .rog-grabado{font:650 1.13em/1 var(--rog-ser);border-bottom:1px solid #d5b577;min-width:1.45em;text-align:center}
+.rog-talla small{font-size:clamp(.64rem,2.65vw,.84rem);overflow-wrap:anywhere}
+.rog-talla:disabled small{opacity:1}
+.rog-pieza img,.rog-dado img{width:1.8em;height:1.8em;object-fit:contain}
+.rog-talisman{min-width:44px;min-height:44px;padding:4px;border:0!important;background:transparent!important}
+.rog-talisman img{width:35px;height:33px;object-fit:contain;filter:drop-shadow(0 2px 1px #644e3899)}
+.rog-talisman[aria-pressed=true] img{filter:drop-shadow(0 0 3px #8e471b) brightness(1.17)}
+.rog-talisman:disabled img{filter:grayscale(1);opacity:.32}
+.rog-coste,#rog-talla{margin:.48em 0;background:#c4ac7d63;padding:.45em;border-inline-start:2px solid #87663b}
+.rog-dado{font-variant-numeric:tabular-nums}
+.rog-pliego button:disabled:not(.rog-talla,.rog-talisman,.rog-retrato){opacity:.55}
+.rog-en-mano{position:fixed!important;z-index:55!important;width:max-content!important;max-width:80px!important;pointer-events:none!important;transform:translate(-50%,-65%) rotate(-4deg);box-shadow:3px 7px 8px #26190e77;user-select:none}
+.rog-en-mano img{max-width:44px;max-height:44px}
+.rog-retrato:disabled{opacity:1!important;filter:none!important}
+.rog-retrato.gastado{opacity:.65!important}
+.rog-bloque{border-bottom-color:#87704c}
+.rog-cifra strong{color:#483824}.rog-cifra small{color:#53452f}
+.rog-talla{min-height:71px;gap:0;padding:.13em .1em .24em!important;background:linear-gradient(115deg,#69583d,#807052 46%,#605540)!important;border-color:#736047!important}
+.rog-talla img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 2px 1px #38281b88)}
+.rog-talla[data-spent=true] img{filter:grayscale(.85) contrast(.82)}
+.rog-talla small{font-size:clamp(.74rem,2.8vw,.87rem)}
+.rog-talisman{position:relative;display:grid;place-items:center}
+.rog-talisman::before{position:absolute;content:"";width:22px;height:28px;clip-path:polygon(50% 0,87% 28%,79% 70%,50% 100%,16% 72%,9% 28%);background:linear-gradient(130deg,#82704e,#b49e6c 52%,#7d6948);box-shadow:inset 0 0 7px #635133}
+.rog-talisman::after{position:absolute;content:"";width:18px;height:24px;clip-path:polygon(50% 0,87% 28%,79% 70%,50% 100%,16% 72%,9% 28%);background:linear-gradient(135deg,#67573d,#a18b60);opacity:.75}
+.rog-talisman img{width:28px;height:32px;z-index:1;clip-path:polygon(50% 0,90% 27%,80% 71%,50% 100%,16% 72%,8% 27%)}
+.rog-pliego .rog-talisman:disabled{opacity:1;filter:none}
+.rog-pliego button.rog-talisman{border:0!important;background:transparent!important;box-shadow:none!important}
+#rog-pliego button[data-rog-arrastre]{touch-action:none;user-select:none;-webkit-user-select:none}
+
+@media(max-width:410px){.rog-pliego{font-size:.925rem}.rog-talla{min-height:54px}.rog-regla{padding-top:.43em}}
+@media(prefers-reduced-motion:reduce){.rog-pliego button{transition:none!important}}
+

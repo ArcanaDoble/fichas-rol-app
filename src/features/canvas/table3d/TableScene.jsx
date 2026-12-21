@@ -60,13 +60,23 @@ export default function TableScene(props) {
         round: g.round,
         seats: Object.keys(g.seats),
         gold: g.gold,
+        loot: {
+          open: table.bag.open,
+          bag: table.bag.id,
+          falling: [...table.lootDrops.keys()],
+        },
+        fractures: [...table.effects.entries()]
+          .filter(([, e]) => e.kind === 'fracture')
+          .map(([id, e]) => ({
+            id, fragments: e.parts.length, settled: e.settled, visible: e.shards.visible,
+          })),
         camera: {
           x: table.gameX(table.target.x),
           z: table.target.z,
           zoom: table.zoom,
           tilt: table.tilt,
         },
-        pieces: [...table.objects.values()].map(({ p, node }) => ({
+        pieces: [...table.objects.values()].map(({ p, node, body }) => ({
           id: p.id,
           kind: p.kind,
           name: p.name,
@@ -77,13 +87,23 @@ export default function TableScene(props) {
           slot: p.slot,
           x: +table.gameX(node.position.x).toFixed(3),
           z: +node.position.z.toFixed(3),
+          height: +node.position.y.toFixed(3),
+          rotation: node.quaternion.toArray().map((n) => +n.toFixed(3)),
           value: p.value,
           rolled: p.rolled,
+          ...(p.kind === 'coin' || p.kind === 'loot' ? {
+            lootKind: p.lootKind || 'oro',
+            visible: node.visible,
+            speed: +body.velocity.length().toFixed(3),
+          } : {}),
         })),
         held: table.drag?.id || null,
         destination: table.destinationTile.visible
           ? table.destinationTile.userData.cell
           : null,
+        destinationLift: table.destinationTile.visible
+          ? +table.destinationTile.children[1].position.y.toFixed(3)
+          : 0,
         settling: [...table.landings.keys()],
         flying: [...(table.airborne?.keys() || [])],
         rolling: [...table.active.keys()],

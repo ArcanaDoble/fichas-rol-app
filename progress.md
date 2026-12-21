@@ -1,5 +1,105 @@
 Original prompt: Perfecto. Ahora necesito que vayas implementando cada cambio que ya hicimos antes, pero lo haremos poco a poco.
 
+## 2026-12-15 · Investigación de jugabilidad
+
+Arcana pidió replantear el juego desde cero, con el maestro como referencia. [Resultados, pruebas y próximos pasos](docs/rules/laboratorio/README.md) · [Ronda con seis finales](docs/rules/laboratorio/publicados/Velada-El-dos-de-Mara.pdf) · [Guion para probarlo con personas](docs/rules/laboratorio/pruebas.md). No se ha adoptado ningún cambio de reglas. Conservar como prioridades las casillas, los dados de rol, la compra deliberada, las diez salas con élite opcional y la progresión por clase. Antes de rehacer el combate, contrastar el mismo turno del maestro en papel y Canvas. Al volver al inventario, pedirle a Arcana que explique su observación pendiente sobre los tres nodos del cofre.
+
+## 2026-12-15 · Gaveta para todo y ensayo de reparto
+
+**Elección de Arcana.** Usar la gaveta para buscar y repartir, en el PC y en móvil. El yunque la recoge en el marco. Se conserva el astrolabio en el taller por su originalidad y la bandolera para estudiar equipamiento. El último dibujo de Arcana sustituye al forro conectado por tres aros independientes. Confirmó que aparezcan al abrir la tapa o acercar botín. La cerradura deja bajar las piezas al interior, cogerlas allí o consultar la reserva en privado. Tres huecos es una hipótesis de interfaz. El cuarto objeto se puede probar con dos grupos de tres.
+
+**Prueba de dos puestos.** [Sala de reparto](http://127.0.0.1:43244/reparto?guia=1) · [Vídeo de la entrega y la rectificación](docs/design/references/velada-estudio/forja/Del-cofre-al-cinturon.mp4) · [Guía, controles, Blender y comprobaciones](scripts/blender/forja/README.md) · [Notas de inventario](docs/design/velada-inventario.md). Para volver a abrirla en Windows, ejecutar `python -B scripts/blender/forja/abrir.pyw --sala --guia` desde la raíz. El [estudio visual de la gaveta](http://127.0.0.1:43243/?guia=1) sigue aparte y recargarlo reinicia la muestra.
+
+El máster prepara F2 y ofrece una pieza en E3, F3 o G3. Al tocar la peana de F4 se abre el cliente de Bran. **Aparte** lo abre con su propio permiso en otra pestaña. La misma poción de la loseta entra en el cinturón vacío sin gastar acción ni dar vida. Para usarla, llevarla de nuevo a Bran, pagar con un dado de Acción y tirar el d4 del frasco. Para rectificar, devolver el frasco y el dado. Sólo la poción de curación se ha llevado a ese hueco. Los demás objetos aún van a Mi alforja. Se trabaja en un archivo de prueba local, sin incorporar la gaveta al libro ni cambiar las reglas de las partidas.
+
+[Engastes.blend](docs/design/references/velada-estudio/forja/Engastes.blend) conserva aros, sol, luna, cartela, montura, rodillo y yunque. En móvil se agrupa la geometría estática y se emplean copias reducidas de cinco mallas. En los navegadores que admiten la compilación en paralelo se preparan los materiales de Bran mientras el máster trabaja con la gaveta. Al entrar de inmediato en frío puede quedar una espera. Las pruebas táctiles son simuladas.
+
+## 2026-12-14 · Orden de trabajo confirmado tras ver los instrumentos
+
+Cambio de orden del 15 de diciembre en [el plan de Velada](docs/design/velada-plan.md#orden-acordado-con-arcana--14-de-diciembre-de-2026). Arcana pide investigar ya la jugabilidad. Queda en pausa el prototipo. Al volver al inventario, retomar con Arcana su cuestión sobre los tres nodos del cofre. Elegir la gaveta deja abierta la valoración del recorrido completo.
+
+## 2026-12-14 · Propuestas para la Forja del máster · histórico
+
+**Primera comparación, superada tras la prueba.** El forro A unido al cofre y la combinación de gaveta y bandolera quedaron descartados para el uso actual del máster. El taller conserva los originales como referencia.
+
+[Abrir la prueba en Windows](scripts/blender/forja/README.md) · [Pluma guiada](http://127.0.0.1:43243/?guia=1#gaveta) · [Vídeo con sonido](docs/design/references/velada-estudio/forja/Forja-en-la-mesa.mp4) · [Comparativa en Blender](docs/design/references/velada-estudio/forja/tres-instrumentos.png) · [Criterios y dudas](docs/design/velada-inventario.md). La prueba usa 136 muestras de la copia local, siete tallas individualizadas y medallones para el resto. El tirador cambia seis piezas y el astrolabio admite giro. Con **G** alternar guía y puntero. Con **B** comparar visualmente el cofre de F2 y las losetas de la fila 3 desde el lado de Bran.
+
+La tapa es pública y el cierre es privado en la propuesta. A dos toques sobre el forro cerrado se reordenan los bolsillos sin abrir la tapa. Al levantar una pieza con el cofre abierto, el cuero deja libre la loseta de destino. Al desplegarse sobre un frasco, dos brazos lo mantienen por encima. Comprobados Escape, deshacer, devolución, tres bolsillos llenos, filtros homónimos, tacto simulado y ausencia de escrituras. [Prueba del visor](scripts/blender/forja/probar.cjs) en Chrome, Firefox y Edge, 24 capturas por navegador. El cliente de juegos comprobó el depósito con la tapa cerrada. Pasaron 243 suites de NOMA, 1.749 pruebas correctas y una omitida con `npm.cmd test -- --watchAll=false --runInBand --testTimeout=30000`.
+
+**Siguiente decisión.** Comparar la búsqueda de «Guante blanco» con una entrega repetida de la llave. La vista del ojo representa la escena pública en una sola pestaña. Falta valorar el gesto en teléfono físico y, tras elegir el diseño, verificarlo a dos puestos con un ejemplar de botín que pueda llegar al cinturón de Bran sin consumirse al recogerlo.
+
+## 2026-12-14 · Los gestos de cura y la lectura del golpe
+
+**Preferencia confirmada tras probarlo.** Arcana prefiere llevar el frasco a la peana, pagar con un dado de Acción y lanzar personalmente el d4 que sale del frasco. Conservar este recorrido y la devolución manual de las piezas al estudiar el botín. La entrega desde el cofre sigue pendiente de diseño.
+
+Arcana eligió **A**, el forro de cuero unido al cofre. Mantener el inventario en fase de diseño. Se retiraron las piedras que expulsaban las peanas enemigas. [Captura del golpe](docs/design/references/velada-estudio/lectura-del-golpe.png). El paño conserva la presión y muestra la Vida perdida al contactar. Comprobados el rebote, la herida, la rotura y la lectura en dos puestos.
+
+[Práctica libre a 4 de 8](http://127.0.0.1:43241/velada/?ficha=bran&duelo=1&detalle=1&inicio=cura) · [Guía del cinturón en cinco pasos](http://127.0.0.1:43241/velada/?ficha=bran&duelo=1&detalle=1&guia=equipo) · [Grabación con sonido](docs/design/references/velada-estudio/Bran-pocion-a-mano.mp4). En el turno de Bran, el jugador lleva la poción a su peana y paga con un dado de Acción. Puede invertir el orden. El d4 sale del frasco y queda en la mesa hasta que se lance a mano. Sólo cuenta la última cara al repetir.
+
+Basta el acuerdo verbal con el máster. Para repetir, llevar el d4 a Bran. Para rectificar, devolver el frasco al cinturón y recuperar el pago de Gastados a Acción en gestos independientes. Una edición posterior de Vida se conserva. Al pasar turno, el frasco usado desaparece y el que estaba a medias vuelve al cinturón. [Repetir y devolver las piezas](docs/design/references/velada-estudio/Bran-rectificar.mp4). Se ha verificado el recorrido en dos puestos de la misma sala, incluido volver a cargar el navegador antes y después de lanzar.
+
+## 2026-12-14 · El cinturón de Bran y los límites del inventario
+
+**Cinturón.** [Instrucciones, tallas de Blender y pruebas](scripts/blender/README.md#estudio-de-velada). La guía empieza recibiendo el golpe y llevando las huellas a Bran. El talento vuelve boca abajo al confirmar el gasto. Una vez en la peana, el frasco se puede pagar arrastrando el 2 o tocando primero la poción y luego el dado. La botella B conserva el movimiento del líquido, suelta el tapón y vierte sobre el borde de la peana. El corazón sale de Vida perdida al caer la primera gota y la cifra grabada cambia al asentarse. El estado de la sala y el lector de pantalla reciben el resultado al confirmarse.
+
+**Arte para revisar.** [Vendaje](http://127.0.0.1:43241/velada/?ficha=bran&duelo=1&detalle=1&estudio=vendaje&lupa=1) de lino con hilos sueltos, [pergamino](http://127.0.0.1:43241/velada/?ficha=bran&duelo=1&detalle=1&estudio=pergamino&lupa=1) hueco con lacre y [cuatro talentos](http://127.0.0.1:43241/velada/?ficha=bran&duelo=1&detalle=1&estudio=atletismo&lupa=1) de bronce con esmalte. El reverso lleva tres incisiones. La lupa compara las tallas A y B con el mismo ángulo. Se verificaron los cuatro archivos de Blender 4.5 con sus texturas dentro. [Láminas y generación](docs/design/references/velada-estudio/pigmentos.md). La poción B está aprobada. Queda por saber si las tres incisiones comunican bien el gasto a tamaño de juego. El vendaje y el pergamino conservan su comportamiento previo.
+
+**Sólo propuestas.** [Estudio de inventario](docs/design/velada-inventario.md) · [La Forja independiente](docs/design/references/velada-estudio/forja-al-canto.png) · [Dos ideas para la reserva](docs/design/references/velada-estudio/reserva-del-cofre.png). Arcana pidió estudiar el flujo antes de implementarlo. El libro del máster actual no le convence. La práctica del cinturón consume la poción propia. En la partida compartida la poción recogida de F2 queda en la alforja. Arcana prefiere que la reserva salga en el forro del propio cofre. Queda por discutir la entrega, la unión de ambos recorridos y qué ocurre al llenar los tres huecos. En vertical tres piezas de 44 px taparían 2,34 losetas en 390 px de ancho. Valorar una posición alternativa en el canto sólo cuando el forro tape la escena. Pendiente de hablarlo con Arcana antes de hacer cambios.
+
+**Verificación.** Los recorridos `cinturon`, `cinturonTacto`, `toques`, `cura`, `curaLibre` y `curaLibreTacto` de `scripts/test_velada_estudio.cjs` retienen la confirmación y comprueban un único gasto. En la prueba compartida los dos puestos conservan el mismo resultado al recargar y el que usa movimiento reducido ve el estado final directamente. La emulación táctil cubre ventanas pequeñas, queda por validar el tacto en un teléfono físico. `node --test scripts/test_velada_impacto.cjs` prueba el rebote, la herida, la rotura, el apoyo junto al muro y el reposo sin solicitar fotogramas de más.
+
+## 2026-12-14 · Cómo se resuelve el golpe de Bran
+
+Arcana ha dado vía libre al ritmo de los impactos y al trabajo de Blender en el cinturón y los talentos. **El inventario queda en investigación y propuestas para discutir** antes de programar cambios. El libro del máster actual no convence. Mantener el acceso a la Forja independiente de la vista del cofre.
+
+[Ensayo con el turno de Bran](http://127.0.0.1:43241/velada/?ficha=bran&duelo=1&detalle=1&inicio=ataque) · [Tres resultados grabados con su sonido](docs/design/references/velada-estudio/Bran-contacto.mp4). Arrastrar una cara de Acción al duende y el d6 del hacha al mismo objetivo. Las tiradas son reales. El dado que cae sobre el retrato busca un apoyo sin cambiar su cara. En el contacto, el paño de Acción indica la Vida perdida sin soltar piezas en la loseta. Una derrota mantiene el contacto 145 ms antes de partir la peana. Verificados el bloqueo, la herida, el golpe mortal y la conexión máster / Bran con recarga y movimiento reducido. Prueba automatizada `node scripts/test_velada_estudio.cjs impacto`. Los gestos y la regla de daño se mantienen.
+
+## 2026-12-14 · Pistas de Bran en la madera
+
+**Decisión de Arcana.** Seguir con la ficha de Bran. En partida libre quiere una pista breve al coger una pieza o al equivocarse. Retirar «Sin daño», la notificación de juego sobre la pantalla y las cifras flotantes. La pluma sigue siendo propia de las lecciones. [Prueba sin tutorial](http://127.0.0.1:43241/velada/?ficha=bran&duelo=1&detalle=1) y [defensa grabada](docs/design/references/velada-estudio/Bran-defensa.mp4).
+
+**En prueba.** El último corazón se levanta con la presión inicial de 8. Acercar el 2 a Bran reduce la previsión a 6 y asienta el corazón. Retirar el dado recupera el aviso físico. Soltarlo sobre el duende durante la defensa lo devuelve intacto. Volver al paño cancela en silencio. Soltarlo en Bran y tocar su peana resuelve la defensa. También sirve Intro con Bran seleccionado. El excedente conserva los dados de reacción aprobados. Tras defender, probar 4 a la funda y 6 al duende. Al levantar el dado del mandoble se alza el puño que aún se puede usar. Arrastrar Fuerza y luego el dado del arma al mismo rival. El total se lee en Acción. Se conservan las reglas.
+
+**Comprobaciones.** La pista se coloca sobre el canto superior o junto a Equipo. Si el cajón llena el ancho y la cabecera queda fuera de campo, se aprovecha el cuero vacío del cinturón. Devolver una pieza a su propio hueco cancela el gesto en silencio. Se mantiene el aviso técnico de desconexión y la lectura accesible. Al retener una entrega de Furia, el dado debe permanecer sobre el destino y el hueco de origen debe quedar libre de pistas y segundos agarres, incluso con movimiento reducido. Hay 16 recorridos en `scripts/test_velada_estudio.cjs` para Edge y Chrome, 11 para Firefox. El tacto está simulado. Falta valorar la lectura en un móvil físico y recoger la impresión de Arcana sobre el gesto de cerrar la defensa. [Plan y pruebas](docs/design/velada-plan.md).
+
+## 2026-12-14 · Estudio de Velada
+
+Arcana eligió B para el fresno de B4. Sustituye la talla visible de Verde B3, sin modificar su huella, la visión ni otras especies. El generador está en `scripts/blender/estudio/fresno.py`. Se puede comprobar con `/velada/?escena=paso&estudio=arbol&lupa=1`. Edge cargó el fresno nuevo también en la partida sin la lupa y sin controles extra. La sala local de ensayos está aislada en el puerto 43241.
+
+Arcana eligió también la poción B con cristal, lino y cordel. Especialmente importante la sensación de movimiento dentro del vidrio, que viene de la refracción y del menisco en la luz de la mesa. Conservar su acabado en el cinturón. Referencia de trabajo y láminas en `docs/design/references/velada-estudio/pigmentos.md`. El comparador conserva el frasco anterior.
+
+Arcana descartó el dado especial y el sello. Aprobó que la reacción conserve los dados de la defensa con la cara del excedente. En el ensayo, el 6 y el 4 contra 8 dejan el d6 en 2. Invirtiendo el orden, el d8 gira al 2. Si se añaden más dados se mueven juntos. La tirada original de cada dado sigue registrada y la sala los considera gastados.
+
+El cambio de arma por arrastre está en prueba. El lanzador `scripts/blender/abrir_estudio_velada.pyw` admite `defensa` para probarlo y abre Reacción por defecto. El 4 sobre el mandoble anticipa la CD y viaja a Gastados solo si la sala acepta el cambio. Volver a Acción cancela el gesto. El broche sigue disponible. Comprobar si se entiende el coste antes de extenderlo. Mantener el lanzamiento del golpe con el dado del arma. [Decisiones y procedimientos](scripts/blender/README.md#estudio-de-velada).
+
+[Funda y contraataque](docs/design/references/velada-estudio/Bran-funda-y-reaccion.mp4) · [Desplazamiento](docs/design/references/velada-estudio/Bran-desplazamiento.mp4). La prueba de relevo comparte la defensa entre dos clientes. Comprobados el mismo excedente tras recarga, el pago desde el invitado y el bloqueo de un segundo agarre durante una respuesta lenta. La lupa de comparación conserva el botón para centrar la pieza, incluso en vertical. En el teléfono falta validación real de agarres y rendimiento. El cambio de arma sigue a la espera de la opinión de Arcana.
+
+## 2026-12-14 · Antecedentes de la ficha de Bran
+
+- [Indicaciones de Arcana tras probar la ficha](docs/design/velada-plan.md). Las dos alternativas de reacción y el pago del cambio se probaron en el estudio descrito arriba.
+- `scripts/blender/abrir_bran.pyw` abre la guía de cinco capítulos en 43238. El tutorial inicial con bosque y pluma se abre desde `/velada/compartir`. No guardar enlaces con claves de sala. Las mallas de la ficha se generan con `scripts/blender/bran/crear.py` para `services/patio-de-ceniza/relieve/talla-bran.json`. La variante de ensayo se prepara en `original/fuente/ensayo_bran.py`.
+- Guía recorrida con ratón y tacto simulado en vertical y horizontal. Corregido el encuadre del invitado en `ficha-bran.js`. En 43240 se comprobó la devolución del rojo colocado por el máster desde el puesto de Bran a 1250 × 840. Pendiente el móvil real. No trasladar aún los tres dados de ensayo al reglamento.
+
+## Velada · 13 de diciembre · tablero D aprobado
+
+[Recorrido de 27 segundos](docs/design/references/velada-losas/Tablero-D.mp4). En una sala de ensayo de 6 × 4 se ve el gesto completo de Zonas, Medir, Señalar, movimiento de ficha, Mapa y giro. Al sujetar las ruedas se prueba el encaje de la pizarra, las zonas y las fichas dentro del marco original. Las graduaciones siguen la medida propuesta. La previsualización se descarta con **Esc**. La malla de las losas se prepara por bloques con índices compartidos para que ajustar el ancho cueste menos en mapas grandes.
+
+Arcana eligió la [pizarra y la rosa B](docs/design/references/velada-losas/rosa-ab.png), las cantoneras de C y «D y sus curvas». La [mesa actual](docs/design/references/velada-losas/mesa-d.png) conserva esa combinación por defecto. Los cuatro herrajes se asientan en la moldura. La madera conserva su forma desde el primer fotograma incluso si tarda en llegar la veta. Al abrir Mapa, Ancho y Alto sustituyen a Medir y Señalar. En la consulta de jugador se mantienen los permisos de cada puesto.
+
+Las ramas dejan [libres los instrumentos](docs/design/references/velada-losas/claros-d.png) delante de la cámara. La sombra y la visión de partida se conservan. Se comprobó el sentido de ambas ruedas cada 45 grados de órbita. La ayuda del ratón sigue la dirección proyectada. En la mesa vertical, Ancho y Alto se corresponden con los ejes que tienes delante.
+
+[Comprobación de dos puestos](docs/design/references/velada-losas/dos-puestos-d.png). Al cambiar de 6 × 4 a 8 × 4 el invitado mantiene 24 casillas hasta soltar la rueda. Recibe 32 al confirmar, con las mismas tres casillas de río. Al ensayar un recorte a dos columnas se ve sólo una casilla de río y **Esc** recupera las tres. Se ha añadido esta comprobación a `scripts/test_velada_losas.cjs` en la mesa de ensayo.
+
+En este equipo el [arranque de prueba](scripts/blender/abrir_tablero.pyw) separa las salas de trabajo del servidor normal. [Versión D](http://127.0.0.1:43236/velada/) y [comparación C/D](http://127.0.0.1:43236/velada/?mandos=tallados) con **B** o toque en la cabecera. [Fuente de Blender, controles y comprobaciones](scripts/blender/tablero/README.md). Las pruebas de móvil usan ventanas y tacto emulados. Queda medir el rendimiento en el teléfono de Arcana y hacer la partida en varios aparatos. Mantener como referencia la [hoja de ruta](docs/design/velada-plan.md).
+
+## Patio de Ceniza · apoyo del d6 y pasador de turno
+
+La prueba `carga-en-tablillas.cjs` suelta el d6 en la junta del mandoble y a caballo entre dos losetas de Vida. Mide cuánto se desplaza, cuándo entra en reposo y si la imagen cambia al alternar el contacto. El pasador comparte el canto de nogal con Gastados. La prueba de navegador `pasador-de-turno.cjs` comprueba su posición y compara la inscripción fija y el recorrido de la pieza de nogal por separado al pulsar, arrastrar y soltar en escritorio y en móvil, tanto en vertical como en horizontal.
+
+## Patio de Ceniza · sombra del dado sobre las cartas de equipo
+
+El parpadeo se reproducía con las dos piezas inmóviles al alternar el contacto físico. La mesa dirigida proyecta ahora la sombra sobre la cara de la carta y sobre el tablero al cruzar el canto. La prueba de navegador `sombras-en-cartas.cjs` compara los píxeles durante el agarre y al soltar el dado en horizontal y vertical.
+
 ## Bloqueo intermitente de copiar/pegar, Edge y Firefox (22/10/2026)
 
 - Reproducida una causa concreta en Edge: Tab entraba en inputs del sidebar cerrado; los atajos se ignoraban porque el foco permanecía en un campo de edición invisible. El ensayo previo de Firefox no cubría esa secuencia.
@@ -1802,3 +1902,760 @@ La prueba de navegador incluye Firefox, cuatro sesiones de jugador, dos de la mi
 La mesa compartida usa la taracea, las losetas de piedra, los cercos de las peanas, los moldes y materiales de los dados y la ficha con cajón del laboratorio. La copia individual de `Mesa.html` se puede abrir en `/canvas3d/patio-original.html`. La casilla de destino se levanta al arrastrar una peana y mantiene su posición mientras llega la confirmación de la sala. Se comprobó con medio segundo de retraso en Firefox con ratón y Chromium con entrada táctil emulada mediante `node scripts/test_canvas3d_movement.cjs`.
 
 Desde Trazado, el máster puede unir extremos para colocar muros, puertas y ventanas, desplazar un tramo por su punto medio y ajustar el centro y el radio de los focos. El humo utiliza el efecto del Canvas. El campo de visión de cada puesto recorta también las partes ocultas de una casilla. Se repitió el recorrido multijugador con cuatro puestos, incluida la recogida táctil del hacha caída junto al duende, y pasó la prueba del servicio con Firestore emulado.
+
+### Gestos del Patio de Ceniza y acceso desde la clase · 27/11/2026
+
+El chat «Prototipa fichas 3D y ataques» enlaza el proyecto local `patio-de-ceniza`. Su `Mesa.html` coincide con la prueba individual archivada en NOMA. La física del agarre, el giro y la caída parte de `fuente/juego.js`, `fuente/agarre.js` y `fuente/dados.js`. La peana continúa su descenso mientras llega la confirmación de la sala. La loseta se alza desde la superficie y mantiene visible el retrato. El máster despliega el dado de una criatura al tocar su peana.
+
+«Canvas 3D» abre la mesa de prueba desde las etiquetas de la clase de Roguelike. La invitación vincula el puesto y la caja presenta la clase elegida para sentarse. El retroceso vuelve a esa ficha.
+
+### Botín del Patio de Ceniza en la sala compartida · 27/11/2026
+
+La secuencia se contrastó con `Jugar.html?botin=mesa` de la prueba original. Se integraron sus moldes y materiales, las nueve piezas de la fractura, la salida de los objetos por impulso y el plegado articulado del cuero. El encuentro de prueba suelta el vendaje, el pergamino y la poción del original. El oro mantiene la recompensa de dos monedas por puesto.
+
+La sala calcula y conserva la pose final. Las manos comparten la recogida y la retirada de una pieza entre jugadores y máster. La prueba de navegador `scripts/test_canvas3d_loot.cjs` recorre el golpe, la caída, los bolsillos, la retirada y la reconexión con ratón y tacto.
+
+### Integración del Patio de Ceniza original · 27/11/2026
+
+Arcana pidió incorporar el prototipo completo de «Prototipa fichas 3D y ataques». Las entradas del máster y de la ficha de clase ahora sirven la mesa dirigida y la prueba individual originales. NOMA abre cada página a pantalla completa en una pestaña propia. Se copiaron y contrastaron por SHA-256 las páginas, el código, los recursos y las pruebas del Patio.
+
+El servidor de desarrollo pasa las peticiones de la mesa al servidor Python original. Las invitaciones, la partida y el cuaderno usan sus rutas nativas. Los enlaces de salas de la versión anterior conservan su ruta y su modelo de datos.
+
+Verificado en localhost 3000 y en el puerto nativo 4182. Las pruebas originales comprueban la ficha y el arrastre en ambos puestos con Firefox y Chromium, además del libro del máster por ratón, teclado y tacto emulado. Se reprodujo «Botín de un golpe» en su HTML original y se guardó una moneda en la bolsa. El servidor original pasó sus 65 pruebas.
+
+Se probó el agarre en el Patio original y en dos puestos de NOMA. Ambos puestos vieron la loseta elevada y recibieron la misma cara del dado. Pasaron los gestos de ratón y tacto emulado con retraso de red, la partida de cuatro puestos y las 242 suites de la aplicación.
+
+### Carril de paño del Mandoble
+
+La mesa individual y la dirigida usan la montura elegida en «Prototipa fichas 3D y ataques». La tablilla toma la textura, los fundidos y los dos encajes en vertical del Taller. Bran empieza con el Mandoble en la funda en la partida normal.
+
+La captura de la tablilla individual coincide píxel a píxel con la del Taller. Se retiraron y devolvieron ambos d8 con ratón y tacto emulado, y en una sala dirigida se comprobó el mismo resultado desde el puesto del máster y el del jugador. Pasaron las pruebas del Patio de Barrido, grabado de dados y servidor de dirección.
+
+### Caída y reposo de los dados del Patio de Ceniza
+
+Las tiradas libres de arma y los dados recolocados colisionaban con el borde de la mesa exterior. Ahora los cuerpos sueltos rebotan en el marco de las losas y se comprueba que su volumen quede dentro del tablero. La recolocación conserva la cara anterior y dibuja el descenso desde la pose de agarre. Un d4 inclinado vuelve a rodar hasta tener apoyo legible. En la mesa dirigida, la vista de la tirada se conserva hasta que llega su resultado confirmado.
+
+Se verificaron lanzamientos hacia varias esquinas, la recuperación de un d4 puesto deliberadamente de canto, la recolocación de un dado de acción y un ataque compartido con la confirmación retrasada. La regresión de física se ejecuta con `node --test pruebas/fisica-en-mesa.cjs` desde el Patio y la mesa abierta.
+
+### Contacto entre dados, peanas y tablillas
+
+El cuerpo de un dado soltado entra en la simulación desde la caída. Las superficies lo sostienen cuando hay contacto y la sombra se proyecta sobre ese apoyo. Al bajar sobre un dado, la peana cede mientras el dado se desliza hacia un borde. Los cuerpos de las peanas vuelven a activarse al moverlas después de un periodo de reposo.
+
+Se probaron la caída sobre una peana o tablilla, el empuje de un dado debajo y la retirada de su apoyo. En mesa dirigida se movió una peana sobre un dado con tacto emulado y se volvió a colocar el mismo dado encima con ratón. Los dos puestos recibieron la posición final y la misma cara.
+
+### Resolución de ataques y rotura de peanas
+
+La mesa dirigida lanza los dados de Crítico y Furia desde el puesto que inició el ataque. El último dado colocado inicia el Barrido. Los duendes tiran su d4 automáticamente cuando tienen acción y el golpe los derribaría. El servidor aplica cada golpe al terminar la defensa y deja las decisiones de defensa y excedente en manos de su titular.
+
+Los fragmentos de las peanas chocan con los cuerpos de la mesa. Los dados pueden deslizarse con su cara intacta y las peanas cercanas ceden y vuelven al centro de su casilla. Las pruebas cubren Barrido con ratón y tacto emulado, defensa automática compartida, y el contacto y la retirada de los fragmentos en horizontal y vertical.
+
+### Ataque normal al asentarse el dado
+
+El ataque normal inicia la embestida en el mismo paso de simulación en que se asienta el último dado necesario. La tirada de hacha y los dos d8 del mandoble a un objetivo se comprobaron en la mesa individual. En la mesa dirigida, el golpe contra el duende también se resuelve durante la práctica y se anima en ambos puestos al recibir el resultado público.
+
+Se verificaron el ataque clásico, la rotura física, el Barrido y el recorrido de dos puestos con tacto simulado. Pasaron las 66 pruebas de reglas del Patio.
+
+### Ataque normal contra el bestiario de la mesa dirigida
+
+El mismo flujo se aplica a cualquier enemigo en la mesa dirigida. La prueba con el trol cubre el golpe compartido al asentar el dado del hacha en práctica y el d4 de defensa automático ante un golpe letal en combate. Pasaron las 66 pruebas de reglas del Patio.
+
+### Reposo al sostener una peana
+
+El agarre alcanza una posición de reposo a menos de un píxel de su objetivo. En ese punto, la mesa deja de simularlo y redibujarlo continuamente. El siguiente movimiento retoma el muelle y conserva el agarre local para los contactos con los dados. El canto de la peana reutiliza sus colores y proyecta una vez cada anillo compartido por dos bandas.
+
+En la mesa dirigida, la prueba de pausa pasó a cero redibujados con el encuadre completo y a tres aumentos. Se comparó el aspecto de la peana levantada píxel a píxel con el encuadre completo. Pasaron las pruebas de peanas con ratón y tacto simulado, cámara, contacto y caída de dados, y las 66 pruebas de reglas del Patio.
+
+### Marcas integradas en las peanas del Patio
+
+El sello de latón y esmalte indica el turno. Dos grapas del bisel muestran la selección local y el ojo grabado distingue a las criaturas ocultas del máster. La marca sigue la proyección de la cara, tanto en reposo como en la mano.
+
+Se verificaron el traspaso del turno, la selección independiente de cada puesto, la visibilidad de las criaturas ocultas y las marcas a escala de escritorio y móvil. Pasaron las pruebas de peanas con Chromium y Firefox, cinco pruebas de física y las 66 pruebas de reglas. [Vista de la mesa](docs/design/references/patio-peanas-turno-seleccion.webp)
+
+### Reflejo en el canto para el turno
+
+Arcana aprobó las grapas de selección y pidió revisar el sello de turno. El nuevo acabado aplica luz al canto frontal y conserva el matiz de cada metal. Se comprobó el traspaso entre Bran y el duende en escritorio y móvil, también al sostener la peana. La captura del duende seleccionado coincide píxel a píxel con la anterior. Las 66 pruebas de reglas y las pruebas de peanas en Chromium y Firefox pasaron.
+
+### Lectura del turno con el tablero completo
+
+Arcana señaló que el reflejo frontal no bastaba para encontrar la peana activa de un vistazo. La nueva banda ocupa todo el bisel y una ranura oscura aumenta el contraste junto al retrato. Se verificó a escala natural en escritorio y móvil con varios duendes cobrizos, uno activo. La peana del duende seleccionado con Bran en turno coincide píxel a píxel con la revisión anterior.
+
+### Luz sobre la piedra para el turno
+
+Arcana pidió otra dirección estética para el turno tras probar el bisel claro. La versión de ensayo proyecta una luz difusa bajo la peana activa y reutiliza una sola textura. Se verificaron el traspaso de la luz entre los puestos, el arrastre de la peana, su lectura entre varias fichas iguales en escritorio y móvil y el recorte exacto de la losa cubierta por la niebla en la vista del jugador.
+
+### Cartela y banderín para el turno
+
+Arcana indicó que la luz difusa tampoco le convence. Se prepararon una cartela de nombre y un banderín físico para el mismo encuentro, con varios duendes iguales. Las dos propuestas se capturaron en escritorio y móvil y están pendientes de elección. [Comparativa en el tablero](docs/design/references/patio-propuestas-indicador-turno.webp)
+
+### Banderín de turno integrado
+
+Arcana pidió llevar el banderín a la mesa. El asta y la tela se preparan en una sola textura y se dibujan detrás de la peana activa. Su posición e inclinación acompañan al agarre. Se verificó el traspaso del turno entre puestos, su visibilidad en la fila superior y el reposo del dibujo al sostener una peana quieta. Se comprobó la mesa dirigida en Chromium y Firefox y con tacto simulado. [Banderín en el Patio](docs/design/references/patio-peanas-turno-seleccion.webp)
+
+### Alineación del asta con la peana
+
+Arcana señaló que el asta quedaba a la derecha del eje de la ficha. La montura se centra en la peana y el ajuste superior trabaja sobre ese eje. Se midió la alineación en escritorio a escala normal y con zoom 3×, en la fila superior y en móvil.
+
+### Encajes y dados auxiliares de la mesa dirigida
+
+La vista del máster usa la ficha de Bran con un carril de recurso y desplazamiento manual durante la prueba. Las losetas de Vida se hunden en su rebaje y se recuperan desde la cazoleta o desde el mapa. La bandeja móvil usa las geometrías físicas del Patio y los acabados del estuche original. Es posible colocar un dado auxiliar en un encaje libre y devolverlo a su cajón. Su uso es manual en la pestaña del máster. Falta definir las reglas para incorporar mejoras temporales o transferir una pieza entre puestos.
+
+Se comprobaron los encajes, el lanzamiento físico del d20, la recogida desde el mapa, la visibilidad por puesto y el golpe automático del Trol. Pasaron 67 pruebas del motor. El ensayo móvil del contraataque pasó en la repetición con trazas y mostró la misma intermitencia con el HTML previo cuando la ficha de excedente cambió de posición entre la lectura y el gesto.
+
+### Relieve y recorrido de la mesa del máster
+
+La salida de las losetas mantiene su posición horizontal hasta librar el canto. El reencaje alinea la pieza antes de bajar. Vida perdida forma dos pilas con las fichas superiores accesibles. La boca de cada encaje de defensa se calcula a partir del dado y el soporte tiene paredes físicas. El estuche, sus cajones y la ficha viajan con la cámara. El máster puede recorrer la superficie al 100 % y recoger piezas también en la madera exterior.
+
+Se verificó en escritorio el desplazamiento a escala normal, el movimiento del estuche, el regreso de un dado a su cajón y seis losetas en las dos pilas. Con tacto se recorrió la mesa y se encajó un d20. Pasaron las 67 pruebas de reglas y el flujo compartido de dados y ataque automático contra el Trol. El paquete verificado está disponible en localhost.
+
+### Tres encajes en el paño de Bran
+
+El máster tiene tres encajes para los dados de acción y la reserva de defensa. El d8, el d6 y el d4 se alojan en rebajes del propio cuerpo físico de la ficha. El estuche aprovecha un hueco libre. El arrastre del asa mantiene el destino en coordenadas de la ficha hasta convertirlo al espacio de la mesa.
+
+En localhost se comprobaron el arrastre con ratón en Chromium y Firefox, la tecla Inicio, el arrastre táctil, la profundidad de los tres rebajes y la extracción y devolución de una loseta de Vida. Pasaron las 67 pruebas del motor, las 242 suites de NOMA y el flujo dirigido de dados compartidos.
+
+### Acabado y suelta en los encajes de Bran
+
+Los tres encajes del máster se acercaron un 20 %. El área de suelta cubre todo el ancho de la fila y deja margen sobre el canto. El dado de acción baja por el hueco de su forma. El dado auxiliar elige el hueco libre más cercano. Los fondos llevan paño tintado, con veta en los biseles y sombra interior. Las dos cavidades de Vida perdida tienen su propio forro granate.
+
+Se comprobó la suelta fuera del antiguo límite con ratón, con zoom y con tacto simulado. También se probó la devolución de una loseta desde Vida perdida y se añadió a la prueba dirigida la suelta aproximada del d4 con sincronización al segundo puesto. Pasaron las 67 pruebas del Patio y las 242 suites de NOMA. La comprobación de cámara se completó al repetir el toque de apertura del visor móvil. La ruta de localhost sirve el paquete probado.
+
+### Paño en los laterales de los encajes
+
+El fondo de Vida usa el mismo paño granate que Vida perdida. Las paredes de ambas zonas y las de la reserva proyectan la trama a lo largo de cada canto y hacia el fondo. La sombra bajo el borde deja visible la textura de la pared.
+
+Se comparó el acabado a 3× en el Canvas. Se comprobó la extracción y devolución de una loseta con ratón y tacto simulado y el encaje de un dado de defensa. Pasaron las 67 pruebas del Patio.
+
+### Paño de la ficha de Bran
+
+La ficha de Bran en la mesa del máster usa la misma trama de los encajes en todo su fondo verde. La textura se integra con el fundido del retrato y se oscurece bajo los cantos del marco. Se revisó al 100 %, con zoom y en móvil. Se verificaron el arrastre de la ficha, su vuelta al origen y la tirada de acción. Pasaron las 67 pruebas del Patio.
+
+### Acabado de materiales de la ficha
+
+La trama continúa en Gastados, Recurso, los encajes de equipo y el cajón. El marco y la corredera de turno llevan veta de nogal. El grano de la bolsa se aplica a las asas y el de la cara de Vida al canto de sus losetas. El latón del pasador da el acabado a la juntura y los remaches.
+
+Se revisó la ficha con el cajón abierto y cerrado en escritorio y móvil. Se comprobaron el arrastre, la bolsa, las losetas y los dados de acción y reserva. Pasaron las 67 pruebas del Patio y el flujo de dados entre dos puestos.
+
+### Tablillas y encajes de equipo de Bran
+
+El hueco de accesorio queda forrado de paño tostado de borde a borde. Los seis encajes del cajón y los de manos y funda tienen el mismo contorno biselado que sus tablillas. La veta del nogal continúa por el marco, el pie, el reverso y los cantos de las piezas. Se mantuvo la composición del Mandoble con sus dos dados en vertical sobre el paño verde.
+
+Se midió la profundidad de los nueve encajes físicos en escritorio y tres tamaños táctiles, en vertical y horizontal. Se probó mover y devolver el Guante Blanco con ratón y tacto, y sacar el Hacha de la ficha y devolverla. Pasaron las 67 pruebas del Patio y la prueba del flujo de dados y botín entre dos puestos. [Ficha con el cajón abierto](docs/design/references/patio-ficha-equipo.webp)
+
+### Bordes y asas de la ficha de Bran
+
+Los cantos exteriores de la ficha y del cajón comparten veta de nogal, biseles a inglete y una junta oscura junto al paño. El frente de Equipo muestra el grosor y la sombra de la guía al abrirse. Las dos asas tienen cuero cosido y tornillos de latón. Solo el centro de la correa se eleva durante el agarre. El indicador de foco aparece al usar el teclado.
+
+Se compararon los bordes y las asas en reposo y en tensión. Se comprobó la apertura del cajón con ratón, teclado y toque, y el arrastre de la ficha con ratón y tacto simulado. En horizontal, el cajón se abrió por el lateral. Pasaron las 67 pruebas del Patio. [Ficha con el cajón abierto](docs/design/references/patio-ficha-equipo.webp)
+
+### Revisión de los agarres de Bran
+
+Tras la observación de Arcana sobre la perspectiva y la posición, el asa se centra sobre el retrato. El cuero tiene una empuñadura doblada, dos hombros curvos y remaches fijos al canto de nogal. El tirador de Equipo usa la anilla ilustrada de latón con un giro sobre sus goznes. Se comprobó el arrastre y la apertura frontal y lateral en una sala de prueba, con ratón, teclado, tacto simulado y movimiento reducido.
+
+### Nogal de la mesa y herrajes de Equipo
+
+El agarre sobre Bran pasa a ser una hendidura tallada. La anilla de Equipo muestra el espesor del latón plegado y comparte el borde del cajón con el resto del compartimento. Vida y Vida perdida llevan veta en los biseles y los cantos frontales. En una sala de prueba se sacaron y devolvieron el Hacha a la mano y el Mandoble a la funda, comprobando el encaje y la ausencia de resalte durante el arrastre. Se recorrió la superficie continua de nogal con la cámara alejada en escritorio y en los dos formatos móviles. [Vista general](docs/design/references/patio-ficha-manual.webp) · [Detalle del cajón](docs/design/references/patio-ficha-equipo.webp)
+
+### Vida encajada en el paño de Bran
+
+Se retiraron las dos molduras exteriores de Vida. El paño verde continúa entre las losetas y el forro granate aparece al vaciar cada hueco. La boca de las dos pilas queda a ras y su fondo conserva la altura anterior. En una sala de prueba se vaciaron y repusieron las ocho vidas con ratón y se trasladó una loseta de ida y vuelta con tacto simulado en formato móvil. [Detalle de la ficha](docs/design/references/patio-vida-en-pano.webp)
+
+### Cantos de las tarjetas y encajes de reserva
+
+Las tarjetas de equipo llevan la luz en la arista superior y la sombra en el espesor de la madera. El corte del paño de Vida se comparte con los encajes de equipo y defensa. Se probó sacar y devolver el hacha y el mandoble, lanzar los tres dados y recuperar un d4 con su valor en la reserva. [Detalle con dos huecos libres](docs/design/references/patio-tarjetas-reserva.webp)
+
+### Retrato de la ficha compacta
+
+El retrato de Bran gana una segunda fila hasta Gastados. En horizontal estrecho, el rótulo de Recurso queda sobre su hueco para dejar sitio al contador de Vida perdida. Se comprobó el cajón con tacto simulado y teclado, la apertura de la bolsa y una tirada con devolución del d4 a la reserva. [Captura de la mesa dirigida](docs/design/references/patio-ficha-compacta.webp)
+
+### Bandeja de dados gastados
+
+El máster puede gastar un dado al soltarlo en la bandeja de nogal y paño, moverlo entre los otros y devolverlo a la reserva con la cara original. Se comprobó el gasto, la devolución con tacto simulado y teclado y la persistencia al recargar. Se revisó el agarre sobre el retrato en tres formatos de pantalla.
+
+### Gastados dentro de la ficha
+
+La ficha del máster recoge los tres dados de acción en una cavidad de paño verde. Se comprobó su capacidad al cambiar de orientación, el desplazamiento de un dado al recibir otro y la devolución a la reserva con el valor original. El fondo común está en el cajón de Equipo. Se probó que sacar y guardar una moneda desde el cajón actualiza también el puesto de jugador.
+
+### Bandeja de nogal en el canto de la ficha
+
+Arcana precisó que le gustaba la bandeja de madera y pidió integrar la unión con el borde. El perfil del listón frontal se ensancha alrededor del hueco de paño castaño. En escritorio y en los dos formatos móviles se comprobó que acompaña a la ficha y admite los tres dados a escala de tablero. Se probó la devolución con tacto y teclado y se actualizó la referencia de la ficha compacta.
+
+### Reserva de defensa libre
+
+En la mesa dirigida, cada dado conserva sus coordenadas relativas en el paño de Bran. El máster puede prestar dados del estuche y recuperarlos. La inscripción de Defensa suma también los préstamos. La bandeja de Gastados admite sueltas que rozan su labio y tiene en cuenta la altura de los dados que ya contiene.
+
+## Patio de Ceniza · dados sobre paño (29/11/2026)
+
+La reserva y Gastados usan la geometría convexa, masa y contactos de los dados de la mesa. La cara jugada se conserva al caer, girar y empujar otra pieza. La reserva comparte la posición de reposo y descarta una actualización física que llegue después de mover o gastar el dado. Los huecos proyectan la sombra de su canto en el forro y los dados proyectan sombra sobre el paño y las caras que alcanzan.
+
+Verificado en Chromium con dos puestos, ratón y tacto emulado. Probados el choque sobre otro dado, el préstamo antes y después de la tirada, el regreso al estuche y el retorno de Gastados. La recarga conserva la posición de reserva. Pasaron las 70 pruebas del servidor y la prueba de combate entre dos puestos. [Captura de ambas bandejas](docs/design/references/patio-dados-sobre-pano.png).
+
+## Patio de Ceniza · Dados de acción individuales
+
+Cada dado inicial se puede lanzar por separado y repetir su tirada con un gesto rápido sobre una losa libre. Gastados comparte el agarre de la mesa y permite devolver directamente al tablero dados principales, préstamos del estuche y dados de equipo. Se comprobó la suelta suave conservando la cara y la sincronización entre dos puestos, también con entrada táctil y después de recargar.
+
+## Patio de Ceniza · Dados como marcadores de equipo
+
+En la mesa dirigida se puede apoyar un dado de acción, de arma o del estuche sobre las cartas, las losetas de Vida y el paño de la ficha. La posición se guarda respecto a la pieza que lo sostiene para compartirla entre distintos tamaños de pantalla. Al recolocar el dado en Gastados se aplica la suelta local hasta que llega la confirmación del servidor.
+
+Se probaron con ratón la recolocación repetida en Gastados con latencia añadida, el paso a una armadura abierta en el cajón y dos dados apoyados uno sobre otro. Se comprobó la recarga y el movimiento de un dado bonificador entre cartas con tacto emulado desde el puesto de jugador.
+
+## Patio de Ceniza · Transporte de dados sobre cartas
+
+Al coger una tablilla se identifican los dados que descansan sobre ella por sus contactos físicos. El rozamiento estático conserva su posición sobre la carta durante un traslado suave y al encajarla. Una sacudida libera el dado y el motor resuelve su deslizamiento, sus choques y la caída. El apoyo final se comparte entre puestos.
+
+Se probó el traslado de la funda a la mano con un d6 encima del hacha, la suelta con retraso en la confirmación del cambio de conjunto y la caída del dado al sacudirla. Se comprobó el resultado desde el puesto de jugador con otro tamaño de pantalla y se añadió la regresión a la prueba de mesa dirigida.
+
+Al retirar el hacha rápidamente, el canto transmitía al dado la velocidad de la carta guiada por el cursor. Ahora el impulso de contacto se limita según el peso y la velocidad de aproximación del dado. La carta sigue pasando bajo el dado mientras este cruza el borde. En Chromium, al repetir el mismo tirón desde reposo, el d6 pasó de recorrer 2,05 casillas a 0,06. También se probaron el d4, el d8 y un cambio brusco de dirección. La regresión de dos puestos mide el recorrido y la altura durante la caída.
+
+## Patio de Ceniza · Visibilidad del dado al cruzar una carta
+
+La mesa ordenaba ambas piezas por sus centros y dibujaba el dado sostenido en una pasada final. Al coincidir sus siluetas, ahora compara las superficies visibles sobre el mismo rayo de cámara y dibuja primero la pieza más alejada. El gesto remoto usa la misma comparación. Una prueba de píxeles en Chromium cubre d4, d6 y d8, dados sostenidos y sueltos, en horizontal y vertical. Al repetirla con el orden anterior se reproduce la desaparición del d4 apoyado en el borde trasero del hacha. Pasaron las 72 pruebas Python y la partida de dos puestos. En dos ejecuciones previas de esa partida falló de forma intermitente la comprobación de colisión del d6 con el d4 en Defensa.
+
+## Patio de Ceniza · Peanas, banderín y dados sobre las cartas
+
+La peana participa en la comparación de profundidad con cartas y dados usando el perfil del medallón y su inclinación. El mástil y la tela se recortan donde otra pieza pasa por delante. La prueba de píxeles comprueba ambos extremos del mástil con una misma carta en horizontal y en vertical.
+
+El dado conserva el punto y la orientación de apoyo al levantar la carta, trasladarla y depositarla. El juego reconoce la sacudida por el recorrido y la velocidad del puntero. Al dejar la carta en la mesa, el apoyo y el rozamiento acompañan al dado incluso si la madera queda algo inclinada sobre una peana. En Chromium se trasladaron d4, d6 y d8 desde la ficha al patio y después al borde de una peana. En la partida de dos puestos se verificaron el traslado entre funda y mano y la caída al sacudir el hacha. Pasaron las tres pruebas de navegador y las 72 de Python. Una ejecución anterior volvió a mostrar el fallo intermitente de la prueba del d6 y el d4 en Defensa.
+
+## Patio de Ceniza · Inercia del dado al soltar la carta
+
+En una sacudida con el hacha ya en movimiento, el dado conservaba la velocidad que lo mantenía en su punto de apoyo. Ahora adquiere su propia inercia lateral durante el traslado. Al separarse, empieza la caída desde su altura real. La prueba de carga reproduce un tirón en plena marcha y un cambio de sentido con d4, d6 y d8. Con el mismo gesto de prueba, el d6 pasó de recorrer 3,02 casillas en los primeros 0,6 segundos a 0,57 y conservó el cinco. También se verificaron la colocación inclinada sobre una peana y la partida de dos puestos.
+
+## Patio de Ceniza · Apoyo y roce de los dados
+
+El sonido de roce se calcula por movimiento relativo en el contacto. Una carta sostenida y su carga viajan en silencio. Reproduje el patinaje con un d6 que caía ligeramente inclinado. Al tocar la mesa o el bastidor ahora recupera la base de su cara jugada y el rozamiento lo detiene. La suelta sobre el centro visible del d6 del hacha usa el centro físico de su cara superior. Si se retira ese d6, se despierta el bonificador que sostenía. La prueba de navegador comprueba la altura de la pila, la retirada del apoyo y el reposo después de caer inclinado sobre ambas superficies.
+
+## Patio de Ceniza · Dado en la junta del escudo
+
+Al soltar el d6 junto al mandoble, el contacto descentrado en el escudo generaba un impulso lateral. En la prueba recorrió hasta 0,23 casillas tras el primer contacto. El cálculo de la colisión ahora respeta los ejes de giro que tiene libres el dado colocado. El apoyo guarda cuánto sobresale el centro del canto. En seis puntos de suelta de la junta, el desplazamiento medido tras tocar la madera quedó por debajo de 0,001 casillas. Se comprobó también que el máster puede recargar la sala y que el puesto de jugador en formato móvil recibe la misma cara en el mismo punto de la carta.
+
+Pasaron las 72 pruebas de sala. La prueba general de combate entre dos puestos volvió a fallar en la separación del d6 y el d4 dentro de Defensa. La prueba específica de la junta sí pasó en ambos puestos.
+
+## Patio de Ceniza · Dados en Defensa
+
+Al soltar un dado de atributo en el paño antes de su primera tirada, la mesa descartaba el agarre y volvía a generar la pieza en su posición inicial. Ahora el cuerpo físico recoge la suelta de inmediato y la sala guarda su posición como dado pendiente de jugar. Una confirmación tardía de otra ronda o colocación no puede recuperar ese dado.
+
+El choque del d6 con el d4 guarda la posición de ambos sobre toda la superficie del paño. Cuando cambia el tamaño de la ficha entre puestos, la proyección ajusta el espacio libre entre las piezas. La prueba con dos navegadores suelta los dados en ambos órdenes, compara su cara y su separación y vuelve a abrir el puesto móvil. También retrasa la respuesta de la sala durante la suelta de un atributo y comprueba su presencia durante 24 fotogramas. En 48 sueltas físicas con distintas caras, bordes y anchos de paño, el dado inferior se desplazó y ambos terminaron sobre el fondo. Pasaron 73 pruebas del servicio y 44 del Canvas 3D de React.
+
+## Patio de Ceniza · Choque en directo en Defensa
+
+El puesto que suelta el dado comparte las posiciones y los giros de los cuerpos del paño durante la caída y el contacto. El otro puesto interpola esas muestras al dibujar su propia ficha. La sala sigue guardando el reposo para las reconexiones.
+
+La prueba con dos navegadores retiene la escritura de reposo mientras observa el dibujo en el otro puesto. Comprobó la caída del d6 sobre el d4 desde un móvil simulado y la del d4 sobre el d6 desde el máster con ratón. En ambos casos se dibujaron varias alturas del dado que caía y el desplazamiento del inferior. También comprobó las posiciones finales al reconectar. Pasaron 74 pruebas del servicio y 44 del Canvas 3D de React.
+
+## Patio de Ceniza · Estuche de seis grados
+
+El catálogo anterior solo ofrecía d4, d6 y d8 en Acción, Arma y Crítico. Mesa concentraba los tres grados superiores. El nuevo estuche abre un cajón tirando de su asa o tocándola y muestra los seis grados juntos, con un encaje físico por pieza. La prueba de sala presta y devuelve las 24 combinaciones de familia y grado. En dos puestos se comprueba que al prestar el d20 crítico el jugador conserva su material, que el máster ve el hueco vacío y que el dado vuelve a su cajón aunque esté abierta otra familia. En Chromium móvil se comprobó también el arrastre del tirador y el agarre del d20 con tacto simulado.
+
+## 1 de diciembre de 2026 · Estuche de la mesa dirigida
+
+Cada extracción crea un dado independiente del ejemplar expuesto. El servicio conserva su familia, grado, cara y apoyo al guardarlo o volver a entrar. Reposo admite también piezas de la ficha. Descarte recoge el dado suelto por su identificador y ambos puestos ven su caída por la boca. La ficha y el estuche se detienen al tocar sus cantos.
+
+Se comprobó en Chromium con una sala temporal. Máster y jugador sacaron varios d4, un jugador lanzó uno al mapa y un segundo personaje recuperó su dado tras recargar en un ancho de 393 px. Se movió la ficha hacia el estuche y se llevó el d6 del hacha a Reposo y de vuelta a su arma. Pasaron 76 pruebas de servidor, 44 pruebas de Canvas 3D y la prueba de interacción entre los dos puestos.
+
+
+### Patio de Ceniza · ficha de Bran junto al estuche de dados
+
+Al levantar la ficha con la cámara alejada, la máscara del cajón de Equipo recortaba la madera del estuche en las coordenadas del encuadre inicial. La máscara usa ahora la zona visible de la cámara. Ambos muebles comparten el límite del contorno de Bran, incluido el saliente de Ceder turno, la bandeja de Gastados y el cajón de Equipo.
+
+Se reprodujo la pérdida de píxeles antes del cambio. Las pruebas nuevas de Chromium comprueban la madera durante el agarre, los topes de ambos muebles y la extracción de un dado después del contacto. Pasaron con ratón y tacto simulado, junto con las pruebas de cámara, la partida de dos puestos, las 76 pruebas de servidor y las 44 de Canvas 3D. También se ensayó un arrastre diagonal seguido de cuatro cambios de tamaño de ventana.
+
+### Patio de Ceniza · presión del estuche contra la ficha
+
+En Chromium, con una ventana de 1140 × 826, el estuche levantado se superponía unos 9 px al frente de Gastados. El tope ahora incluye el espesor de las dos piezas, sus biseles y la elevación de cada agarre. El movimiento del ratón se resuelve en los pasos de la simulación desde el último apoyo libre. Las pruebas muestrean la presión mantenida en el canto, el pasador y la esquina de Gastados. También comprueban que un d6 dejado en Reposo acompañe al estuche, quede quieto al hacer tope y permita deslizar el mueble a lo largo de la ficha.
+
+### Patio de Ceniza · contacto con el retrato
+
+Con Bran desplazado y el estuche a su izquierda, un roce inferior al umbral de repintado dejaba los cuerpos ligeramente encajados. El siguiente empujón podía introducir toda la columna del d8 y del d20 en el retrato. La simulación ahora aplica también esas correcciones pequeñas y usa la posición medida de la ficha para el siguiente contacto. La prueba reproduce el roce con el cuerpo físico, empuja el mueble 95 píxeles con el ratón y extrae ambos dados por separado.
+
+### Empujar con la ficha de Bran
+
+Al sujetar a Bran, una presión diagonal ligeramente desviada hacía resbalar la ficha unos 6 píxeles por la esquina del estuche. El bisel aplica ahora el mismo rozamiento en ambos sentidos. En Chromium y Firefox se probó el lateral del d8 y la esquina del d20, manteniendo la presión, separando las piezas y soltando la ficha tras un segundo contacto. La prueba comprueba la posición de ambos muebles, los seis dados dibujados y la extracción del dado más cercano.
+
+### Empujar con Equipo desplegado
+
+El estuche encontraba un tope invisible al acercarse a una esquina del cajón. Ahora el contacto sigue los biseles de la bandeja, el listón y la lengüeta de Equipo. En Chromium y Firefox se probó la apertura superior y la lateral, sujetando a Bran por su agarre. La prueba comprueba que el cajón llega primero, que el contacto se mantiene bajo presión, que la ficha se separa al retirarla y que los seis dados siguen visibles.
+
+### Caída en Descarte
+
+El marco del mapa arrastraba hasta una loseta el cuerpo que debía caer por el estuche. El conducto usa ahora su propia boca para guiar el dado y la gravedad de la mesa para hundirlo. Se reprodujo el fallo con un d6 y se probó la corrección soltándolo despacio y lanzándolo desde el mapa. La prueba de dos puestos sigue también el descenso de un d20 compartido hasta su retirada.
+
+### Sombras del estuche al levantarlo
+
+Las seis muestras proyectan la sombra en el fondo de su encaje y en el paño a la altura del labio. El cajón conserva esa proyección al elevarse, al desplazarse y al cambiar de familia. La sombra de la madera sobre la mesa se desplaza y suaviza con la altura. Se comprobó el gesto completo en Chromium, el cambio de cajón y la extracción de un d4.
+
+### Puñados en la mesa dirigida
+
+Cada toque recoge un dado suelto o saca una copia del estuche. La mano conserva las piezas individuales y transmite sus posiciones durante el agarre y el vuelo. El servidor guarda la tirada completa en una sola operación y comprueba si otro puesto movió alguno de los dados. En dos ventanas de Chromium se comprobó la colocación de dos d6 y un d4 con sus caras originales, y el lanzamiento de dados recogidos de la mesa junto con una nueva copia. Se probó con ratón y con entrada táctil simulada en vertical.
+
+Al acercar el cursor con un dado recogido por clic, la mano empujaba el siguiente antes de pulsar. En una prueba con los tres dados de acción de Bran, el d6 se desplazó 0,84 casillas. Ahora el puñado viaja elevado mientras se eligen las piezas. Se repitió el recorrido con el d8, el d6 y el d4 ya jugados. Cada dado siguió en su posición hasta el clic y ambos puestos recibieron la nueva tirada con los mismos tres dados.
+
+### Cartografía en el marco del Patio
+
+La regla del máster ajusta la cuadrícula de 2 a 24 losetas por eje. La lámina conserva el original para poder cambiar entre mapa entero y recorte centrado. La cámara mantiene el norte del mapa en el móvil. Las pruebas compararon píxeles de las mismas casillas en dos puestos, con niebla y con los dos encajes. Se probó la regla con ratón, tacto simulado y objetos de equipo debajo del pliego.
+
+Se comparó «Bosque llano» en el mismo encuadre de 24 × 24 a 4,67×. La muestra pasó de 1600 × 1524 a 5376 × 5120 y el detalle se dibuja a la escala de la cámara. Las pruebas del servidor comprueban la niebla en coordenadas de la imagen original y el acceso de cada puesto a la versión que puede ver. Se comprobó el nuevo pliego de pergamino con reglas de latón en escritorio y en una pantalla táctil simulada de 390 × 844.
+
+### Relieve de Bran y del mandoble
+
+El retrato y el mandoble usan mapas de profundidad preparados a partir de las dos ilustraciones originales. El desplazamiento es continuo y se atenúa en los bordes. El fundido, las letras y la madera se imprimen sobre la ilustración. En la carta, la postura del cuerpo físico determina el punto de vista. Se probó el gesto de recoger, desplazar y soltar en la mesa dirigida, en la individual y con tacto simulado, además de la vista con movimiento reducido.
+
+Se reforzó la respuesta del mandoble a las inclinaciones pequeñas y se limitó la amplitud en diagonal. Al reproducir la inclinación de un arrastre suave, el desplazamiento de la pintura fue 2,66 veces mayor y la imagen en reposo coincidió píxel por píxel. Se revisaron el filo y la guarda en ambas diagonales y se probó el agarre con ratón y tacto simulado.
+
+### Relieve en las peanas del Patio
+
+El retrato de cada peana sigue la inclinación de la base al levantarla, moverla y apoyarla. Bran reutiliza el mapa de su ilustración con el recorte de la moneda. El goblin de la mesa individual y el duende del bestiario tienen mapas propios. Los demás retratos utilizan una superficie redondeada. La pintura se atenúa al llegar al aro y las peanas quietas reutilizan su imagen en caché.
+
+Se probaron el agarre, el cambio de casilla y el reposo de Bran y del duende en la mesa dirigida con ratón y tacto simulado. Se compararon el centro y los extremos de inclinación en la mesa individual. El metal y las marcas coincidieron píxel por píxel entre los extremos. También se comprobó el gesto con movimiento reducido.
+
+
+## Copia visual de Canvas a Patio
+
+El puente exporta fichas con imagen y zonas simples como capas independientes en la copia privada de direccion, con posicion y escala en casillas. No sincroniza actores, equipo, estados ni reglas del combate. Las capas y sus imagenes no se entregan a jugadores. Jest y el test HTTP del importador pasan. El ensayo 6x16 se reviso visualmente en Chrome por la ruta local 43200. Falta repetir con el mapa de campana Gran Canal.
+
+
+### Gran Canal: retratos y piezas de mapa
+
+El selector prefiere el retrato disponible, permite excluir figuras cenitales y conserva una ilustracion como pieza del mapa si se elige explicitamente. Se puede aportar un archivo si la imagen remota no carga. Se verifico el selector en Jest y un tablero privado con el retrato y el muro originales en Chrome. Sin cambios en la campana.
+
+
+### Gran Canal: fichas manipulables
+
+Caligula es una peana nativa de criatura 3x3 con el retrato proporcionado. El muro y las zonas son piezas de escenario independientes que se pueden arrastrar, girar y redimensionar. Las piezas del escenario no bloquean pasos automaticamente. La prueba es una reconstruccion privada que no modifica la campana. HTTP y Chrome verificaron movimiento, edicion del muro y persistencia.
+
+
+### Construccion nativa del suelo del Patio
+
+Zonas por rectangulo, elipse y pincel con materiales dibujados por losa, seleccion directa y recorte, orden, movimiento y guardado. La roca maciza interrumpe movimiento y vision. Los puestos no reciben material ni coordenadas de zonas cubiertas por niebla. Prueba interactiva en Chrome sin fondo importado, con recarga y pruebas HTTP completas.
+
+
+### Acabado del Taller de terreno
+
+Materiales procedurales integrados con el nogal y la iluminacion calida del Patio: piedra biselada, vetas y uniones escalonadas de madera, agua continua con bordes, tierra granular y roca facetada. Bandeja de muestras del mismo material y controles compactados durante el trazo. Se comprobaron dibujo, seleccion, recarga y cancelacion en Chrome, tambien con viewport tactil.
+
+
+### Gran Canal: prueba de maqueta WebGL
+
+Prueba aparte en docs/design/prototypes/gran-canal-3d, sin tocar las salas de campana. Suelo de piedra con mapas de superficie, orillas de malla, agua rebajada y pasarela de madera. Verificadas arrastre, rechazo del agua, paso por la pasarela, persistencia, pintura y deshacer, vista cenital y zoom en Chrome.
+
+
+### Zonas de playtest en el Patio de Ceniza original
+
+Se conserva la perspectiva original; el taller WebGL separado no es la direccion de este trabajo. Acceso Zonas a las plantillas existentes, nombres, pincel y cambios de tipo. Arte y distribucion de abrojos y shader de humo compartidos con el Canvas 2D. Agua, muro y peligro como marcas. Probados Chrome, captura, persistencia y recorte para jugadores sin cambiar escenarios existentes.
+
+### Acabados de las zonas del Patio
+Se probaron texturas de zonas en el Patio original: canal con reflejos, muro continuo en L, peldanos de caliza y suelo agrietado. No se modificaron humo, niebla, abrojos ni reglas. Pruebas de Chrome: render de las cuatro texturas, persistencia, edición y recorte por niebla, y capturas en escritorio y vista estrecha. 86 pruebas Python de Patio correctas.
+
+### Capa Zonas, aviso genérico y corriente del Patio
+Peligro deja el material agrietado y toma el rayado translúcido del Canvas 2D. Agua se recorta a la huella y comparte la técnica de composición WebGL del humo, con un shader de corriente propio. Capa Zonas separa gestos de edición y de juego: clic, arrastre de la huella exacta, Supr, restaurar, y los pinceles para retocar.
+
+### Velada · 11 de diciembre de 2026
+
+Petición de Arcana. Plan y prototipo web 3D del Canvas de Roguelite, con especial atención a los dados, la mesa física y el lugar de cada participante, incluido el máster. Consultados el maestro de Descargas v0.2.42, §§4–6 y 9, las referencias del Patio y su cuaderno. Se conserva el servicio del Patio y se añade una vista opcional con archivo de ensayo independiente al lanzar npm run velada. Campaña queda fuera.
+
+Velada, primer ensayo en Chromium. Vista general y estuche WebGL comprobados con el cliente de develop-web-game. Corregir el solape de los dados con la inscripción de la reserva y las etiquetas bajo el d4/d6/d8. Se comparten los troqueles originales del Patio. Se proyecta la mano de los invitados solo al máster para dirigir defensas fuera de turno.
+
+El recorrido de dos navegadores ya ha pasado con movimiento, d20, combate, defensa, gasto persistente, campamento y cuatro puestos. Se han corregido la altura de rotulación, la ficha de móvil y el cuarto atril que se salía del encuadre. En mano usa los modelos de juego y rota en tres dimensiones. Las 87 pruebas de Python pasan. La primera pasada de Jest en paralelo agotó los cinco segundos de una prueba de Campaña. En serie pasan las 243 suites, con una prueba omitida.
+
+Revisión final de Velada. Probadas las 60 caras, 30 lanzamientos físicos de ensayo, el giro de inspección, el bosque con piezas, la niebla, la pantalla completa y los encuadres de 390 × 844 y 844 × 390 en Chromium. Con el máster y cuatro jugadores en contextos separados se registraron doce resultados únicos y la misma iniciativa al lanzar a la vez. Ante una revisión desfasada el cliente conserva las caras y comprueba que la reserva siga vacía y pendiente en la misma ronda. Las capturas del plan están en docs/design/references/velada-*.png. Verificada también la entrada independiente en el puerto 43218.
+
+Pendientes para el ensayo con personas y teléfonos físicos, medir la lectura de la reserva y probar reconexión en plena tirada. Las siguientes fases del plan incluyen editor completo, botín, magia y talentos, revisión del maestro con ejemplos de juego y evaluación de escritorio.
+
+Reapertura de Velada en Windows. El servidor de la terminal se había cerrado. Se añadió abrir_velada.pyw para iniciar o reutilizar el servicio y comprobar las dos partes de la aplicación antes de abrir el navegador. Ensayados el arranque en frío y la segunda apertura con el mismo proceso en 43222, y verificada la mesa en Chromium en 43218.
+
+### Patio de Ceniza · revisión 3D del 11 de diciembre de 2026
+
+Arcana descartó la primera Velada por su pérdida de calidad y detalles. La entrada local y el acceso de escritorio cargan ahora la mesa dirigida original con renderizado WebGL 2 para los dados, las peanas y la piedra. La primera maqueta se conserva en /velada/ensayo/. Se respetan los gestos y encajes del Patio, las invitaciones y el archivo de ensayo. Tallas examina un modelo sin enviar operaciones. El visor incluye inclinación y encuadres de tablero, ficha y estuche. El botón de retorno del móvil comprueba que la caja esté dentro de la pantalla.
+
+Pruebas superadas en la revisión. Chromium con dos puestos, equipo, Tallas, inclinación, extracción del d20 de críticos, lectura compartida, invitación anterior, retorno táctil y recarga. Verificadas las vistas de Firefox y Chromium en el puerto de entrega. La captura automática de un solo lienzo toma el nogal del fondo, por lo que se revisaron las capturas completas del navegador. Pasan las 243 suites de Jest en serie con 1749 pruebas y una omitida, y las 87 de Python. Ver docs/design/velada-plan.md. Pendientes la valoración visual de Arcana y las pruebas en dispositivos físicos.
+
+### Velada · mesa en volumen
+
+Arcana quiere girar alrededor de la mesa y conservar el detalle del Patio, el d20, las peanas de moneda y las juntas sombreadas. Ha pedido mejorar marco, esquinas, cartografía, materiales y paralaje. Reproduje la mezcla de retratos en Chromium en una sala de ensayo alternando a Bran y el Duende. El lienzo auxiliar de paralaje tenía una sola identidad de textura. Ahora cada ilustración conserva su propia textura y la malla de relieve sigue la basculación hasta el reposo. La huella usa escuadras interiores a escala de cámara y respeta los píxeles existentes. Comprobados el arrastre de ambos y la imagen ampliada al posar la peana.
+
+Se ha tallado el marco de nogal con filetes, cantoneras, rosetas y una nueva taracea de fresno. La placa de Mapa comparte ejes con el tablero e incorpora una brújula, dos goznes y la medida. Se despliega desde su propio canto. Verificados sobre piedra y con fondo Bosque llano de 16 × 12. Se ha añadido la cámara orbital WebGL con un único búfer de profundidad, mallas de la ficha y cajones recortadas por sus perfiles, tablero de losas independientes, pasador, tiradores, herrajes, materiales y sombra direccional. Primeras capturas completas en output/playwright/patio-relieve/orbita*.png. La primera pasada mostraba el fondo de la mesa a través de Gastados. Se ha añadido holgura bajo el mueble. En prueba la manipulación de las piezas desde diferentes ángulos.
+
+## Detalles de la mesa y pruebas de sala
+
+La vista de juego y la vuelta de 360° comparten ahora las mismas piezas, con acceso independiente a la vista clásica. Al revisar las cuatro nuevas capturas de Arcana se detectó una placa clara en la cara del d6 y un recorte incompleto al cerrar Equipo. La piedra de los dados se muestrea en tres dimensiones, cubriendo también los biseles. Sólo los números, filetes y cavidades tienen su propio acabado. Los enseres del cajón, su sombra y sus zonas de contacto terminan juntos al cruzar el carril. Revisados cierres parciales, también a ras del tablero. Se han reajustado las cantoneras, agujas de la escala y brotes del fresno. Las cantoneras asientan sobre el larguero y el nogal se escalona por debajo de las losas.
+
+Mapa tiene una brújula de latón con aguja articulada, pliego, regla y dos tiradores físicos que previsualizan la distribución futura de las losetas y las peanas. Dos navegadores en la misma sala han confirmado que arrastrar y cancelar mantiene el plano en 6 × 4, que el invitado no recibe estados de tanteo y que confirmar 8 × 4 deja 32 losetas a ambos lados. Evidencias en output/playwright/patio-relieve, series pulido, ajuste, fresno, llave y propuesta.
+
+## Segundo pase de interacción
+
+Arcana ha precisado que el paralaje sólo debe activarse al coger una peana y que no puede deformarse el retrato. Retirados la reacción al puntero libre y el desplazamiento por píxel. La estampa plana se mueve rígidamente bajo el aro de una pieza sostenida, según su inclinación. Prueba de capturas a ambos lados del Duende con idénticos píxeles en reposo. El d20 y el resto de acabados quedan como en la revisión pulido. En el estuche se expuso el canto del d4 para que entren sus tres cifras.
+
+Al comenzar a mover las tarjetas se saltaba de la altura de la ficha a la de la mesa antes de salir del alvéolo. Confirmado con secuencias de lecturas de WebGL en pulso/pulso2 y corregido en pulso3 para hacha, mandoble y poción. La superficie de apoyo se prolonga hasta soltar la pieza fuera de su alojamiento. El tablero conserva una elevación por losa, que comparten textura, bisel, escuadras, sombra y apoyo de los objetos. Se eleva 1/16 de lado y vuelve a ras al soltar. Confirmado en piedra y en Bosque llano 16 × 12. Las cantoneras tienen perfil, remaches y rosa de ocho puntas geométricos. Las cartas de Forja, dados a Gastados, botín y fragmentos se incorporan a la pasada de volumen. Corregida la detención prematura de una carta de Forja al soltarla en órbita. La prueba de Patio pasa en Edge acelerado y Chromium por software.
+
+## La selección y el pliego de Cartografía
+
+Arcana ha descartado el borde dorado. La prueba actual hace que el disco de la moneda descubra un creciente de nácar al levantar la piedra. El creciente se fija a la huella de la pieza, incluso si cubre varias losas. El material y la sombra siguen su altura hasta que el encaje vuelve a ras. Las capturas lunar-agarre y lunar-huella y la grabación real luna-y-equipo.webm muestran el cambio. El desplazamiento interior de un retrato se corta al perder el agarre. La caída sigue la física del Patio.
+
+El atlas se despliega desde los pasadores de la brújula. El compás de dibujo, la madera, los cursores y los herrajes son volúmenes dentro de la escena. El papel queda debajo de los campos nativos, que comparten su proyección. Verificados apertura y cambios en dos puestos independientes. Confirmado el fallo de Escape al deshabilitar temporalmente el campo para guardar. Se recupera el foco. En los ensayos táctiles de 320 × 568 y 390 × 844 se ajustó el emplazamiento de la brújula al espacio junto a Partida y se adoptó una lectura en paralelo si la perspectiva sacaba los controles de la pantalla. Evidencias cartabon-abre, ajustar-mapa2, pliego-doble, mini2-pliego y movil2-pliego.
+
+
+## Colocación de la escenografía y puesto del máster
+
+Añadidos perfiles y volumen al agarre de Bran, al cofre, los árboles estándar, la iluminación, los muros y las hojas de las puertas del máster. Una pieza que comparta casilla con una peana se recoge en el rincón libre. Se mantienen los gráficos de árboles personalizados y de Zonas. En las pruebas de niebla con dos puestos se ocultan el árbol, el botín y las puertas de las cuatro casillas cubiertas, junto con sus sombras. Los gestos de señalar y medir se proyectan también sobre la mesa girada.
+
+La bandeja que se abre al tocar una criatura tenía en órbita una zona activa sin dibujo. Ahora es un objeto en 3D con dados extraíbles, huecos y acceso a la página de Fichas. Se hace sitio junto a la peana, evitando el borde del estuche y el banderín. Se comprobó a mano en las cuatro esquinas de 6 × 4 y en 3 × 3 y 2 × 2. El cierre con Escape conserva el ángulo de la mesa.
+
+En la órbita del director hay un libro encuadernado en piel. La tapa o la tecla L vuelven a la última hoja y las cintas saltan a las cuatro secciones del cuaderno existente. Verificado el paso del puntero entre libro y mundo. Con azimut de 117° el nuevo Duende entra en F1, la moneda en E1 y el d6 cae en el tablero. Las muestras mano3, maestre2 y privacidad recogen el ensayo en habitaciones aisladas. El puesto de jugador carece del objeto y la tecla.
+
+La imagen de Bosque llano se conserva en una textura nativa de 5376 × 5120 en sobremesas compatibles, con las marcas de terreno y la niebla aparte. En 24 × 22 se ha repetido tres veces el cambio de la lámina. Se recupera el mismo recuento de mallas y texturas al cerrar. Recorridos de Edge y Chromium por software, inspección de Firefox y capturas resolucion2 y resolucion3. El montaje del HTML común separa las ilustraciones de las sustituciones y conserva una copia invalidada por revisión de los ficheros. Se comprobó la igualdad de SHA-256 antes y después de ese cambio.
+
+## Validación de la revisión del 12 de diciembre
+
+Con el Duende sujeto y el puntero quieto se eliminaron las subidas repetidas de las texturas del tablero. Al moverlo en diagonal sobre Bosque llano de 24 × 24 a 2560 × 1440, la losa de destino alcanzó 1/16 de lado. Al soltar la peana todas volvieron a ras. Coincidieron la casilla apuntada, la elevada y la confirmada por el Patio en ambos sentidos, con giros de 28° y 102°. Las imágenes diagonal-final-ida y diagonal-final-vuelta y el recorrido de 34 segundos velada-final.webm están en output/playwright/patio-relieve.
+
+Pasan los recorridos test_patio_relieve y test_patio_orbita tanto en Edge con Direct3D 11 como en Chromium con SwiftShader. Probadas dos ventanas con sesiones distintas, invitación, recarga, cierre y cambio de manos, pantallas táctiles emuladas, pérdida y recuperación del contexto WebGL y la vista de reserva. En Firefox se revisaron las capturas del agarre, Equipo y Cartografía. Indica que el filtrado de la sombra puede variar entre dispositivos. El cliente genérico de pruebas de juego toma sólo el primer lienzo del nogal. Las capturas de comprobación se hicieron sobre la página completa. Se verificaron el lanzador y las páginas de máster y jugador en 43218 y 43223 sin tocar la sala del usuario.
+
+npm test en serie pasa las 243 suites con 1749 pruebas correctas y una omitida. Las 87 pruebas de Python del Patio pasan. Las referencias actualizadas acompañan a docs/design/velada-plan.md. Quedan la valoración de la propuesta de nácar por Arcana y el uso en móviles físicos.
+
+## Farol de Velada · 12 de diciembre
+
+Arcana ha autorizado otro pase de mejoras libres y actualizar skills si ayuda. La skill personal noma-art-direction recoge ya los gestos y rechazos del Patio. Validador de skill-creator correcto. Las pruebas nuevas se hacen en una copia de trabajo aislada en el puerto 43224. El farol de latón cambia de Día a Ocaso y a Luna por puesto. Lleva emblemas grabados por dentro del vidrio, una estructura de meridianos y un pie torneado. La ventana y la sombra de las piezas siguen la dirección del sol. Se protege la legibilidad de ilustraciones y dados. Capturas luz-1 y luz-2 en output/playwright/patio-relieve. El cliente genérico de la skill lee 103 sólidos y captura el primer lienzo. Pendientes el contraste en espacios pequeños, el comportamiento de las luces de las losas y el instrumento de medición.
+
+## Luz de las losas y espacio táctil
+
+Brasa toma los braseros del plano visible y calcula la luz sobre los materiales. Una compuerta cerrada corta la luz. El cerrojo del máster gira, la puerta se recoge en el marco y el invitado ve la nueva abertura sin recibir el mando. Verificadas las dos cámaras, dos puestos y la igualdad píxel a píxel al quitar dos braseros detrás de la niebla. Se redujo el halo delantero tras comparar lumbre y lumbre2. En la revisión de tamaños de 320 × 568 a 1920 × 1080 se reservó la fila inferior del móvil al estuche, zonas y farol. Se separó el tirador de Equipo del marco en horizontal. Las capturas huecos-b muestran los nuevos márgenes y el título a 320 px. Pendiente comprobar junto con el carrete y la pluma.
+
+## Gastados · corrección solicitada con cinco capturas
+
+Reproducción real del d6 de Defensa a Gastados en Edge con 610 ms de espera forzada. Antes quedaban vacíos ambos huecos. Ahora se da de alta el mismo cuerpo en la cubeta cuando se suelta y se concilia la operación con la respuesta de la sala. El d6 tiene valor 5 desde el primer cuadro de ida y llega con 5 de vuelta a la reserva. Se probó también un d6 del estuche con tres dados sin tirar en reposo. Durante el préstamo sólo se vieron el d6 inicial y el prestado en la ficha. Capturas gastados-2-click y gastados-3-click. Pendientes las pruebas de fallo y regresión. Las nuevas flechas de Arcana priorizan el bastidor, las cuatro cantoneras, el remate de las dos ramas, los mandos de tamaño y el extremo de Mapa.
+
+## Ebanistería y Cartografía
+
+El marco se mecaniza con un contracanto real, molduras de nogal, ranuras, una escala con rombos y cuatro escuadras de bronce con tornillos, esmalte y una estrella. Se reemplazó el brote suelto por un cuarto de luna y dos ramas grabadas en la losa. La placa de Mapa incluye su ventanilla de marfil, bisagras y un pasador al final. Cuando se abre Cartografía aparecen dos rodillos centrados en vez de las pestañas. El pliego comparte hueco con la mesa en horizontal y queda debajo en vertical. Las pruebas calibre-mob2 de 320 a 1920 px revelaron un problema al leer el contador a 24 × 24. Se está adaptando el radio y verificando la restitución de la cámara.
+
+## El carrete y el sello de la mesa
+
+Probados el tendido a dos toques desde 320 px hasta 1024 px, el arrastre en órbita a 35°, el teclado de invitado y la coexistencia de una medición privada con la pluma que le envía el máster. La losa oculta de la esquina sólo recibió el lacre en la pantalla del director. Dos placas independientes tapaban el nogal y se veían de hierro. En cordel-c se unifican en una caja baja con filete y dos tornillos. Al salir del tintero la pluma se ve sólo en la losa. T mide y P señala. M sigue dedicado a Cartografía. El d6 de una tablilla también sufría el parpadeo. El encaje ya queda vacío durante la petición free y el mismo cuerpo se consolida con castKey. Se probó un rechazo explícito en el tray, un camino de vuelta visible para el d6 sin tirar y la ausencia de tiradas ficticias.
+
+## Segundo pase de Cartografía y escenografía
+
+Una carta de 24 columnas hacía que las molduras se perdieran en el zoom de conjunto. El marco y el encuadre se ajustan ahora a la longitud del lado mayor. Al desplegar Cartografía, el puesto aparta el estuche y encuadra el mapa con el pliego al costado. Al cerrar restaura el enfoque. Probado a 5 × 4, 10 × 8, 24 × 4, 4 × 24 y 24 × 24, con y sin zoom. El roble se construye con raíces, ramas, copas y láminas plegadas con pigmentos del árbol de la escena. El cofre tiene duelas, herrajes, asas y una rosa de esmalte. Las miniaturas dejan paso a la peana y buscan el lado libre según los muros y puertas visibles. El cordel reserva otra esquina. Se ha probado la superposición con el enemigo al lado de una compuerta en el puesto y en órbita.
+
+## Una segunda hoja para preparar la escena
+
+El máster puede abrir Mapa y cambiar de Cartografía a Escena. El muestrario de paño utiliza las mallas reales de roble, brasero, cofre, muro y puerta, junto con una brocha de retirada. Se han probado arrastre, dos toques, flechas, R para elegir la junta, Intro y Escape, con una respuesta de red retrasada 525 ms. Sobre una losa ocupada se avisa y se conserva la pieza anterior. Las piezas especiales y ocultas siguen a cargo del libro. Las muestras permanecen locales hasta soltar y el servidor recibe los comandos existentes prop y edge. Al girar la cámara, la carta tapaba parte del mapa. La nueva proyección encuadra los cuatro vértices sin alterar la vista guardada y se ha comprobado el retorno al mismo píxel a 320, 390, 844, 1300 y 1440 px.
+
+## Continuidad en el paño y renderizado por software
+
+Se ha delimitado el último cuadro en mano y el primero tras pointerup en Defensa. La prueba recorre Reserva, Gastados, la devolución por rechazo, el préstamo del estuche y el d6 de una tablilla. Con 610 ms de espera forzada y 92 muestras en Chromium por software, el valor de Defensa y la ubicación del dado cambian juntos. La ruta de renderizado por software reduce las lecturas de sombras y calcula la iluminación de los vértices antes de interpolar. En las máquinas sin aceleración, una valla de WebGL evita encolar cuadros ya obsoletos. Las pruebas de iluminación privada, puertas, foco, ocultación y Cartografía con ratón, teclado y tacto pasaron también en esta ruta.
+
+
+## Lupa, cantos y cuaderno en el puesto
+
+La lupa de cartógrafo usa una segunda cámara de la misma escena, sin la peana de la mano local y con la altura y el relieve del destino. Se ha probado un bosque de 24 × 24 con puntero de ratón y contacto táctil emulado, incluso en la órbita. La montura evita los mandos de Partida y Máster. V recorre Auto, Al coger y Apagada. La preferencia queda en el navegador. La prueba táctil mueve a Bran a O17 y cancela el siguiente gesto hacia I8. El perímetro de la mesa ahora se vuelve a tallar al cambiar sus propias dimensiones. El paño bajo la mesa cubre la vista lejana. Se han corregido el cruce entre la pestaña Escena y el cierre en horizontal y la fila recortada con imagen a 568 × 320.
+
+Cuando queda madera suficiente a la izquierda, el libro en 3D del máster ocupa ese puesto. La cubierta aprovecha el mismo botón del lomo y cada cinta coincide con su propia página. En vistas pequeñas se conserva el lomo. Comprobados los cuatro destinos y la reapertura de la última hoja con ratón. El foco y las pulsaciones del teclado se conservan.
+
+
+## 12 de diciembre · reserva, giro y acceso por wifi
+
+Los cantos ahora llevan coordenadas legibles A–X y 1–24 en cuatro tiras de textura. En el paño de Defensa hay un escudo estampado y en las cubetas de Gastados, Reposo y Descarte un forro de una sola pieza. Al arrastrar un dado aún sin resultado sobre Gastados aparece «Lanza primero». El aviso termina con el siguiente gesto. La devolución desde la perspectiva usa la posición proyectada del paño. La prueba a 342 y 27 grados verifica que el d6 de valor cinco devuelve cinco a Defensa. Un rechazo artificial de la sala reveló un único cuadro sin dado entre pasos físicos. Ahora se repone el cuerpo en ese mismo turno.
+
+Arcana pidió jugar desde el móvil. Una prueba LAN con el servidor original de Python en su propia base de datos recibió la conexión del teléfono y Arcana confirmó que vio la mesa. La entrada directa de Firefox sigue separada de las mesas locales del PC. Se añadió el lanzador velada_movil.py para probar como máster en la red local con código de un uso. Corregida la política de referencia del formulario para que Chrome envíe el origen al propio servidor. No guardar en este documento el código, el enlace de emparejamiento, las claves de sala ni la dirección privada.
+
+En el teléfono se notificó muy poca fluidez. En la emulación de 390 por 844 con pantalla de alta densidad, había 182 222 triángulos antes de la pasada de sombra. Ahora se dibujan 74 450 en la misma disposición. Se ha reducido el número de cortes en la zona lisa del dado, el muestreo de los arcos pequeños y el tamaño de las estampas. La proyección recupera resolución tras soltar el dedo. Encuadre muestra el ritmo de los últimos cuadros con movimiento y el tiempo del sondeo normal de sala. Son medidas locales, sin telemetría añadida a la red. Falta contrastar la sensación en el teléfono del usuario.
+
+## Estudio de zonas
+
+Arcana ha pedido seguir el proceso de la moneda, con una imagen de diseño antes del modelado. El estudio del cauce plantea una zona continua de losetas que se hunden, una orilla de rocas y juncos que sólo aparece en el contorno y piezas de muestra en el mueble. Mantener el contrato de util.area, la selección por el máster y la visibilidad de cada puesto.
+
+El primer prototipo de la nueva capa salió en la sala local y en el ensayo por wifi. Z abre un muestrario de diez piezas, con trazo manual, rectangular y elíptico. Arrastrar una sola pieza desde la caja sólo afecta al destino. Una pausa de 184 ms fija el inicio del trazo largo. Probado con ratón, tacto, cámara libre y lupa. La proyección del jugador recibió seis de las ocho losas del máster y luego cuatro al cubrir dos con niebla. Se conserva la API de áreas.
+
+Arcana pidió terminar Turquesa y añadir una versión neutra. Río emplea una segunda estampa de cauce gris con cantos. Una vez asentadas, ambas superficies usan exactamente la misma Z que las losas de piedra, incluido el bisel y la elevación por selección. En el acercamiento se detectaron juncos atravesando el aro de una ficha. Se añadió una banda de contacto al mapa de alturas de 24 por 24 para apartar sólo los detalles que pisan las peanas. Prueba de caída desde B3 a C3 en dos masas de cinco y cuatro losas, con onda breve sólo en las cinco conectadas. Comparaciones en output/playwright/patio-relieve con prefijos entrada-1, entrada-2 y entrada-3.
+
+## Relevo de Velada 3D · 12 de diciembre de 2026 antes del apagado
+
+Arcana aprueba Medir, Señalar, la iluminación y la bandeja de dados. Conservar su estética. Se centró el conjunto de los dos instrumentos en el canto inferior, a mitad del ancho real del tablero. Comprobado en Edge a 10×8 en output/playwright/patio-relieve/centrado-noche-mesa.png. El cambio está en services/patio-de-ceniza/relieve/instrumentos.js. La copia de wifi se actualizó antes del apagado. Para volver a abrir en PC usar el acceso NOMA - Velada 3D. Para probar en la misma red lanzar npm run velada:movil y usar el nuevo PIN de un solo uso. La sesión de prueba es independiente de las partidas reales.
+
+Río neutro y Turquesa ya están en Zonas con nivel común a la piedra, orillas conectadas, ondas por contacto y etiquetas. Se optimizaron mallas, arranque y resolución en movimiento. El rendimiento real en el teléfono sigue por medir en Encuadre, con FPS y latencia. Las medidas anteriores fueron de emulación.
+
+Para mañana, por orden
+1. Probar de nuevo Medir y Señalar con el tablero centrado, zoom, órbita y distintos anchos. Mantener el par centrado y libre de solapes con Equipo. La idea de integrar Zonas como tercera pieza es sólo una prueba en output/playwright/patio-relieve/taller (instrumentos.js, muestrario.js y mesa.css). Sin publicar. No copiar el taller encima de la versión buena.
+2. Medir en el teléfono y revisar ambas aguas en mapa grande desde un ángulo bajo. Comprobar la recuperación al perder WebGL y la interfaz táctil.
+3. Completar pruebas del PIN, repetir scripts/test_patio_{terrenos,instrumentos,orbita,relieve}.cjs en serie, las pruebas Python de Patio y npm test. Actualizar el plan y las referencias en docs/design. Evitar tocar campaña, reglas y HUD de combate.
+
+## Velada · 12 de diciembre de 2026, vuelta al PC
+
+Se inició el acceso local de Velada y se abrió Firefox como Máster. Las pruebas usan otro proceso y otro SQLite en el puerto de bucle local 43224. Se descartó desplazar el carrete y la pluma para añadir un tercer instrumento abajo. En un tablero ancho Zonas comparte el larguero superior con Mapa y utiliza una miniatura real del terreno seleccionado. Tocar abre el muestrario y tirar directamente de la muestra permite repetir el material. Soltar fuera cancela. Sigue disponible Z y el botón accesible en pantallas estrechas.
+
+Al reabrir sin mover el puntero, el bucle de dibujo borraba la petición del siguiente fotograma y quedaban pozos negros. Se ha corregido la altura inicial y se pide el siguiente cuadro tras el render hasta completar la entrada. Probado el arrastre en Firefox y Edge, reapertura inmóvil, cancelación táctil, trazo de varias losas y órbita. Primer recorrido completo de terrenos con invitado y niebla aprobado. Capturas en output/playwright/patio-relieve con prefijos zona-tiro-1, zona-dedo-1 y zona-muestras-sol.
+
+## Velada · 12 de diciembre de 2026, pruebas con dos puestos
+
+Cartografía conserva la bisagra al aumentar y reducir. En el ensayo que antes llevaba el canto a −95 px de su apoyo, la separación quedó a 12 px. La tablilla mantiene los 151 px de alto durante el gesto medido. Se recuperó el muestrario después de perder el contexto WebGL y se ensayó la vuelta con siete losetas, incluida una añadida durante la recuperación.
+
+En la emulación de 390 × 844 se descartaron grupos fuera del encuadre en los pases de luz y color, por separado. De cerca, con seis casillas de río, se pasó de 228 envíos y 150 808 triángulos a 27 y 18 969. En el encuadre grande con 195 ríos y 68 muros, la división por sectores y la sombra en reposo dejaron 11 217 triángulos. La comparación de las capturas fue idéntica o difería en un nivel de canal de 255. Son costes del dibujado en un PC, falta medir el teléfono real.
+
+Se está probando en el servidor aislado el relieve acumulado de las escaleras, la retirada sin sombra de retorno de los muros, tres aguas, la bruma animada por estratos, los abrojos con volumen y la brea. La muestra durante el trazo es local. Sólo hay inscripción cuando el máster escribe. En el servicio se verifican Vacío y las texturas proyectadas por puesto en zonas_velada_test.py. El siguiente paso es el editor de zonas y las piezas de la escena.
+
+
+## Velada · 12 de diciembre de 2026, versiones 01 a 03
+
+La sala de demostración en bucle local admite actualización entre gestos. Se han publicado tres entregas, cada una comprobada primero en la sala aislada. El ejecutable normal sigue sirviendo la vista sin el recargador. Vacío, textura local de Zona, Goma de la capa superior y Deshacer de la última edición trabajan con el servidor. Se conserva la ocultación por puesto. La animación de humo y niebla se resuelve en varias capas con ruido independiente y pausa con movimiento reducido. Agua conserva una alternativa sin orillas, junto a Río y Turquesa. Los muros no reaparecen al mover y los tramos contiguos de escaleras suman altura. Se sustituyeron el muro, la puerta, el cofre, el roble y la luz de Escena por modelos con materiales y siluetas inspirados en el estudio de ruinas.
+
+94 pruebas Python de la mesa aprobadas. Pasaron los recorridos WebGL de órbita, terrenos y relieve. La prueba de Gastados con retraso simulado tuvo un fallo intermitente con el equipo bajo carga y dos recorridos posteriores completos sin reproducirlo, incluido el rechazo del servidor. Pendiente comprobar confirmación por estado, relieve de mapas ilustrados, cierre de regresiones y capturas finales.
+
+## Velada · 12 de diciembre de 2026, versiones 04 a 06
+
+La escalera puede usar el dibujo del mapa como huella de cada peldaño y respetar los niveles visuales de los tramos contiguos. El segundo agarre del mismo dado entre Gastados y la reserva se conserva aunque el primer viaje esté esperando confirmación. Se verificaron también el rechazo y el recuento en cada fotograma. Zonas permite recorrer superposiciones tocando la misma casilla y eligiendo Otra capa, o crear con + Nueva. La bruma se desvanece en los extremos del tablero. Los controles de cabecera evitan los instrumentos de canto. Las pruebas de terrenos e instrumentos han pasado con GPU en las respectivas entregas, igual que las siete de la pasarela móvil. Se ensayó la oclusión de Humo y Niebla entre dos puestos reales de una sala SQLite aislada con visión activada. Próximo paso, poder consultarla desde Máster sin transmitir acciones.
+
+
+## Velada · 12 de diciembre de 2026, versiones 07 a 09
+
+La lupa de Visión del máster consulta el mapa proyectado por el servidor para cada participante. Cambios de personaje, publicación, movimiento, puertas, foco y humo respetan la vista del puesto elegido. La brea usa una textura negra propia y reflejos. El servidor normal y la prueba de móvil sirven aparte los materiales compartidos. «Unir trazos» permite rectificar pasadas en privado y aplicar un solo cambio. La sala de prueba con recarga automática va por 09. La referencia de cada edición se conserva en output/playwright/patio-relieve.
+
+## Continuidad pedida por Arcana · revisión de las 16:23 UTC
+
+- En curso antes de su comentario. Terminar la observación desde dentro y fuera de nubes, gestos y señales visibles por puesto, máscaras de luz y nombres que no coincidan con el asta. Ya pasan 98 pruebas del servidor, faltan las verificaciones de navegador con el nuevo humo y publicar la versión 10.
+- Enseñar la vista real de un jugador distinta de la consulta del máster. Mantener una mesa compartida, cámaras y permisos individuales, jugador sin editores y cuarto asiento de jugador además del máster.
+- Comparar el arbolado del catálogo del Canvas 2D y los cofres de la biblioteca de Arcana. Modelar con volumen desde arriba y en órbita. Primero un solo cofre y pedirle valoración antes de diseñar variantes. Afinar el brasero y los detalles de escena.
+- Cambiar las herramientas de zonas para editar directamente en mesa. Tiradores de esquina, desplazamiento, cambio de nombre claro, eliminación inequívoca y reversible, sin exigir guardar tras un gesto. Conservar rápida la pintura.
+- Animar las tres aguas y la brea en reposo, con movimiento reducido y coste acotado. Probar respuesta y huella de brea bajo la peana. Dar textura a los abrojos.
+- Localizar la fortaleza de los mapas de Arcana. Calibrar el mapa y trazar paredes, puertas normales, ventanas, vallas y verjas. Resolver paso, luz y vista con puertas practicables por jugadores. Añadir focos sin soporte para dibujos y antorchas. Ensayar tanto con fondo como sobre el tablero vacío.
+- Mostrarle las entregas y recoger respuestas en este hilo sin detener el resto. Mantener la campaña y sus datos aparte. Al terminar, revisar README, plan y pruebas.
+
+
+### Velada, entregas 10–12
+- Ensayo aislado de sala con tres clientes. Bran y Gala ven superficies y señales distintas, cada uno en su propio puesto. El criterio elegido por Arcana admite abrir y cerrar cualquier puerta visible sin candado aunque la ficha esté lejos. Candado solo del máster. Puerta visible por una cara al borde del campo visual. Servidor de dirección con 100 pruebas en verde, incluidas nubes contiguas, hechizos, información por puesto y señales. Versión 10 en el mostrador de prueba.
+- Nogal inspirado en Chest Large Wood Walnut B1 2×1 de FA Objects B. Observación sobre 11 de Arcana, muy alargado y poco reconocible. Versión 12 más compacta, con caja, asa, cierre y tapa curva ajustados en geometría, dibujo menos brillante y hierro envejecido. NO ampliar la familia sin su visto bueno.
+- En curso, arboleda, zonas, agua y brea, Escena y edición de muros sobre mapas. Se mantiene la lista anterior.
+
+
+### Velada · 13 y 14
+- El árbol de copa ancha usa el arbolario existente de Canvas y ramas modeladas. Una ventana sobre las fichas visibles alivia la oclusión de la copa. No se han añadido variantes del cofre tras la primera muestra de nogal revisada.
+- Zonas permite estirar cuatro tiradores, cancelar el gesto, renombrar al salir del campo, cambiar Material expresamente, recortar la selección con la goma, devolver piezas a la ranura o usar Supr y deshacer con Ctrl+Z. Pruebas de terrenos con GPU y revisión en pantalla táctil estrecha.
+- Una petición de imagen 503 aislada en el ensayo concurrente. La repetición de 84 solicitudes a la vez que varias entradas no reprodujo el fallo. Pendientes líquidos, arquitectura sobre mapa, luces y comprobación de extremo a extremo.
+
+
+### Velada · 15
+- Tres aguas con corriente propia en coordenadas mundiales. Reacción a la pisada, refracción, crestas filtradas y tar con menisco sobre el borde de la moneda. Pátinas en los abrojos. Corrección en la prueba de niebla al transmitir la visibilidad al renderizador interno. No se repinta cuando la cámara abandona las superficies o hay movimiento reducido. 13 pruebas de terrenos con GPU superadas, incluido el cotejo de las cuatro superficies en capturas por separado.
+- Ampliada la cola local de conexiones pendientes de cinco a un mínimo de 64 para las entradas simultáneas. Aún no se ha demostrado una causa única del 503.
+
+
+### Velada · 16
+- Nuevo Mapa > Escena > Muros. Muro y valla de un trazo, colocación de huecos en muros sin retirarlos, puerta pequeña con hoja abatible y retirada al umbral si hay dos peanas, ventana con parteluz y arcos, valla y verja. Piezas conserva el portón. Deshacer el último gesto de piezas con Ctrl+Z o la flecha. Los trazos largos conservan entradas. Ventana, valla y verja cerrada dejan pasar luz y visión, no una peana. Dos pruebas de servidor nuevas, 102 superadas. Instrumentos GPU prueba huecos y trazado real con teclado/ratón y controles en móvil y órbita. QA Python 39268 y previa Python 39504.
+
+
+### Velada 17 · focos y muro de loseta
+- Publicada 17 en mostrador local 43225 y sincronizada en relieve. Servidor de pruebas aislado 43224. Luces separadas de utilería, foco cálido y frío con desplazamiento bajo la cuadrícula, radio, antorcha, bombilla, brasero con poses y chispas. El editor enseña el anclaje y al cerrar queda la iluminación.
+- Decisión de Arcana. El Muro de Zonas corta movimiento, luz y visión. Se toma la última superficie física y se valida cada cambio también en Goma y Deshacer para impedir que se materialice un muro bajo una ficha. Línea visual y barrera en el servidor más proyección de luz en cliente.
+- Verificado con 105 pruebas Python, instrumentos en Edge D3D11, vistas de Edge y Firefox, móvil 390x844. Resuelto fallo del compilador de Direct3D al apagar chispas fuera de cuadro.
+- Siguiente prioridad. Probar trazado libre de paredes sobre Asentamiento de bandidos y Campamento de bandidos interior. Mantener el único cofre de nogal hasta el visto bueno de Arcana.
+
+
+### Velada 18 · plano a pulso
+- Escena → Plano. Hilo, agujas de esquina y pestillo en 3D. Línea independiente de los cantos de cuadrícula. Se puede encadenar, insertar ventana, puerta o verja sobre la pared, mover un extremo o desplazar, retirar y deshacer un gesto. El zoom deja aparcado el estuche cuando el gozne saldría del visor. La rueda sobre una puerta acerca el cerrojo.
+- Colisiones y visión en el servidor, proyección de fragmentos descubiertos por puesto, rayos de luz subcelulares en WebGL. Pruebas sobre las ilustraciones de Arcana Asentamiento de bandidos y Campamento de bandidos interior en salas aisladas. Sin mapas privados en archivos de distribución. En la segunda escena, una puerta de pasillo cerrada y abierta vía puesto invitado. La prueba incluyó luz fría y cálida, más la cámara de ambos puestos por separado.
+- Verificados 108 tests del Patio y recorrido instrumentos de Edge, calco y zoom de Firefox con otro puesto, trazado táctil 390 × 844. Capturas fort-1-hilo, interior-f0-desde/hacia, calco-touch0-puerta. Producción y vista previa en 18. Pendientes las pruebas completas del conjunto después de las siguientes mejoras. Conservar cofre de nogal único, ampliar el herbario y probar más gestos con mapas.
+
+
+### 19 · Herbario y encuadre del estuche
+- Los quince árboles del Canvas 2D se eligen en M → Escena → Flora con tamaño y visión por Copa o Tronco. El pino se forma con pisos de ramas, las palmeras con hojas partidas y los tres secos con ramas trazadas siguiendo sus siluetas originales. En llamas avanza por poses.
+- Ajustado el encuadre de Escena al cambiar de pestaña sin perder zoom manual. Comprobado en 320×568, Firefox y Edge. Recuperar un árbol con deshacer comprueba que el tronco siga libre. Pasan 109 pruebas de Python y la prueba de edición aislada de instrumentos.
+
+
+### 20 · Uniones del plano
+- Plano → Ajustar mueve los cabos de una esquina juntos y desliza los vanos rectos dentro de la pared. El servidor reconstruye el nudo y comprueba la longitud, solapes y peanas antes de guardar. Se conservan las llaves. Una sola operación de deshacer restaura los lados.
+- 111 pruebas Python, arrastre de esquina y vano en prueba de instrumentos, ensayo de Asentamiento de bandidos sobre el plano con ventana corrediza. Pasadas las cuatro baterías de GPU de la entrega 19, incluida Vista clásica. Pendiente reconocimiento de escala de mapas ilustrados, verificación sin aceleración y documentación.
+
+
+### 21 · Escala y 26 columnas
+- Cartografía propone medidas con píxeles cuadrados antes de Encajar, con flechas entre medidas compatibles y bloqueo si se recortaría niebla manual. Se mantiene la decisión de tamaño en manos del máster. Alternativa JPEG para láminas grandes que el servidor convertía a RGB. La carga muestra su fase en el botón.
+- Ampliado a A…Z y 26 filas en servidor, importador y placa, escala física y bandas del sombreador. En zoom lejano la brújula conserva su extremo y al acercarse se limita su tamaño. Se evita el salto de roseta al otro canto y se deja el menú arriba a la derecha.
+- Asentamiento de bandidos BEST 21 × 20, Campamento interior BEST 17 × 10 y Forest road 2 BEST 26 × 15 probados en navegadores aislados. Pruebas de ajuste de escala, órbita hasta Z, cabecera a seis distancias, 112 pruebas de servidor. Archivos privados fuera del producto. En curso pruebas por software y repaso final de interacción e imágenes.
+
+
+### 22 · Cofre B1 y expositor
+- Arcana quiere seguir con este único nogal. No desarrollar variantes hasta que lo apruebe. Referencia local de trabajo Chest_Large_Wood_Walnut_B1_2x1 de FA Objects B. El fichero de referencia permanece fuera del juego. En arqueta.js se dibujan las tallas, las fajas romboidales y los cierres sobre madera. Secciones de tapa curva con pivote de bisagra, asa a cada lado y forro gofrado en el expositor.
+- Versión 22 publicada. Tallas → Cofre con posición cenital y frontal, rotación y apertura local sin cambiar la sala. Comprobado en Edge y Firefox, 320 × 568 y 568 × 320 emulados y mapas con y sin lámina. Prueba de relieve comprueba el dibujo del interior, la vuelta a dados y la revisión de la sala. Capturas nogal-5-cofre, nogal-5-abre, nogal-5j-orbita. Pendiente completar regresiones y cotejar sombra de copas grandes con las reglas.
+
+
+### 23 · Sombra por puesto y umbral
+- Las huellas de las copas y las peanas que obstruyen la visión alimentan el cálculo de luz del puesto. Recortar siempre por niebla del puesto. Bran ve al enemigo desde dentro de la copa o en modo Tronco, queda oculto desde fuera en modo Copa. Verificado en sala separada de dos clientes con sonda de energía del foco real, capturas sombra23b. El recorte parcial aún se notaba cuadrado en la primera captura.
+- El cierre de una puerta de cuadrícula ocupada por una peana de varias losas ahora mantiene el umbral libre. Sin distancia mínima. Servidor 114 pruebas OK. Suite de instrumentos y relieve sin GPU de 22 completa. Versión 23 publicada. Revisar la vegetación parcial sobre el borde de la visión y los pasadores de zonas en giro y táctil.
+
+
+### 24 · Recortes de hojas, tiradores y dirección de Arcana
+- El jugador y la consulta del máster muestran los fragmentos de una copa sin dar acceso a la parte oculta. Ramilletes de hojas plegadas a partir de los píxeles recibidos, sin sustituir el acabado de los árboles completos. Comprobado en prueba canopy con G, un invitado y un enemigo que queda oculto hasta entrar en la copa.
+- Al redimensionar una zona, nombre, número de losas y medidas siguen el arrastre en privado. Continua el mismo ensayo al girar 227°, en 390×844 y 844×390 táctil. Verificado en prueba corners, cancelación y confirmación. Versión 24 publicada.
+- Arcana aprueba los árboles, especialmente hojas. Prioridad seguir terminando un SOLO cofre. Después, Escena como capa activa al igual que Zonas, eliminar el aro al arrastrar, manipular piezas en mesa y con giro, borrar con Supr y arrastrando, recolocar sin ajuste al centro y también a cuadrícula, gestión cómoda en móvil. Preservar permisos, deshacer y visión.
+
+
+### 25 · Caja más honda y bóveda
+- Arcana señaló que la caja resultaba chata y preguntó si el interior de la tapa debería ser hueco. Mantener el único nogal B1. Misma planta, altura de caja .109 → .181, borde del paño .026 → .021. Bóveda real con testas de madera, cámara interior, dos costillas y remaches, escudete, herrajes y asas recolocados. La pregunta sobre apertura compartida aún no tiene permiso de puesto definido. En Tallas la tapa se mueve con el dedo sobre el cierre, botón o Intro, sin modificar la sala.
+- Probado tirando hasta mitad de recorrido en Edge y Firefox, gesto de cancelación táctil de vuelta al ángulo inicial, comprobación de revisión intacta. Prueba de relieve completa OK. Versión 25 publicada. Siguiente objetivo edición directa de escena a petición de Arcana.
+
+
+### 26–27 · Apoyo de las piezas y límites de Escena
+- Eliminados el aro segmentado bajo una muestra y la doble línea bajo las juntas. La sombra y el descenso comunican la altura. Comparativa en colocar-nogal.png.
+- Corredera de latón Centro / Libre en el cajón. Alt invierte. Árboles, cofres y luminarias admiten punto exacto. Los focos sin soporte conservan precisión. El Plano opera en coordenadas libres y los cantos siguen las juntas.
+- Nuevo gesto de servidor scene-piece, todavía sin recogida directa en 27. Mueve o retira en un único paso, preserva orientación, variante de árbol y cerrojo, rechaza una copia obsoleta y una losa ocupada, admite luz superpuesta. Deshacer restaura la pieza entera. 117 pruebas de servidor, edición GPU y gesto táctil 320×568 correctos. Publicada 27.
+- Próximo trabajo en 28. Coger en el mapa, tocar para abrir controles contextuales en el propio cajón, Supr / retirar en móvil, giro / tamaño / luz, cancelar y probar al girar y al ampliar la mesa. El nogal B1 sigue siendo el único modelo de cofre.
+
+### 28 · Recoger la escenografía en la mesa
+- Se abre Escena y se coge directamente la pieza visible. La mano intersecta su volumen desde la cámara, conserva el punto de contacto y usa la pose mostrada. La copia local cambia al arrastrar, se envía la orden al soltar. Volver cancela la selección. Los otros puestos solo reciben el resultado.
+- Al tocar una pieza el cajón cambia de uso. Giro (R, Mayús+R), tamaño, radio, Retirar y devolver sobre el hueco, Supr, flechas, Deshacer. Focos visibles solo al editar Luces, puertas y obra se mueven por juntas. Cámara y gestos de pinza conservados.
+- Comprobado en Edge y Firefox, con toques y cancelación de devolución por CDP a 320×568, 390×844, dos dedos y cámara 227° para pino y cofre. QA mover-28a…h. Publicada 28. Próximo pulido visual de la manipulación, cobertura de regresión, documentación y revisión completa.
+
+### 29–31 · Mecanismos y plano
+- Tornillos de latón y lecturas para Giro, Tamaño y Radio. El valor se puede arrastrar sin escribir cada paso. Cancelar revierte y un gesto terminado se deshace de una vez. En el hueco de devolución aparece la propia pieza. Probado con ratón, tacto y teclado. Publicada 29.
+- El mostrador de pruebas ahora conserva la hoja de Escena, página y tamaño de Flora, ajustes de encaje y luz entre publicaciones. La escucha comienza antes de que la cámara capture el gesto. Probado con publicación simulada al arrastrar un pino, dos recargas y giro. Publicada 30.
+- Plano permite arrastrar directamente un extremo, un nudo, un vano o todo el tramo. Seleccionar y Supr o devolver al estuche funciona también con los hilos del plano. El compás sigue disponible. El cerrojo se conserva al deslizar puerta y al deshacer. Publicada 31. Pruebas físicas en 390×844 y escritorio, revisión de controles en 320×568, test tracing ampliado en scripts/test_patio_instrumentos.cjs. Todas las pruebas GPU pasaron en 29, tracing en 31.
+
+### 32 · Una brocha para cada capa
+- Pruebas sobre la versión 31 con software. Instrumentos y Relieve completados sin fallos. Mesa 117/117, móvil 8/8, aplicación 243 suites con 1749 pruebas aprobadas y una omitida. Diales y devolución táctil también en horizontal 568×320 y 844×390.
+- Caso real reproducido. El cofre desplazado al borde de la casilla compartía sitio con un foco frío y un muro. Retirar quitaba el muro, incluso al pulsar el cofre. La brocha usa ya el mismo cálculo de contacto espacial que la mano y valida en el servidor la identidad de lo retirado. Se preserva el trazo de obra. La caja respeta los muros y el borde exterior. Al levantar una pared se alzan sus apoyos libres. En Luces la lente de posición se distingue también bajo otra pieza y desaparece al salir.
+- Pruebas brush, handling, editing (GPU), tacto 390×844, 568×320 y órbita a 227°. Comparación en prueba-tres-piezas.png. Publicación local 32. No se ha tocado el inventario ni la partida del usuario.
+
+### 33 · Plegar y seguir trabajando
+- El tirador recoge el estuche de Escena al canto, en vertical para un teléfono apaisado o en horizontal por debajo en retrato. El puesto de trabajo conserva la pieza seleccionada, la capa, sus mandos de encaje y deshacer. Devolver una pieza al hueco central mantiene la previsualización y una cancelación no borra nada.
+- El encuadre del editor retira los muebles laterales y sus contactos solo de esa vista. En órbita sigue existiendo el conjunto. El apoyo visible de una miniatura desplazada por un muro sirve de referencia para volver a levantarla.
+- Mismo 6×4 en 568×320, 200→415 px. Pruebas folding, handling, brush, tracing, foco de teclado, Firefox, tacto CDP (390×844 → 844×390 → 390×844) y restauración simulada del mostrador en Flora página 2 y ajuste Libre. Pruebas en canto35t, canto35p, abrir-cerrar-33. Publicada 33.
+
+- 34. Tallas gira ahora alrededor de los ejes de pantalla en las tres piezas. El cierre y los detalles siguen el arrastre en horizontal y vertical. Pruebas en Edge y Firefox, recorrido gráfico de relieve y regresión que pulsa el broche después de girar el nogal. Decisión de Arcana para la mesa: solo el máster abre y cierra cofres y gestiona su botín. Ningún cambio a las puertas visibles y desbloqueadas.
+- 35. A raíz de la captura de Portón D4 N, se retiraron el panel, Girar 90°, Horizontal y el bloque de acciones. La junta determina la orientación. Se conserva el catálogo al seleccionar, con una inscripción en el canto y Ajustar solo cuando haya giro, escala o radio. Pueden retirarse piezas con el dedo devolviéndolas al estuche o con Supr y se mantiene Ctrl+Z. Corregido desborde de dos píxeles que desactivaba el relieve del cajón con ratón. Comprobados Edge, Firefox, 320 × 568, Plano, plegado y brocha. Publicada en 43225.
+- 36. Nogal B1 en el tablero compartido. El máster toca el cofre al jugar o usa el canto del estuche al editar. La tapa gira sobre el mismo eje que en Tallas. Se reserva espacio para la apertura, se conserva la posición del fondo y se acentúa la luz rebotada del forro. El estado lo confirma el servidor y se oculta junto con la pieza al velarla. Ni control del invitado ni reparto al abrir. 118 pruebas Python, interacción invitado en Firefox, 320 × 568 táctil y órbita en Edge. Publicada en 43225 y comprobada la página de 43218. Pendiente la decisión sobre retiro y visibilidad del contenido.
+- Confirmado por Arcana tras 36. El contenido siempre queda en secreto, aunque el cofre esté abierto. El máster elige qué sacar. Únicamente al dejarlo en la mesa se incorpora al juego como objeto o moneda. En pruebas, cofres_mesa.py, stock interno omitido por visible_piece, scene.reserves solo máster. Instancias reales de Forja, sin sustituir el equipo de ficha. 121 pruebas de servidor con dos jugadores, historial reversible y protección frente a duplicados. Las cuatro suites gráficas en GPU completas pasaron sobre 36.
+- 37 publicada en 43225. Compartimento de botín en Escena con previsión privada, cuatro modelos de mesa, rueda de cantidad y colocación por arrastre, toque o teclas. Al deshacer conserva el compartimento. Una pieza suelta vuelve a la caja abierta al devolverla sobre ella. Comprobados en Edge la cancelación táctil a 320 × 568, la devolución de moneda y poción y en Firefox dos navegadores con recogida por Bran. El puesto invitado no recibe ni la revisión privada. Nueva prueba gráfica privateLoot superada. El inventario extendido de las fichas y la distribución de monedas a cada puesto siguen como decisiones de sistema separadas.
+- 38. Prueba de fortaleza. El postigo quedaba bajo los dos tramos de escalera y la zona de toque se desactivaba en pantallas pequeñas. Apoyo mediante zócalos de piedra, perfiles por peldaño para trazo y selección, zona física de encuentro con la puerta, cierre largo cancelado al formar la pinza. Giro 390 × 778 a 778 × 390, ampliación de 64 a 114 px con el primer dedo en el gozne. Pruebas gráficas threshold, tracing, privateLoot y coffer. La segunda página de la reserva admite cartas reales de Partida → Material → Forja, probado con Linterna. En curso ajuste de esa página y del acceso desde el cofre.
+- 39 publicada. Búsqueda privada en Botín → Forja y entrada directa al estuche cerrado. Coincidencias por nombre, tipo y rareza sin distinguir acentos. La M al escribir «armadura» ya no cierra el pliego. Botones, teclado y cambio de alto probados con Edge y Firefox, incluida la vista de 320 × 349. El arrastre desde el libro sigue disponible.
+- 40 publicada. La consulta G usa la misma proyección de monedas, miniaturas y cartas que el invitado. La prueba de dos puestos recoge la poción en directo y oculta dos losas. El servidor y la vista previa rechazan sacar a una losa ocupada por una peana. Prueba gráfica en output/playwright/patio-relieve/prueba-visor40.png. Pasan los recorridos con GPU de instrumentos, terrenos, órbita y relieve.
+- 41 publicada. Enlace ?escena=paso para crear una sala de prácticas independiente con postigo, ventanal, dos aguas, bruma, antorchas y el nogal cerrado. La prueba de dos navegadores confirma que desde D5 al abrir el postigo se descubre el enemigo de D1 y desde F4 se ve el cofre de F2 sin acceder a su reserva. Volver a la ruta normal en la misma pestaña recupera la sala previa. 123 pruebas de servidor y ocho de acceso móvil. Edge y Firefox correctos. Captura en output/playwright/patio-relieve/puerta-ventana41.png.
+
+### Velada 42 · Equipo en horizontal y nombre del cofre
+- Publicada en la vista previa y el servidor local. A 568 × 320 la anchura de la losa de la práctica pasa de 21 a 34 píxeles. La brújula, el equipo y las cartas pasan por delante del decorado. Al abrir el mapa en una pantalla pequeña se recoge la ficha sin tocar la partida.
+- Probado con ratón, invitado y tacto simulado en 320 × 568, 568 × 320, 390 × 844 y 844 × 390. Capturas en output/playwright/patio-relieve/prueba-equipo42.png y giro42.png. Regresión de ambos giros en test_patio_instrumentos.cjs.
+- Arcana pide llamarlo «cofre» siempre. Tallas y los textos de uso ya emplean ese nombre. Siguiente paso, entrar al botín en privado con un gesto en el propio cofre. Conservar la apertura pública exclusiva del máster y la entrega individual.
+
+
+### Velada 43–44 · Cofre del máster
+- Se abre la reserva con clic derecho, Mayús + Intro o presión larga desde la mesa. El toque corto del máster mueve la tapa para los puestos que la ven. En Firefox hubo que recoger Mayús en el teclado porque se perdía al generar el clic de Intro. Dos dedos cancelan la consulta y pasan a la cámara sin enviar comandos.
+- Al entrar por Botín o por el gesto directo, la copia del cofre de Tallas se abre en el puesto, con mandos en las correas y forro de terciopelo cosido. Paño y modelo tienen sus propias sombras. Interior 3D con existencias reales agrupadas de tres en tres. Los frascos conservan el líquido al cambiar la escala de la cámara. Deshacer dentro de la reserva respeta las últimas piezas de Escena.
+- 42: las cuatro suites de navegador con GPU pasaron. 43 y 44: pruebas privateLoot y passage con invitado pasaron. Edge con pinza y presión en las dos orientaciones, Firefox con clic secundario, entrega y devolución, 320 × 568, 568 × 320, 390 × 844 y órbita en móvil y escritorio. Capturas en output/playwright/patio-relieve/estudio44z390-en-mesa.png, mano44-dejo.png.
+- Próximo trabajo en la Forja: poder encontrar objetos entre 158 opciones sin tener que avanzar de dos en dos. Mantener el secreto, los nombres y los controles precisos de la cantidad.
+
+
+### Velada, versiones 45 y 46
+- Arcana pide llamarlo siempre cofre y preparar el botín con una interacción directa en el propio mueble. El máster mantiene el secreto incluso con la tapa abierta y revela solamente lo que deja en la mesa.
+- 45. La Forja despliega hasta cinco piezas con ilustración sobre el terciopelo del cofre. Rueda, flechas, pulsación lateral y arrastre horizontal recorren las familias del catálogo. Bajar una pieza la guarda sin salir de la consulta. Tocar el centro la reserva y vuelve al cofre. Confirmado con ratón, Firefox, tacto y giro de pantalla.
+- 46. Nueve grabados originales en sellos.webp para las 29 entradas sin ilustración. La vista del libro, la reserva y el mapa comparten los motivos. La textura espera a que la imagen esté decodificada. Nombres de dos líneas y aviso de cantidad al deshacer. Tras arrastrar, el toque de deshacer funciona aunque el navegador suprima el clic sintético.
+- Publicadas 45 y 46 en 43225. Puertos 43218 y 43225 al día. Prueba añadida a privateLoot para cancelar, guardar y deshacer con consulta intacta ante un invitado real. Las cuatro suites de navegador con GPU, 123 pruebas de servidor y ocho de acceso móvil pasaron. Comparativa en output/playwright/patio-relieve/cofre-tactil46.png.
+- Próximo trabajo en 47. Cinco monedas en el mismo sitio se tapaban. Darles apoyo propio y una entrega en grupo que se pueda contar sin mostrar lo que se queda dentro.
+
+
+### Versión 47. Repartir oro dentro del cofre
+- Se detectó una superposición real al colocar cinco monedas en la misma losa. Ahora cada pieza tiene identidad y apoyo propios. La entrega ignora los huecos ocupados y se rechaza completa si no cabe. Al separar un grupo, la reserva y la vista de los invitados solo cambian al soltarlo. El historial admite también las entregas guardadas en el formato anterior.
+- Arrastrar una sola moneda sigue funcionando. Tocar el montón de la caja abierta permite pasar el dedo por una hilera de hasta nueve. Se puede elegir con las teclas 1 a 9. Pruebas de ratón en Firefox y Edge, toque de 320 × 568, giro a 568 × 320, demora de red, losa ocupada, devolución y recogida parcial. Publicado en 43225 y comprobado el montaje en 43218.
+- Servidor con 125 pruebas superadas y recorrido privateLoot con dos puestos. En docs/design/references se guardan las vistas del cofre, el reparto táctil y la Forja.
+
+### Versión 48. Comparar objetos dentro del cofre
+- Publicada en la sala local de pruebas y montada en la entrada normal. En Forja, subir la carta, pulsar ↑ o usar el botón secundario abre la lectura. Una pasada lateral conserva la misma búsqueda para comparar el tipo, la rareza, la defensa y el contenido actual del cofre. Bajarla o pulsar ↓ con la carta enfocada añade una unidad. La comprobación de las 158 entradas a 320 × 568 y 568 × 320 no detecta recortes en los textos.
+- Pruebas de ratón en Firefox y Edge, cancelación táctil, giro de pantalla, guardado y lectura en dos puestos. Se probó El paso del Fresno con cinco navegadores a la vez. Tras colocar cinco monedas en F3, Bran veía el oro, Gala el oro y el cofre por la ventana, Teo solo el cofre y Ena solo su propia ficha en la niebla. La reconexión de Gala mantuvo su vista. Se conservan las secuencias en docs/design/references. Se añadió una prueba de cuatro puestos al servidor. 126 pruebas de servidor y ocho de acceso móvil superadas.
+
+### Versión 49. Botín mixto en una losa
+- Antes, E5 con cinco monedas, dos pociones y una linterna mostraba cuatro monedas y las pociones se atravesaban. La presentación local mantiene los apoyos del oro cuando caben y sitúa los otros objetos en los huecos. La mano privada, la visión de otro puesto y la vista de juego usan el mismo reparto con las piezas visibles de cada uno.
+- Probado con ratón en Firefox y Edge y en órbita. Bran tomó la linterna y una poción por separado sin llevarse el resto del oro ni el segundo frasco. La prueba anterior del estuche privado y El paso del Fresno también pasaron. Publicada en 43225.
+
+### Versión 50. Fondo común desde cualquier puesto
+- Arcana deja el criterio a diseño. Cualquier jugador puede recoger oro que el máster ha puesto en el tablero desde el cofre o el libro y que su propia ficha puede ver. Los otros puestos no pueden retirar del fondo ni mover la reserva. Se filtran también los gestos de monedas ocultas. Si coinciden dos personas sobre una moneda, el saldo aumenta una sola vez.
+- Se reposicionaron el fondo, el estuche, el farol y la cinta de medir en móvil. Prueba de dos invitados, reconexión de Gala, pellizco, toque cancelado y toque real. Pruebas de servidor con dos recogidas simultáneas. 129 aprobadas.
+
+### Versión 51. Boca de Equipo
+- Reproducida la franja oscura señalada por Arcana. El frente y la pared del cajón se dibujaban por encima de la ficha al darles prioridad sobre el decorado. Ahora el canto, la bandeja y las piezas terminan en la boca del cajón. En órbita manda la profundidad geométrica. Comparación de las dos posiciones con zoom en Edge y Firefox, órbita y cajón en ambos sentidos a 320 × 568, 568 × 320, 390 × 844 y 844 × 390. Publicada en la vista previa.
+- Se añade comprobación de imagen del paño bajo los títulos en test_patio_relieve.cjs. Captura en output/playwright/patio-relieve/prueba-canto51.png.
+
+### Versión 52. Sala de ensayo con cuatro puestos
+- El paso del Fresno admite ?escena=grupo para preparar la prueba de Bran, Gala, Teo y Ena. Solo esta sala de prueba ofrece jugar como el puesto seleccionado desde el visor G. Las invitaciones solo se resuelven al pulsar y no se copian al HTML. La nueva pestaña usa un enlace de jugador y se abre sin ventana de origen. Se conserva la partida habitual e incluso al recargar las credenciales de máster siguen fuera de la pestaña invitada.
+- Probado en Edge y Firefox con entrega de cinco monedas en F3, depósito por Gala y selección táctil en pantalla estrecha. En 320 píxeles los cuatro nombres y la inscripción de la pestaña se ven completos. Confirmada la separación al volver a entrar en la sala. Pruebas de servidor y acceso móvil. Vista previa y lanzador normal actualizados.
+
+### Versión 53. Puesto del jugador
+- Publicada la bandeja de Gala, Teo y Ena en las dos entradas locales. El retrato abre Mi alforja, el oro reacciona al depósito y Orbitar permite enfocar Ficha. Los dados dejan una impresión de la tirada en el hueco. En la vista habitual se mantienen alineados los botones accesibles. Se conserva el puesto original de Bran.
+- Verificados en Firefox y Edge el lanzamiento desde Ficha y el retorno a la vista normal. Ocho ciclos de cancelación y lanzamiento con dos cambios de orientación en emulación táctil. Resueltos el arrastre nativo de la ilustración, el cambio de foco, la invalidación de las medidas entre pasadas de dibujo y la escala del medidor a 320 píxeles. Captura en docs/design/references/patio-velada-gala.png.
+- Ampliado sharedPractice en scripts/test_patio_instrumentos.cjs. Comprueba el acceso de Gala, la cancelación, el d8 arrastrado, el d6 desde Ficha, el d4 desde el puesto, la entrada a la alforja y la recuperación del máster. Pasan sharedPractice y sharedGold por separado. La evaluación en un teléfono físico queda pendiente de Arcana.
+
+### Versión 54. Elección de una pieza entre las monedas
+- La prueba ampliada de Gala descubrió que el volumen de la poción alcanzaba el centro aparente de la linterna en órbita. Las piezas que comparten loseta se distinguen por el centro visible cuando se solapan sus zonas de contacto. Se conserva la profundidad frente a cualquier otro elemento de la mesa. Se comprobó el antes y el después con cuatro monedas, una poción y la linterna. El servidor y la alforja de Gala confirman que solo se movió la linterna.
+- Se incorporaron la prueba con botín mixto y la reproducción del zoom sobre el tirador de Equipo. Incluye la comprobación de imagen durante el cierre, al reposar, al abrir y al volver a acercar. Las dos entradas locales sirven la misma corrección.
+
+### Versión 55. Guardar sobre el retrato
+- En los puestos adicionales llevar un hallazgo al retrato tiene el mismo destino que llevarlo a su peana. El rótulo de la clase cambia a Guardar y solo confirma la entrega después de aceptarla la sala. El arrastre usa la posición proyectada del puesto en órbita y la del borde en lectura. Al cancelar tras detenerse, se reactiva la vuelta del cuerpo a su loseta.
+- Probado en Edge y Firefox con dos pestañas del paso del Fresno. En ensayo táctil a 320 píxeles, una cancelación seguida de entrega conserva la poción en la losa en el primer intento, la guarda en el segundo y mantiene el oro de la losa y del fondo. La misma interacción desde la vista orbital y con ratón llega al mismo inventario.
+- Durante la comprobación de acceso móvil apareció un cierre WinError 10053 con un formulario de origen rechazado en Windows. Reproducido enviando primero las cabeceras y luego el cuerpo. Se descarta el contenido corto del formulario tras responder. Nueve pruebas de entrada local y 129 pruebas Python del Patio correctas. En las 15 pruebas a distintos intervalos se obtuvo el rechazo previsto sin consumir un intento.
+- Comprobación final de la edición 55. Con el zoom bajo el tirador, tres aperturas y cierres con ratón en Firefox mantienen la misma posición y los títulos libres. Los estados de reposo y transición se documentan en docs/design/references/patio-velada-equipo.png. Se verificaron los cuatro recorridos de navegador de Velada en Edge, 46 archivos JavaScript, 129 pruebas del servidor, 9 del acceso móvil y la batería de React con 1749 correctas y una omitida. En el teléfono se ha probado la emulación táctil. Falta medir en el teléfono de Arcana.
+- Vista de pruebas local en http://127.0.0.1:43225/velada/ con actualización en reposo y entrada normal en http://127.0.0.1:43218/velada/. La práctica con cuatro puestos se abre añadiendo ?escena=grupo a cualquiera de los dos enlaces. Los archivos de las salas y las credenciales se mantienen separados. No se ha abierto un acceso externo.
+
+### Versión 56. El paso del Fresno a dos vistas
+
+- Arcana quiere probar la visión y la gestión del cofre antes de continuar punto a punto con las fichas. El acceso local http://127.0.0.1:43218/velada/compartir arranca dos clientes de la misma sala de práctica. Cada participante conserva su cámara y recibe su propia información. La pluma sigue los cambios reales de la puerta, visión, cofre y alforja. Repetir prepara otra sala. La pantalla doble es privada para el anfitrión.
+- En la comparación el máster dirige el escenario y Bran tiene el tablero de clase. El máster de la mesa habitual conserva la disposición anterior. En el ensayo de grupo, las bandejas de Gala, Teo y Ena siguen siendo provisionales. Siguiente punto acordado para revisar por etapas en docs/design/velada-plan.md, sección Prioridades de Arcana. Comenzar por una ficha adicional completa y comprobar la propiedad de cada pieza antes de extenderla. Los seis pendientes y la propuesta de medir una versión del cofre en Blender quedan registrados allí.
+- Se comprobó el paso de D5 a F4, la pérdida de visión del duende, la ventana, la reserva exclusiva del máster y la entrega F2 → E5 → alforja de Bran. Misma identidad de objeto en mesa e inventario. Ver docs/design/references/patio-velada-practica.mp4 y patio-velada-entrega.png. Guía de uso en docs/design/velada-plan.md.
+- Pruebas de navegador con scripts/test_velada_compartir.cjs en Edge, Firefox y tacto simulado en Chromium a 390 × 844. También pasó scripts/test_patio_relieve.cjs fuera de la práctica. Aprobadas las 129 pruebas del servidor y 9 de acceso móvil. Tras agotar el tiempo en paralelo, npm test -- --watchAll=false --runInBand --testTimeout=30000 completó las 243 suites con 1749 pruebas correctas y una omitida. Todavía falta una partida con varios dispositivos físicos.
+
+### Versión 57. Un cofre de Blender en Tallas
+
+- Revisión de Arcana del 13 de diciembre de 2026. Se adelanta la prueba de Blender a la ampliación de las fichas. Se trabajó sobre un solo cofre B1 por pasadas, sin extender el cambio al resto de la mesa. Usar el nombre «cofre». El modelo jugable anterior se conserva para comparar. El acabado de esta prueba está pendiente de valoración.
+- Para continuar tras apagar el equipo, abrir scripts/blender/abrir_tallas.pyw. Servidor de ensayo en http://127.0.0.1:43231/velada/?escena=paso&talla=cofre&modelo=blender con su propio archivo de salas en output/velada-blender. El puerto habitual y las salas compartidas no necesitan reinicio. Alternar modelo en la misma postura, abrir el cofre y cerrar Tallas para probar F2. La apertura en Tallas es independiente del estado de la partida. Se ha ensayado el cursor marfil de la guía en los botones del comparador.
+- Blender portátil 4.5.17 LTS en %LOCALAPPDATA%\NOMA\Herramientas. Modelo paramétrico, cámaras, exportación y comandos en scripts/blender/README.md. Volumen, taracea, biseles, hueco de la llave, veta sobre la bóveda y oclusión de contacto revisados. Vídeo de 199 fotogramas, imágenes de estudio, capturas reales de la web y fuente editable empaquetada en docs/design/references/cofre-b1/. Los resultados provisionales siguen en output/velada-blender/paso1, paso2 y paso3.
+- Se comprobó el .blend volviéndolo a abrir, las seis cámaras, la textura empacada y la animación. Dos nuevas exportaciones dieron el mismo SHA-256 del binario E7538A77C3D0C8E65AE04F3D72E618D85E67021AD357235464B7A7ECF2C44273. El visor usa 21.244 triángulos y un atlas WebP. La descarga comprimida local mide 470.994 bytes y sólo se solicita al optar por Blender. Las pruebas de scripts/test_velada_blender.cjs pasaron en Edge, Firefox y tacto simulado 390 × 844. También pasó scripts/test_patio_relieve.cjs. La cadencia observada en Edge está en scripts/blender/README.md. Falta medir el móvil físico.
+- Antes de extender a árboles, peanas, losas y tablero, revisar con Arcana las diferencias entre el estudio, Tallas y la pieza a escala de juego. Conviene contrastar la ornamentación de la tapa con B1 y probar un encargo puntual. Mantener el avance por iteraciones con muestras visibles.
+- Para retomar inventario, leer docs/design/velada-manipulacion.md y docs/design/velada-plan.md. Conservar la pluma y la guía. Explorar una penumbra más continua con permisos intactos. Probar Forja independiente → cofre → losa → peana → cajón de clase, sin exigir Material. Tres huecos visibles y miniatura por familia son hipótesis. El máster mantiene el secreto del contenido. Revisar más adelante libro y controles del máster. Siguen anotados los seis frentes, las referencias de juegos y las dudas de permisos. No se han cambiado reglas de combate ni conectado la base de datos de la Forja.
+
+### Versión 58. Prueba de pátina y estudio de proporciones del B1
+
+- Arcana reconoce en Sunderfolk la referencia conceptual más cercana. Su revisión de los dos cofres queda recogida en DESIGN.md. Ninguno está aprobado. Prioriza la madera y el grabado del modelo anterior, el detalle de asas y cierre de Blender, proporciones verosímiles y un acabado envejecido comparable al de los dados.
+- Para reproducir la comparación de acabados, iniciar el taller y abrir http://127.0.0.1:43231/velada/?escena=paso&talla=cofre&modelo=blender&acabado=patina. Ambos usan la primera malla de Blender. La pátina sólo se activa en este enlace. Probada la alternancia en Edge, Firefox y tacto simulado, con vuelta al cofre de F2 y prueba de la ruta habitual.
+- Se han contrastado B1, Open_B1 y Open_Lid_B1, y las medidas exteriores de dos piezas documentadas en CER.es. El estudio de volumen se ha trazado desde cero en scripts/blender/estudio_forma.py. Es una propuesta cerrada en arcilla con un nuevo frente y perfil, independiente de la comparación interactiva. Vistas y decisiones pendientes en scripts/blender/README.md. Antes de pasar a otras familias, contrastar el grabado del B1 y el anclaje real del cierre y mantener el interior vacío de madera.
+
+### Cofre B1. Segundo estudio en Blender
+
+- El 13 de diciembre Arcana eligió «B tal cual, más oscuro y mate» y dio el visto bueno tras probarlo en la mesa. Es el cofre habitual de Velada. Mantener `--tinte .51` y la denominación **Cofre**. Este visto bueno corresponde a un único modelo.
+- Rehecho en `scripts/blender/b1` a partir de las tres vistas de B1 de Arcana. Cuerpo de 570 × 305 × 320 mm sin herrajes, tapa hueca, aldaba separada y cierre calado. Resuelto el cruce entre bisagras de la primera maqueta. La prueba final no detectó intersecciones entre los tres conjuntos en 121 posiciones tanto en la geometría de trabajo como en la malla de juego. F12 encuadra la pieza a lo largo de los 61 fotogramas de la apertura. El estudio y la secuencia de 300 fotogramas están en `docs/design/references/cofre-b1/tallado`.
+- Abrir `services/patio-de-ceniza/abrir_velada.pyw` y [Tallas](http://127.0.0.1:43218/velada/?escena=paso&talla=cofre). Tirar del cierre, girar y ampliar. Esc devuelve al mapa de práctica, con el cofre en F2. La tapa admite la pulsación aunque esté levantada. En la misma loseta que una peana, el cofre busca una esquina despejada. La [práctica compartida](http://127.0.0.1:43218/velada/compartir) deja la apertura y la reserva en manos del máster.
+- [Comparador cenital](scripts/blender/comparar.html) con la referencia local en el equipo de Arcana, las dos tallas y el modelo previo a Blender. [Guía de pruebas y fuentes](scripts/blender/README.md). `scripts/blender/abrir_cofre.pyw` conserva la comparación 3D separada en el puerto 43232. `scripts/blender/abrir_estudio.pyw` abre el archivo de trabajo con ambas texturas empaquetadas.
+- La primera aparición solicita la malla una vez. Se comprobó en Edge, Firefox y tacto simulado con una sala vacía y dos puestos con distinta visión. Tras una descarga truncada o una conexión interrumpida se mantiene la pieza anterior. Al reintentar en Tallas se conserva la posición de la tapa. Si la descarga termina a mitad de una apertura, el modelo espera a que acabe el gesto. Verificado el ángulo durante el recorrido en F2 y en el expositor. La versión autónoma incluye el mismo binario.
+- En una escena con solo cofres, se evitó subir y descartar la textura general de madera en cada dibujo. Con ocho B1 la mediana de 120 intervalos en Edge de escritorio bajó de 27,4 a 4,2 ms en el ensayo de redibujado. Comparadas las ocho piezas antes y después, la variación máxima en las losetas fue 1 de 255. Repetir con `scripts/test_velada_materiales.cjs` en la instancia de ensayo. En las 18 combinaciones de perfil, modelo y cantidad se registraron cero subidas de textura durante la medición tras el calentamiento. Pasaron los recorridos de Tallas, sala compartida, instrumentos, relieve y órbita, los diez controles del servidor móvil y las 243 suites de la aplicación (1749 pruebas correctas y una omitida).
+- Queda la medición en un teléfono físico. Antes de extender el acabado a otros objetos, elegir su referencia y validar la silueta. Ver [el plan de Velada](docs/design/velada-plan.md) y [el inventario se juega en la ficha](docs/design/velada-manipulacion.md) para retomar los demás puntos.
+
+### 20 de diciembre de 2026 · Ensayo de Bran al nivel 1
+
+- Arcana quiere probar más antes de decidir. Para el Bárbaro busca fuerza e iniciativa ofensiva desde el primer turno. Arrollar y las dos alternativas a la Furia están en estudio. Conservar la Presión y la opción de varios ataques. El documento maestro, el Canvas y los datos de las partidas quedan al margen.
+- En `docs/rules/laboratorio/bran` se comparan las decisiones de una sola escena y la posición para Barrido. Hay un recorrido para móvil y hojas para jugar con dados, generados con `imprenta/bran_movil.py` e `imprenta/bran.py`. Siguiente comprobación en una mesa local independiente con la misma mano, posiciones alternativas y tiradas repetibles.
+- La primera mesa autónoma se genera con `node docs/rules/laboratorio/bran/empaquetar.cjs`. En Chromium se arrastraron Bran, el mandoble y los cuatro dados del Barrido, con 9 y 5 de Presión. En una pantalla táctil emulada de 390 × 844 se completó el hachazo con el 4 y un rojo, con una vida tras la última flecha. La revisión visual mostró un salto de fila en el cuarto dado de escritorio y el panel demasiado alto en móvil. Queda mejorar la recogida directa de los dados colocados y validar los demás recorridos.
+- Ya se pueden recuperar y redistribuir los dados en el mapa. Se ha reducido el alto de la ficha en vertical, unificado el dibujo de los dados y separado las peanas en Duelo. `Colocar` permite recomponer la galería. En 60 posiciones distintas, Arrollar habilita 7 Barridos antes imposibles y añade un ángulo en otras 11. Estos recuentos se limitan a esta disposición y se comprueban con `node --test docs/rules/laboratorio/bran/validar.cjs`. También se cubren 500 series de tiradas y los finales con Furia. La hoja 4 y las páginas 19 a 23 del libro de móvil incluyen las otras posiciones.
+- Se pueden jugar cinco escenas en [Bran en la cantera](docs/rules/laboratorio/publicados/Velada-Bran.html) sin conexión. El sorteo de La brecha recorre 58 formaciones con algún Barrido posible. La verja, con hacha y sin Furia, compara usar el último dado para rematar o defenderse. En las 64 parejas de resultados del d8, las rutas estudiadas abren 35 veces sin empujar y 61 empujando. Si hay que derribar a ambos enemigos, las dos llegan a 35. El detalle y las condiciones están en [las notas](docs/rules/laboratorio/bran/README.md).
+- Verificados los dos PDF de Bran (28 páginas de móvil, 130 saltos y cinco hojas A4) y la mesa local. Pasaron 5 comprobaciones en Python y 10 en Node. El recorrido de `comprobar_mesa.cjs` pasó en Chromium y Firefox con ratón, y en Chromium con tacto emulado. En 320 × 568, 568 × 320, 375 × 667 y 640 × 360 se arrastraron el dado y el hacha sin mover la página. Las 243 suites de la aplicación pasaron en serie (1749 pruebas y una omitida).
+- Pendiente de juego humano. Dejar que Arcana repita con libertad antes de dar nada por elegido. Observar si le apetece abrirse paso cuando también puede ganar rodeando o atacando. Probar La carga para valorar qué concede la clase fuera del combate. Volver a la Furia por separado. Sin validación en teléfono físico.
+
+## 20 de diciembre · Furia contra rivales autónomos en Velada
+
+- Se ha conectado la ficha física del Bárbaro a una sala de práctica independiente con dos encuentros. El servidor declara la intención, decide el movimiento y gestiona los dados de Furia. La mesa WebGL de Velada lanza con Cannon. Primer recorrido de motor con dos golpes, tres dados rojos en la reserva y turno de Bran. Pendiente comprobar el recorrido completo en los navegadores y el encuadre estrecho.
+- El estudio local se abre con [abrir_furia.pyw](scripts/blender/abrir_furia.pyw). [Reglas y gestos](docs/rules/laboratorio/bran/furia.md#prueba-en-la-mesa-3d). Siguen como hipótesis de esta práctica la ausencia de ganancia al sacar un máximo, el crecimiento de cada dado lleno y la generación por Vida sin el tope de dos por ronda. El maestro y las partidas normales conservan su propio flujo.
+- Se han comprobado en Edge el arrastre al arquero, la defensa, el cambio de arma, el reparto del Barrido sobre los dos goblins, los máximos encadenados, las fusiones, la victoria y la derrota contra el ogro. Se probaron también la recarga con la defensa abierta, la repetición y el cambio de encuentro. Se han corregido la pose tardía del dado usado en defensa y la Furia asignada al segundo blanco del Barrido. El listón muestra ambas sumas sin tapar las caras. En Firefox se jugó la primera ronda contra los goblins. Vista táctil simulada de 390 × 844 y revisión en horizontal de 844 × 390. Falta validación en un móvil físico.
+- Verificación con las 161 pruebas de Python del Patio, incluidas 10 de esta práctica, y las 243 suites de la aplicación con 1749 pruebas correctas y una omitida. Los recorridos de gestos están en [test_velada_furia.cjs](scripts/test_velada_furia.cjs). Las capturas y el archivo de las pruebas automáticas quedan en `output/playwright/furia-ia`. Pendiente la valoración de Arcana sobre el incentivo para guardar o gastar Furia.
+
+## 20 de diciembre · Leer el combate de Bran sobre la mesa
+
+- En la práctica de Furia, el atacante presenta su dado y Bran puede prestarle el d4 rojo. El grupo de ataque viaja hasta la peana. Los dados con que Bran se cubre descansan al otro lado y pueden volver a Acción antes del impacto. Tocar el ataque acepta el resultado. Una pérdida real deja la cifra sobre quien la sufrió. Solo caen corazones físicos de Bran. El d4 pendiente y los grados posibles se muestran al fusionar.
+- Se puede dejar la Furia sobre el mapa y recogerla. La poción y su d4 van juntos a Descarte con opción de rectificar durante el turno. Las peanas en duelo comparten casilla sin cambiar su huella de reglas. Ronda conserva el cálculo de los golpes con sus dueños. Mantener el ataque combinado del §4.3 y distinguirlo de los lanzamientos independientes.
+- La victoria observada terminó en cinco rondas con 5/8 de Vida. Se comprobó contra el registro que el ogro empleó una sola defensa en el remate de 37 menos 4. La prioridad es distinguir de dónde sale cada dado antes de ajustar el equilibrio de salas consecutivas. No cambiar el maestro por una única victoria.
+- Probadas emboscada y defensa con ratón y vista estrecha de Edge y Firefox, Barrido, Descarte y la recuperación del frasco. Continúa la revisión de la réplica cuando se cubre de más y de las huellas en movimiento.
+- Se completó la revisión de la réplica con el arquero. Con 10 de Defensa frente a 9, el dado que conserva 1 puede volver a Acción o llevar a Bran una casilla. Las huellas marcan los destinos y el borde muestra los pasos. Gasto y rectificación de la poción se conservan al recargar la misma sala.
+- El d4 de Exponerse espera en el cuenco rojo entre Pérdida y Furia. La reserva de tres dados se mantiene aparte. Con la reserva llena, el d4 que sobra llega a ese cuenco al recibir el golpe y se puede fusionar después de recoger la Vida. Los dados que pueden subir indican d8 o d12. El aterrizaje y el agarre de los rojos usan la altura de su losa y de su cara inferior. El grabado del tutorial clásico también se apoya en la piedra.
+- La edición de los dados sigue siendo reversible. Una losa admite varios dados sueltos, separados para poder recogerlos. Se comprobó el agarre después de recargar la sala, girarla a vertical, llevar tres dados al ogro y retirarlos en horizontal. Al cancelar con Esc o al interrumpir el gesto táctil vuelve el dado rojo a su último apoyo. Revisada la cámara a 8° y comprobadas las seis bases en un golpe de tres Acciones y tres dados de Furia.
+- Al apoyar la Furia en una losa, la madera indica «Furia libre». Si se asigna al ogro antes de colocar la Acción, indica «Tu Furia → Ogro» y el dado que corresponde. El resultado identifica a quien ataca y a quien recibe el golpe. La pista se retira al preparar el siguiente ataque.
+- Queda registrado el cálculo de las decisiones en docs/rules/laboratorio/bran/remate_ogro.py. Para el ogro, la jugada final da un 87,29 % antes de tirar y añadir el 1 la habría llevado al 90,98 %. Esa estimación vale para el remate de esa sala, sin extrapolar a diez encuentros. El siguiente dato útil de partida es si se distingue el d4 prestado del que se puede fusionar sin recurrir a la guía.
+
+## 21 de diciembre de 2026 · Velada · Lectura de la tirada y tamaño de las peanas
+
+- Arcana quiere distinguir al atacante y saber qué dado tocar para aceptar un ataque. Rechaza que las peanas cambien de tamaño al entrar en duelo. La ficha de Bran y los rivales normales ocupan ½. El diámetro visible es un 55 % de loseta y el agarre táctil conserva un mínimo de 42 px.
+- Un pendón de tela roja lleva el nombre y el arma de quien ataca. La flecha llega al defensor. La pluma se posa junto a los dados, con «Tirar» antes de lanzarlos, «Aceptar» después y «Sin réplica» para renunciar al excedente. El dado y el texto admiten el mismo toque. Al señalar uno de los dados cambia el cursor y se iluminan sus compañeros. El máster o el puesto defensor también pueden aceptar el golpe en mesa compartida. Se mantienen los gestos de la guía anterior.
+- Antes de soltar a Bran sobre otro rival de ½, se apartan a dos esquinas opuestas. Escape o cancelar con el dedo restaura el sitio de ambos sin pagar movimiento. En el impacto se usan el radio real del bisel y el perfil de las garras de bronce. Si el otro cae, la embestida vuelve al centro de la losa.
+- El ogro y el trol salen del Bestiario con 1×1, el cíclope con 2×2. Desde 1×1 hasta 4×4 el Duelo del §6.1 se calcula en el perímetro, incluidas las diagonales practicables. Una puerta cerrada corta el contacto. La base admite varios duelos simultáneos. El mandoble conserva las dos manos y el coste de dos Acciones, pierde Crítico y Barrido. La Furia repite sus propios máximos. La estimación del remate de esa sala cambia del 87,29 % al 86,99 % al aplicar el Duelo al arma. El §6.3 sobre ataques de oportunidad y destrabarse sigue pendiente. Documento maestro intacto.
+- Las pruebas viven en scripts/test_velada_furia.cjs, scripts/test_velada_estudio.cjs, scripts/test_velada_impacto.cjs y original/pruebas/cantera_test.py. Usar VELADA_URL de pruebas y VELADA_SOFTWARE=1 para la serie de Furia. La sala de Arcana se sirve en 43241. El lanzador es scripts/blender/abrir_furia.pyw. F5 conserva la partida si la pestaña incluye la clave de la sala.
+- Windows se reinició de forma inesperada durante la verificación. La causa quedó sin determinar. Se reinició el servidor, se comprobó la integridad de la base de estudio en lectura y se probaron las conversiones de escala en memoria. Las pruebas siguientes emplean render por software y una base de datos independiente.
+- Cierre por petición de Arcana. Orbitar permite tirar, aceptar y recoger la Vida perdida sin salir de la vista. Al girar se oculta la pluma y reaparece al dibujar la perspectiva nueva, incluso con WebGL por software. Ver output/playwright/furia-ia/orbita-arma-orbitaTactil.png. Pasaron los recorridos de victoria y derrota, los dos tamaños de duelo en ratón y tacto, el ataque en mesa compartida como invitado y las 8 pruebas de impacto. Pasaron 170 pruebas Python y se comprobaron por separado dos casos adicionales de perímetro y restauración. Sin commit. Queda para la siguiente sesión volver a ejecutar la batería completa y revisar con Arcana las sensaciones del combate antes de cambiar más reglas.

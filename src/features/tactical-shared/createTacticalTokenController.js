@@ -791,8 +791,10 @@ const addTokenToCanvas = (tokenUrl) => {
             ...syncedToken,
             linkedCharacterId: charData.id,
             controlledBy: newControlledBy,
-            isCircular: true // Forzar circular si se vincula a ficha para consistencia visual por defecto
+            isCircular: syncedToken.campaignMapAppearance?.characterId === charData.id && syncedToken.profileType === 'campaignCharacter'
+                ? syncedToken.isCircular : true,
         };
+        if (finalToken.campaignMapAppearance?.characterId !== charData.id) delete finalToken.campaignMapAppearance;
 
         const updatedItems = activeScenario.items.map(i => i.id === tokenId ? finalToken : i);
         setActiveScenario(prev => ({ ...prev, items: updatedItems }));
@@ -812,6 +814,7 @@ const addTokenToCanvas = (tokenUrl) => {
             ...token,
             linkedCharacterId: null
         };
+        delete finalToken.campaignMapAppearance;
 
         const updatedItems = activeScenario.items.map(i => i.id === tokenId ? finalToken : i);
         setActiveScenario(prev => ({ ...prev, items: updatedItems }));

@@ -1,0 +1,201 @@
+{
+  "fetched": "2026-11-24T22:48:52+00:00",
+  "enemies": [
+    {
+      "id": "roguelite-enemy-BdcLbqhD3-",
+      "name": "duende",
+      "art": "/retratos/feed43465c17184dcb65021a.webp",
+      "description": "Describe su aspecto, comportamiento y papel durante el encuentro.",
+      "rarity": "poco-comun",
+      "stats": {
+        "iniciativa": {
+          "current": 8,
+          "max": 8
+        },
+        "cd": {
+          "current": 4,
+          "max": 4
+        },
+        "ofensiva": {
+          "max": 3,
+          "current": 3
+        },
+        "movimiento": {
+          "max": 3,
+          "current": 3
+        },
+        "vida": {
+          "current": 5,
+          "max": 5
+        }
+      },
+      "threat": "",
+      "order": 0,
+      "equipment": [
+        {
+          "name": "Estilete",
+          "damage": "1d4 Físico",
+          "art": "",
+          "range": "Toque",
+          "description": "-",
+          "traits": "Agudeza, Destreza, Sin guardia",
+          "cost": 1,
+          "defense": null
+        },
+        {
+          "name": "Armadura acolchada",
+          "damage": "",
+          "art": "",
+          "range": "",
+          "description": "-",
+          "traits": "Conmocionante",
+          "cost": null,
+          "defense": "6"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Bola de fuego",
+          "damage": "",
+          "art": "/retratos/fb7a39fde374c384fee9e59c.webp",
+          "range": "Arma",
+          "description": "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London, took a 1914 Cicero translation and scrambled it to make dummy text for Letraset's Body Type sheets.",
+          "traits": "",
+          "cost": null,
+          "defense": null
+        }
+      ]
+    },
+    {
+      "id": "roguelite-enemy--X0gT19N2s",
+      "name": "trol",
+      "art": "/retratos/c2b2f55583752604cd8dd160.webp",
+      "description": "Describe su aspecto, comportamiento y papel durante el encuentro.",
+      "rarity": "poco-comun",
+      "stats": {
+        "cd": {
+          "max": 6,
+          "current": 6
+        },
+        "ofensiva": {
+          "current": 4,
+          "max": 4
+        },
+        "iniciativa": {
+          "current": 6,
+          "max": 6
+        },
+        "vida": {
+          "current": 10,
+          "max": 10
+        },
+        "movimiento": {
+          "current": 2,
+          "max": 2
+        }
+      },
+      "threat": "",
+      "order": 1,
+      "equipment": [
+        {
+          "name": "Garras de Nox",
+          "damage": "1d4 Físico",
+          "art": "",
+          "range": "Cercano",
+          "description": "-",
+          "traits": "crítico, sincro, elusión, destreza",
+          "cost": 1,
+          "defense": null
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Regeneración",
+          "damage": "",
+          "art": "",
+          "range": "Toque",
+          "description": "Una vez por ronda, recupera 1 de vida.",
+          "traits": "Regeneración",
+          "cost": null,
+          "defense": null
+        },
+        {
+          "name": "Rabia",
+          "damage": "",
+          "art": "",
+          "range": "Toque",
+          "description": "Cada vez que un Goblin aliado es eliminado, la Rabia del Troll aumenta un grado. Al comienzo de cada ronda genera su dado de Amenaza según los Goblins muertos: 1 → d4 · 2 → d6 · 3+ → d8. Ese dado se recupera cada ronda y funciona como Amenaza normal: puede potenciar ataque, movimiento o defensa.",
+          "traits": "",
+          "cost": null,
+          "defense": null
+        }
+      ]
+    },
+    {
+      "id": "roguelite-enemy-28RrYkTm8r",
+      "name": "Ogro",
+      "art": "/retratos/31afd81e5875ca3a199753a1.webp",
+      "description": "Describe su aspecto, comportamiento y papel durante el encuentro.",
+      "rarity": "poco-comun",
+      "stats": {
+        "iniciativa": {
+          "current": 6,
+          "max": 6
+        },
+        "vida": {
+          "current": 15,
+          "max": 15
+        },
+        "cd": {
+          "current": 6,
+          "max": 6
+        },
+        "movimiento": {
+          "current": 2,
+          "max": 2
+        },
+        "ofensiva": {
+          "max": 4,
+          "current": 4
+        }
+      },
+      "threat": "",
+      "order": 2,
+      "equipment": [],
+      "abilities": []
+    },
+    {
+      "id": "roguelite-enemy-S9MuwB4mG2",
+      "name": "Cíclope",
+      "art": "/retratos/31c019a0e8464ab78c478f0f.webp",
+      "description": "Describe su aspecto, comportamiento y papel durante el encuentro.",
+      "rarity": "poco-comun",
+      "stats": {
+        "movimiento": {
+          "current": 2,
+          "max": 2
+        },
+        "ofensiva": {
+          "max": 5,
+          "current": 5
+        },
+        "cd": {
+          "max": 6,
+          "current": 6
+        },
+        "vida": {
+          "current": 20,
+          "max": 20
+        },
+        "iniciativa": {
+          "current": 5,
+          "max": 5
+        }
+      },
+      "threat": "",
+      "order": 3,
+      "equipment": [],
+      "abilities": []
+    }
+  ]
+}

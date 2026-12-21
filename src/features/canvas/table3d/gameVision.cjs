@@ -308,6 +308,9 @@ function projectGame(state, seatId = null) {
       ]) {
         if (copy[key] && !ids.has(copy[key])) delete copy[key];
       }
+      delete copy.loot;
+      if (copy.lootLaunch && !ids.has(copy.lootLaunch.targetId))
+        delete copy.lootLaunch;
       return [p.id, copy];
     })
   );

@@ -1,5 +1,6 @@
 import { applyCampaignImpact, getCampaignArmorRd, syncCampaignToken, switchEnemySystem } from '../campaignSystem';
 import { createCanvasCombatState, markParticipantActed, setEnemyActionStatus, startNextRound, submitActionDice } from '../combat/canvasCombatState';
+import { chooseCampaignMapAppearance } from '../../campaign/tokenAppearance';
 
 const character = { id: 'yerma', owner: 'Ada', name: 'Yerma', profileType: 'campaignCharacter',
   campaignSheet: { vida: { current: 53, max: 60 }, mente: { current: 8, max: 12 }, movilidad: 3,
@@ -33,6 +34,52 @@ test('switching enemy systems restores each set of resources without converting 
   const rogue = switchEnemySystem(edited, 'roguelite');
   expect(rogue.stats).toEqual(enemy.stats);
   expect(switchEnemySystem(rogue, 'campaign').stats.vida).toEqual({ current: 38, max: 50 });
+});
+
+test('piece artwork survives re-entry, follows the three forms and stays independent of other copies', () => {
+  const base = { id: 'first', isCircular: true, x: 99, y: 21 };
+  const forms = {
+    yerma: '/custom-yerma.webp', taiga: '/custom-taiga.webp', tundra: '/campaign-tokens/tundra.webp',
+  };
+  const actor = { ...character, avatar: '/yerma-head.webp', personalityPortraits: { taiga: { avatar: '/taiga-head.webp' } } };
+  const first = syncCampaignToken(base, actor);
+  const second = { ...first, id: 'other-copy' };
+  expect(first).toMatchObject({ img: actor.avatar, portrait: actor.avatar, isCircular: true });
+  const selected = chooseCampaignMapAppearance(first, actor, 'yerma', 'token', { yerma: forms.yerma, taiga: forms.taiga });
+  expect(Object.keys(selected).sort()).toEqual(['campaignMapAppearance', 'img', 'isCircular', 'portrait']);
+  const reloaded = JSON.parse(JSON.stringify({ ...first, ...selected }));
+  for (const [form, sprite] of Object.entries(forms)) {
+    const formActor = { ...actor, campaignSheet: { ...actor.campaignSheet, activePersonality: form } };
+    const head = { yerma: actor.avatar, taiga: '/taiga-head.webp', tundra: '/yerma/Tundra.webp' }[form];
+    const figure = syncCampaignToken(reloaded, formActor, {}, { preserveTokenState: true });
+    expect(figure).toMatchObject({ img: sprite, portrait: head, isCircular: false, x: 99, y: 21, stats: first.stats });
+    expect(syncCampaignToken(second, formActor)).toMatchObject({ img: head, portrait: head, isCircular: true });
+    const back = chooseCampaignMapAppearance(figure, formActor, form, 'portrait', {});
+    expect(syncCampaignToken({ ...figure, ...back }, formActor)).toMatchObject({ img: head, isCircular: true });
+  }
+});
+
+test('an ordinary character uses its own uploaded figure or Yuuzu’s default', () => {
+  const actor = { id: 'yuuzu-id', name: 'Yuuzu', avatar: '/yuuzu-head.webp' };
+  const token = syncCampaignToken({ id: 'piece', isCircular: true }, actor);
+  expect(chooseCampaignMapAppearance(token, actor, 'default', 'token', {})).toMatchObject({
+    img: '/campaign-tokens/yuuzu.webp', portrait: actor.avatar, isCircular: false,
+  });
+  const other = { id: 'other-id', name: 'Nico', avatar: '/nico-head.webp' };
+  expect(chooseCampaignMapAppearance(token, other, 'default', 'token', {})).toBeNull();
+  expect(chooseCampaignMapAppearance(token, other, 'default', 'token', { default: '/nico-figure.webp' }))
+    .toMatchObject({ img: '/nico-figure.webp', portrait: other.avatar, isCircular: false });
+});
+
+test('replacing the library art affects existing pieces only when selected again', () => {
+  const actor = { id: 'yuuzu-id', name: 'Yuuzu', avatar: '/head.webp' };
+  const token = syncCampaignToken({ id: 'pieza', isCircular: true }, actor);
+  const old = chooseCampaignMapAppearance(token, actor, 'default', 'token', { default: '/primera.webp' });
+  const copy = { ...token, ...old };
+  const replacement = chooseCampaignMapAppearance(copy, actor, 'default', 'token', { default: '/segunda.webp' });
+  expect(replacement.img).toBe('/segunda.webp');
+  expect(syncCampaignToken(copy, actor).img).toBe('/primera.webp');
+  expect(chooseCampaignMapAppearance(copy, actor, 'default', 'token', {}).img).toBe('/primera.webp');
 });
 
 test('campaign defense is independent and refreshes on the enemy turn, not at round reset', () => {

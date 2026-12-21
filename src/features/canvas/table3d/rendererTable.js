@@ -3,7 +3,14 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { buildTableInput } from './rendererInput';
 import { makeDestinationTile, PATIO_ANGLE, MAX_ANGLE } from './patioMovement';
+import { isPawn, patioPieceMotion, stepPatioPiece, usesPatioMotion } from './patioPieceMotion';
 import { createTableAudio } from './rendererAudio';
+import { createPatioBag } from './patioBag';
+import { makePatioFracture, posePatioStrike, stepPatioFracture } from './patioFracture';
+import {
+  groundedLootHeight, releaseLoot, restLoot, savedLootPose,
+  scheduleLootDrop, settleLootDrops, startLootDrops, trackLootGrip,
+} from './patioLootDynamics';
 import { createSmokeSurface, makeSightVeil } from './tableAtmosphere';
 import { SurfaceLibrary, mapSkin } from './rendererSurfaces';
 import {
@@ -14,7 +21,6 @@ import {
   makeShadow,
   clearGroup,
   pieceHeight,
-  tokenFragments,
   makeImpact,
 } from './rendererObjects';
 import {
@@ -27,6 +33,8 @@ import {
 import { drawFlat } from './rendererFallback';
 import { updatePawnMark } from './patioMedallions';
 import {
+  MAP_DICE_GROUP,
+  patioDiceEdges,
   patioWorld,
   tableMaterial,
   weighDie,
@@ -42,6 +50,7 @@ const {
   MAT_WIDTH,
   MAT_DEPTH,
 } = require('./gamePieces.js');
+const { LOOT_STEP, lootKind, makeLootBody } = require('./gameLoot.js');
 
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const axisY = new THREE.Vector3(0, 1, 0);
@@ -59,7 +68,7 @@ const hiddenByBag = (pieces, p) => {
   }
   return false;
 };
-function visibleInScene(game, p) {
+function visibleInScene(game, p, selectedEnemyId) {
   let current = p;
   const seen = new Set();
   while (current?.parentId && !seen.has(current.id)) {
@@ -69,9 +78,10 @@ function visibleInScene(game, p) {
   return (
     current &&
     !(current.kind === 'enemy' && current.defeated) &&
-    !(p.role === 'enemy' && !p.rolled && game.pieces[p.sourceId]?.defeated) &&
+    !(p.role === 'enemy' && p.parentId === p.sourceId && !p.assignedTo &&
+      p.sourceId !== selectedEnemyId) &&
     (!current.sceneId || current.sceneId === game.sceneId) &&
-    !hiddenByBag(game.pieces, p)
+    (!hiddenByBag(game.pieces, p) || (lootKind(p) && game.pieces[p.parentId]?.kind === 'bag'))
   );
 }
 
@@ -104,7 +114,8 @@ const skinKey = (p) =>
     p.dice,
     p.sides,
     p.role,
-    p.open,
+    p.kind === 'bag' ? '' : p.open,
+    p.lootKind,
     p.maxLife,
     p.isBarbarian,
     p.kind === 'mat' ? '' : p.defense,
@@ -133,6 +144,8 @@ export class PhysicalTable {
     this.views = new Map();
     this.objects = new Map();
     this.active = new Map();
+    this.lootDrops = new Map();
+    this.strikes = new Map();
     this.disposed = false;
     this.dirty = 2;
     this.clock = 0;
@@ -143,6 +156,7 @@ export class PhysicalTable {
     this.audio = createTableAudio();
     this.audio.mute(props.muted);
     this.physics = patioWorld();
+    this.resizeDiceEdges = patioDiceEdges(this.physics);
     const context = canvas.getContext('webgl2', {
       alpha: false,
       antialias: true,
@@ -206,6 +220,7 @@ export class PhysicalTable {
     this.toolMark.renderOrder = 6;
     this.scene.add(this.toolMark);
     this.input = buildTableInput(this);
+    this.bag = createPatioBag(this);
     this.resizeObserver =
       typeof ResizeObserver === 'function'
         ? new ResizeObserver(() => this.resize())
@@ -231,6 +246,7 @@ export class PhysicalTable {
         this.fading ||
         atmospheric ||
         this.effects.size ||
+        this.lootDrops.size ||
         this.remoteActive()
       )
         this.step(dt);
@@ -273,6 +289,7 @@ export class PhysicalTable {
       this.canvas.height = this.size.h * dpr;
     }
     this.camera();
+    this.bag?.place(true);
   }
   camera() {
     const h = this.viewSpan / this.zoom,
@@ -453,6 +470,11 @@ export class PhysicalTable {
       !!this.airborne?.size
     );
   }
+  toggleEnemyDice(piece) {
+    if (this.props.seatId !== 'master' || piece.kind !== 'enemy') return;
+    this.selectedEnemyId = this.selectedEnemyId === piece.id ? null : piece.id;
+    this.update(this.props);
+  }
   update(next) {
     const prior = this.props,
       previousGame = this.game;
@@ -463,9 +485,11 @@ export class PhysicalTable {
       s = g.scenes[g.sceneId];
     if (!s) return;
     this.cellAspect = Number(s.cellAspect) || 1;
+    this.resizeDiceEdges(this.metricX(s.cols), s.rows);
     const sceneChanged = this.currentScene !== g.sceneId;
     const nextView = g.sceneId + '|' + next.seatId,
       changedView = this.viewId !== nextView;
+    if (changedView) this.selectedEnemyId = null;
     if (changedView && this.viewId)
       this.views.set(this.viewId, {
         center: this.target.clone(),
@@ -576,24 +600,41 @@ export class PhysicalTable {
       this.fogKey = fogKey;
     }
     const keys = new Set();
+    const lootImpactTimes = new Map();
+    const resolved = g.attacks || [];
+    if (changedView) {
+      for (const id of this.lootDrops.keys()) restLoot(this.objects.get(id));
+      this.lootDrops.clear();
+      this.strikes.clear();
+    }
     for (const stored of Object.values(g.pieces)) {
       const dims = patioDimensions(stored, g.pieces[stored.parentId]);
       const p = dims ? { ...stored, ...dims } : stored;
       const fallen = this.objects.get(p.id);
-      if (p.kind === 'enemy' && p.defeated && fallen && !fallen.p.defeated) {
-        const fragments = tokenFragments(p, fallen.node.userData.texture);
-        fragments.position.copy(fallen.node.position);
-        this.scene.add(fragments);
-        this.effects.set(p.id, {
-          node: fragments,
-          start: this.clock,
-          kind: 'fracture',
+      if (!changedView && p.kind === 'enemy' && p.defeated && fallen && !fallen.p.defeated) {
+        const attack = resolved.findLast((a) => a.status === 'resolved' && a.targetId === p.id && a.damage > 0);
+        const source = attack && this.objects.get(attack.attackerId);
+        const origin = source?.node.position;
+        const at = fallen.node.position;
+        const dx = origin ? at.x - origin.x : 1, dz = origin ? at.z - origin.z : 0;
+        const distance = Math.hypot(dx, dz);
+        const direction = distance > 0 ? { x: dx / distance, z: dz / distance } : { x: 1, z: 0 };
+        const melee = source && distance < 1.7 && !this.reduceMotion && !attack.penalty &&
+          !attack.weaponIds?.some((id) => g.pieces[id]?.range > 1);
+        const delay = melee ? 0.255 : 0;
+        if (melee) this.strikes.set(source.p.id, {
+          start: this.clock, width: source.p.width, distance, direction,
+          separation: 0.86 * (source.p.width + p.width) / 2,
         });
+        const effect = makePatioFracture(this, fallen, direction, delay);
+        this.scene.add(effect.node);
+        this.effects.set(p.id, effect);
+        lootImpactTimes.set(p.id, delay);
       } else if (!p.defeated && this.effects.get(p.id)?.kind === 'fracture') {
         clearGroup(this.effects.get(p.id).node);
         this.effects.delete(p.id);
       }
-      if (!visibleInScene(g, p)) continue;
+      if (!visibleInScene(g, p, this.selectedEnemyId)) continue;
       keys.add(p.id);
       const key = skinKey(p);
       let o = this.objects.get(p.id);
@@ -602,26 +643,29 @@ export class PhysicalTable {
         const node = makePiece(this.lib, p),
           h = pieceHeight(p),
           radius = node.userData.radius;
+        const kind = lootKind(p);
         let shape;
         if (p.kind === 'die') shape = dieShape(p.sides, radius);
         else if (
-          ['coin', 'enemy', 'token'].includes(p.kind) &&
+          ['enemy', 'token'].includes(p.kind) &&
           Math.abs(p.width - p.depth) < 0.001
         )
           shape = new CANNON.Cylinder(p.width / 2, p.width / 2, h, 16);
-        else
+        else if (!kind)
           shape = new CANNON.Box(
             new CANNON.Vec3(p.width / 2, h / 2, p.depth / 2)
           );
-        const body = new CANNON.Body({
+        const body = kind ? makeLootBody(kind, this.physics.lootMaterials[kind], true) : new CANNON.Body({
           mass: 0,
           shape,
           allowSleep: true,
-          material: tableMaterial(p.kind === 'die'),
+          material: tableMaterial(p.kind === 'die', ['mat', 'box', 'bag'].includes(p.kind)),
         });
         body.userData = { id: p.id };
-        body.angularDamping = 0.3;
-        body.linearDamping = 0.21;
+        if (!kind) {
+          body.angularDamping = 0.3;
+          body.linearDamping = 0.21;
+        }
         this.physics.addBody(body);
         this.scene.add(node);
         const shadow = makeShadow(this.lib, p.width, p.depth);
@@ -629,6 +673,11 @@ export class PhysicalTable {
         o = { p, key, node, body, h, shadow, shape };
         this.objects.set(p.id, o);
         body.addEventListener('collide', (e) => this.contact(o, e));
+      }
+      if (this.lootDrops.has(p.id) &&
+          (!p.lootLaunch || p.parentId || next.remoteGrabs?.[p.id])) {
+        this.lootDrops.delete(p.id);
+        restLoot(o);
       }
       if (
         o.p.parentId &&
@@ -685,6 +734,13 @@ export class PhysicalTable {
     }
     for (const id of [...this.objects.keys()])
       if (!keys.has(id)) this.remove(id);
+    if (!changedView && lootImpactTimes.size) {
+      for (const o of this.objects.values()) {
+        const launch = o.p.lootLaunch;
+        if (launch && !previousGame.pieces[o.p.id] && lootImpactTimes.has(launch.targetId))
+          scheduleLootDrop(this, o, lootImpactTimes.get(launch.targetId));
+      }
+    }
     if (this.ready && !sceneChanged && previousGame !== g)
       for (const attack of Object.values(g.attacks || {})) {
         if (
@@ -705,11 +761,12 @@ export class PhysicalTable {
         this.scene.add(node);
         this.effects.set('impact:' + attack.id, {
           node,
-          start: this.clock,
+          start: this.clock + (lootImpactTimes.get(attack.targetId) || 0),
           kind: 'impact',
           text,
           height: node.position.y,
         });
+        node.visible = !lootImpactTimes.get(attack.targetId);
       }
     if (sceneChanged)
       for (const [id, effect] of this.effects) {
@@ -752,12 +809,19 @@ export class PhysicalTable {
       this.focus('seat', next.seatId);
     this.ownMatId = seatNow;
     this.ready = true;
+    this.bag.sync();
     this.input?.survey.sync();
     if (changedView) {
       this.landings.clear();
-      this.destinationTile.visible = false;
+      this.destinationTile.userData.reset();
+      for (const o of this.objects.values()) {
+        o.patioMotion = null;
+        o.remotePosition = null;
+        o.remoteOrientation = null;
+      }
     }
     this.positionAll(1);
+    this.bag.place();
     this.invalidate();
   }
   remove(id) {
@@ -769,31 +833,37 @@ export class PhysicalTable {
     clearGroup(o.node);
     clearGroup(o.shadow);
     this.active.delete(id);
+    this.lootDrops.delete(id);
+    this.strikes.delete(id);
     this.objects.delete(id);
   }
   contact(o, event) {
-    if (this.disposed || (!this.active.size && !this.drag)) return;
+    if (this.disposed || (!this.active.size && !this.drag && !this.lootDrops.size)) return;
     const speed = Math.abs(event.contact?.getImpactVelocityAlongNormal() || 0);
     if (speed > 0.5) {
       const peer = this.objects.get(event.body?.userData?.id);
-      this.audio.play(
-        o.p.kind === 'die'
-          ? peer?.p.kind === 'die'
-            ? 'dice'
-            : peer
-              ? 'wood'
-              : 'stone'
-          : 'wood',
-        Math.min(1, speed / 6)
-      );
+      const coin = o.p.kind === 'coin' || peer?.p.kind === 'coin';
+      if (coin && speed >= 0.72) {
+        this.audio.play('coin', Math.min(0.35, speed * 0.075));
+      } else if (!coin) {
+        this.audio.play(
+          o.p.kind === 'die'
+            ? peer?.p.kind === 'die'
+              ? 'dice'
+              : peer ? 'wood' : 'stone'
+            : 'wood',
+          Math.min(1, speed / 6)
+        );
+      }
     }
-    // Free dice resting on a ledger can be knocked loose by another piece.
+    // Loose dice and loot can be knocked aside by another physical piece.
     // Acquire their own lease before committing the incidental displacement.
     if (
       !event.body?.userData?.id ||
-      o.p.kind !== 'die' ||
+      (o.p.kind !== 'die' && !lootKind(o.p)) ||
       o.p.parentId ||
       this.active.has(o.p.id) ||
+      this.lootDrops.has(o.p.id) ||
       this.drag?.id === o.p.id ||
       speed < 0.7
     )
@@ -826,6 +896,18 @@ export class PhysicalTable {
     if (node.userData.rings)
       updatePawnMark(node, p.hidden, !p.parentId && this.game.turnId === p.id);
     const landing = this.landings.get(p.id);
+    const loot = lootKind(p);
+    const dropping = this.lootDrops.get(p.id);
+    const inBag = loot && this.game.pieces[p.parentId]?.kind === 'bag';
+    const hidden = (inBag && !held && !landing && !Number.isFinite(remote?.x) && !this.active.has(p.id)) ||
+      (dropping && dropping.started === null);
+    node.visible = !hidden;
+    if (hidden) {
+      body.collisionFilterMask = 0;
+      o.shadow.visible = false;
+      return;
+    }
+    const physicalGrip = usesPatioMotion(p);
     const settling = landing && !held && !this.active.has(p.id);
     const parent =
       !settling &&
@@ -833,6 +915,14 @@ export class PhysicalTable {
       !this.active.has(p.id) &&
       this.objects.get(p.parentId);
     if (parent) this.pose(parent, visited);
+    if (dropping || (loot && held?.loot)) {
+      node.position.copy(body.position);
+      node.quaternion.copy(body.quaternion);
+      this.shadow(o);
+      node.updateMatrixWorld(true);
+      return;
+    }
+    if (loot && !this.active.has(p.id)) body.collisionFilterMask = -1;
     const flight = this.airborne?.get(p.id);
     if (advanceDrawer(o, this.dt, this.reduceMotion)) this.invalidate();
     if (node.userData.grip) {
@@ -853,14 +943,12 @@ export class PhysicalTable {
       // Polling can deliver several old snapshots between pointerup and the
       // accepted move. Keep this one object at the hand until its own receipt.
       if (!settled && !landing.rejected) {
-        node.position.lerp(landing.at, this.reduceMotion ? 1 : 0.44);
+        if (physicalGrip) this.applyPatioMotion(o, landing.at, landing.level);
+        else node.position.lerp(landing.at, this.reduceMotion ? 1 : 0.44);
         body.position.copy(node.position);
         body.quaternion.copy(node.quaternion);
-        o.shadow.position.set(
-          node.position.x + 0.05,
-          0.036,
-          node.position.z + 0.065
-        );
+        body.aabbNeedsUpdate = true;
+        this.shadow(o);
         node.updateMatrixWorld(true);
         if (node.position.distanceToSquared(landing.at) > 0.00001)
           this.invalidate();
@@ -915,12 +1003,16 @@ export class PhysicalTable {
           !p.parentId &&
           Array.isArray(p.orientation) &&
           p.orientation.length === 4;
-      const stand = die
+      const stand = loot
+        ? savedLootPose(o, remote?.orientation)
+        : die
         ? stored
           ? savedDiePose(p.sides, p.value, p.orientation)
           : dieAttitude(p.sides, p.value || (p.sides === 6 ? 5 : p.sides))
         : new THREE.Quaternion();
-      const support = die
+      const support = loot
+        ? groundedLootHeight(o, stand)
+        : die
         ? dieSupport(p.sides, stand, node.userData.radius)
         : h * 0.5;
       const lift = held && held.moving ? 0.31 : 0;
@@ -963,14 +1055,16 @@ export class PhysicalTable {
         base = new THREE.Vector3(
           w?.x || 0,
           remoteHeight ??
-            support + 0.026 + supportTop + lift + (outside ? 0.16 : 0),
+            support + (loot ? 0 : 0.026) + supportTop + lift + (outside ? 0.16 : 0),
           w?.z || 0
         );
         node.quaternion
-          .setFromAxisAngle(axisY, stored ? 0 : p.yaw || 0)
+          .setFromAxisAngle(axisY, stored || (loot && p.orientation) ? 0 : p.yaw || 0)
           .multiply(stand);
       }
       if (outside) {
+        o.patioMotion = null;
+        o.remoteRolling = remote.rolling;
         o.remotePosition ??= node.position.clone();
         base = o.remotePosition.lerp(
           base,
@@ -992,10 +1086,27 @@ export class PhysicalTable {
           );
         }
       } else {
+        if (physicalGrip && o.remotePosition && !o.remoteRolling) {
+          o.patioMotion = patioPieceMotion(node.position);
+          o.patioMotion.held = true;
+        }
         o.remotePosition = null;
         o.remoteOrientation = null;
       }
-      if (held?.moving) {
+      if (held?.moving && physicalGrip) {
+        const clearance = die
+          ? (this.reduceMotion ? 0.045 : 0.23)
+          : (this.reduceMotion ? 0.24 : 0.48);
+        const dieRest = die
+          ? dieSupport(p.sides, held.level, node.userData.radius) + this.supportBelow(p, held.point)
+          : support;
+        base.y = dieRest + 0.026 + clearance;
+        this.applyPatioMotion(o, base, held.level, held);
+        base = node.position;
+      } else if (!outside && o.patioMotion) {
+        this.applyPatioMotion(o, base, node.quaternion);
+        base = node.position;
+      } else if (held?.moving) {
         if (!held.display) held.display = node.position.clone();
         held.display.lerp(base, 0.37);
         base = held.display;
@@ -1036,16 +1147,71 @@ export class PhysicalTable {
       body.quaternion.copy(node.quaternion);
       body.aabbNeedsUpdate = true;
     }
+    const blow = this.strikes.get(p.id);
+    if (blow && !held && !this.active.has(p.id)) {
+      if (!posePatioStrike(node, blow, this.clock)) this.strikes.delete(p.id);
+    }
+    this.shadow(o, parent);
+    node.updateMatrixWorld(true);
+  }
+  shadow(o, parent) {
+    const { node, h, shadow } = o;
     const liftAbove = Math.max(0, node.position.y - h * 0.5);
-    o.shadow.visible = !parent;
-    o.shadow.position.set(
+    shadow.visible = !parent || Boolean(o.patioMotion);
+    shadow.position.set(
       node.position.x + 0.052 + liftAbove * 0.15,
       0.036,
       node.position.z + 0.065 + liftAbove * 0.2
     );
-    o.shadow.scale.set(1 + liftAbove * 0.13, 1 + liftAbove * 0.13, 1);
-    o.shadow.material.opacity = clamp(0.65 - liftAbove * 0.24, 0.16, 0.65);
-    node.updateMatrixWorld(true);
+    shadow.scale.set(1 + liftAbove * 0.13, 1 + liftAbove * 0.13, 1);
+    shadow.material.opacity = clamp(0.65 - liftAbove * 0.24, 0.16, 0.65);
+  }
+  applyPatioMotion(o, target, rotation, grip) {
+    const { p, node } = o;
+    const holding = Boolean(grip);
+    const die = p.kind === 'die';
+    const motion = o.patioMotion ??= patioPieceMotion(node.position);
+    node.quaternion.copy(rotation);
+    if (motion.frame !== this.clock) {
+      motion.frame = this.clock;
+      const { resting, impact } = stepPatioPiece(motion, target, {
+        held: holding, die, reduced: this.reduceMotion, dt: this.dt || 1 / 60,
+      });
+      if (impact) this.audio.play(die ? 'stone' : 'wood', Math.min(0.62, impact / 5));
+      if (resting) {
+        o.patioMotion = null;
+        node.position.copy(target);
+        return;
+      }
+    }
+    const scale = die ? node.userData.radius : 1;
+    const gripLimit = die ? 0.85 : 0.42;
+    const gripX = holding ? clamp(-grip.offset.x / scale, -gripLimit, gripLimit) : 0;
+    const gripZ = holding ? clamp(-grip.offset.z / scale, -gripLimit, gripLimit) : 0;
+    const pitchBias = die ? gripZ * 0.2 : holding ? 0.11 * (1 + gripZ * 3) : 0;
+    const rollBias = die ? gripX * 0.23 : holding ? 0.11 * (0.7 + gripX * 3) : 0;
+    const easeMotion = this.reduceMotion ? 0.2 : 1;
+    const tiltLimit = die ? 0.48 : 0.46;
+    const tilt = new THREE.Euler(
+      clamp(motion.leanZ + pitchBias, -tiltLimit, tiltLimit) * easeMotion,
+      die ? clamp((motion.vx * gripZ - motion.vz * gripX) * 0.03, -0.28, 0.28) * easeMotion : 0,
+      clamp(-motion.leanX - rollBias, -tiltLimit, tiltLimit) * easeMotion
+    );
+    if (die && !holding && motion.rotation) {
+      if (motion.rotationFrame !== this.clock) {
+        motion.rotationFrame = this.clock;
+        motion.rotation.slerp(rotation, 1 - Math.exp(-(this.dt || 1 / 60) * 22));
+      }
+      node.quaternion.copy(motion.rotation);
+    } else {
+      node.quaternion.premultiply(new THREE.Quaternion().setFromEuler(tilt));
+      if (die && holding) {
+        motion.rotation ??= new THREE.Quaternion();
+        motion.rotation.copy(node.quaternion);
+      }
+    }
+    node.position.set(motion.x, motion.y, motion.z);
+    this.invalidate();
   }
   positionAll() {
     const visited = new Set();
@@ -1125,7 +1291,7 @@ export class PhysicalTable {
       )
         h = Math.max(h, other.node.position.y + other.h * 0.5);
     }
-    return h + coinsBelow * 0.061;
+    return h + coinsBelow * 0.033;
   }
   hits(px, py, exclude) {
     const ray = this.rayAt(px, py),
@@ -1168,7 +1334,8 @@ export class PhysicalTable {
       best = 17;
     for (const candidate of this.objects.values()) {
       if (
-        !['die', 'health', 'ember', 'trait', 'coin'].includes(candidate.p.kind)
+        !candidate.node.visible ||
+        !['die', 'health', 'ember', 'trait', 'coin', 'loot'].includes(candidate.p.kind)
       )
         continue;
       const position = candidate.node.position,
@@ -1194,6 +1361,8 @@ export class PhysicalTable {
   destination(px, py, id) {
     const carried = this.objects.get(id)?.p;
     if (!carried) return {};
+    const bag = this.bag.destination(carried, { x: px, y: py });
+    if (bag) return bag;
     for (const o of this.hits(px, py, id)) {
       const p = o.p;
       if (
@@ -1205,7 +1374,7 @@ export class PhysicalTable {
         ['bag', 'box'].includes(p.kind) &&
         !['bag', 'box', 'mat', 'token', 'enemy'].includes(carried.kind)
       )
-        return { parentId: p.id };
+        return (p.id === this.bag.id && this.bag.destination(carried)) || { parentId: p.id };
       const slotList = getSlots(p);
       if (!slotList.length) continue;
       const pos = this.worldAt(px, py, o.node.position.y + o.h / 2);
@@ -1257,12 +1426,11 @@ export class PhysicalTable {
     this.highlight.visible = true;
     this.invalidate();
   }
-  previewPawn(id, pixel, hit) {
+  previewPawn(id, point, hit) {
     const item = this.objects.get(id)?.p;
     const target = this.objects.get(hit?.targetId)?.p;
-    const movingPawn = item && (item.kind === 'token' || item.kind === 'enemy');
     const at =
-      movingPawn && !hit?.parentId && this.worldAt(pixel.x, pixel.y, 0.03);
+      isPawn(item) && !hit?.parentId && point;
     this.destinationTile.userData.select(
       this,
       at,
@@ -1270,7 +1438,15 @@ export class PhysicalTable {
     );
   }
   async dropFromHand(command, o, at) {
-    const landing = { at, revision: null, rejected: false };
+    const level = lootKind(o.p) ? o.node.quaternion.clone()
+      : o.p.kind === 'die'
+      ? savedDiePose(o.p.sides, command.value ?? o.p.value, command.orientation || o.node.quaternion.toArray())
+      : new THREE.Quaternion().setFromAxisAngle(axisY, o.p.yaw || 0);
+    if (o.p.kind === 'die' && command.type === 'drop' && !command.parentId &&
+        !command.targetId && !this.active.has(o.p.id)) {
+      at.y = dieSupport(o.p.sides, level, o.node.userData.radius) + this.supportBelow(o.p, at) + 0.026;
+    }
+    const landing = { at, level, revision: null, rejected: false };
     this.landings.set(o.p.id, landing);
     this.invalidate();
     try {
@@ -1298,17 +1474,32 @@ export class PhysicalTable {
       body = o.body;
     if (this.active.has(id)) return;
     body.type = CANNON.Body.DYNAMIC;
-    if (o.p.kind === 'die') {
+    const loot = lootKind(o.p);
+    if (loot) {
+      releaseLoot(this, o, velocity);
+    } else if (o.p.kind === 'die') {
       const finish = o.node.userData.die?.finish || 'amber';
-      weighDie(body, o.p.sides, finish, o.node.userData.radius);
-    } else {
+      const radius = o.node.userData.radius;
+      weighDie(body, o.p.sides, finish, radius);
+      const scene = this.game.scenes[this.game.sceneId];
+      const width = this.metricX(scene.cols);
+      if (roll && body.position.x >= 0 && body.position.x <= width &&
+          body.position.z >= 0 && body.position.z <= scene.rows) {
+        body.collisionFilterGroup = MAP_DICE_GROUP;
+        const margin = radius + 0.02;
+        body.position.x = clamp(body.position.x, margin, Math.max(margin, width - margin));
+        body.position.z = clamp(body.position.z, margin, Math.max(margin, scene.rows - margin));
+      }
+    } else if (!loot) {
       body.mass = o.p.kind === 'mat' ? 2.4 : 0.39;
       body.updateMassProperties();
       body.sleepTimeLimit = 0.22;
       body.sleepSpeedLimit = 0.12;
     }
     body.wakeUp();
-    if (roll) {
+    if (loot) {
+      // The release already carries the angular and linear impulse of the hand.
+    } else if (roll) {
       spinDie(body, velocity);
     } else {
       const speed = Math.hypot(velocity.x, velocity.z);
@@ -1322,14 +1513,15 @@ export class PhysicalTable {
     }
     if (o.p.kind === 'mat') body.angularFactor.set(0, 1, 0);
     body.aabbNeedsUpdate = true;
-    const flight = { o, roll, start: this.clock, lastPing: 0, pending: false };
+    const flight = { o, roll, start: this.clock, lastPing: 0, quiet: 0, pending: false };
     if (roll && o.node.userData.pair) {
       flight.pairBodies = o.node.userData.pair.map((mesh, i) => {
         const radius = mesh.userData.die.radius,
           die = new CANNON.Body({ mass: 0.07, shape: dieShape(10, radius) });
         die.position.copy(body.position);
         die.position.x += o.node.userData.radius * (i ? 0.57 : -0.57);
-        die.quaternion.copy(mesh.quaternion);
+        body.quaternion.mult(mesh.quaternion, die.quaternion);
+        die.collisionFilterGroup = body.collisionFilterGroup;
         die.velocity.copy(body.velocity);
         die.velocity.x += i ? 0.17 : -0.17;
         weighDie(die, 10, mesh.userData.die.finish, radius);
@@ -1373,16 +1565,21 @@ export class PhysicalTable {
       z: body.position.z,
     };
     if (roll) c.value = value;
-    if (p.kind === 'die') c.orientation = q.toArray();
+    const loot = lootKind(p);
+    if (loot || p.kind === 'die') c.orientation = q.toArray();
     if (faces) c.percentileOrientation = faces.map((v) => v.toArray());
     if (p.kind !== 'die')
       c.yaw = new THREE.Euler().setFromQuaternion(q, 'YXZ').y;
-    this.send(c, p.id).finally(() => {
+    const sent = loot || p.kind === 'die'
+      ? this.dropFromHand(c, o, o.node.position.clone())
+      : this.send(c, p.id);
+    sent.finally(() => {
       if (f.pairBodies)
         for (const b of f.pairBodies) {
           if (b.world) this.physics.removeBody(b);
         }
       body.collisionFilterMask = -1;
+      body.collisionFilterGroup = 1;
       body.type = CANNON.Body.STATIC;
       body.mass = 0;
       body.updateMassProperties();
@@ -1396,34 +1593,24 @@ export class PhysicalTable {
     this.dt = dt;
     this.clock += dt;
     for (const [id, effect] of this.effects) {
+      if (effect.kind === 'fracture') {
+        if (stepPatioFracture(effect, dt, this)) {
+          clearGroup(effect.node);
+          this.effects.delete(id);
+        }
+        continue;
+      }
       const t = this.clock - effect.start;
+      if (t < 0) continue;
       if (t > 1.22) {
         clearGroup(effect.node);
         this.effects.delete(id);
         continue;
       }
       const opacity = clamp((1.22 - t) / 0.4, 0, 1);
-      if (effect.kind === 'impact') {
-        effect.node.material.opacity = opacity;
-        effect.node.position.y = effect.height + 0.3 * (1 - Math.exp(-t * 3.8));
-      } else {
-        for (const shard of effect.node.children) {
-          const { centerX, centerZ, mid, index } = shard.userData;
-          const distance =
-            (0.28 + 0.041 * (index % 3)) * (1 - Math.exp(-t * 4.2));
-          shard.position.set(
-            centerX + Math.cos(mid) * distance,
-            Math.max(0, t * (1.6 + 0.23 * (index % 3)) - 4.3 * t * t),
-            centerZ + Math.sin(mid) * distance
-          );
-          shard.rotation.set(
-            0.31 * Math.sin(t * Math.PI * 2.3) * Math.exp(-t * 3),
-            distance * (index % 2 ? 1 : -1),
-            0.22 * Math.sin(t * Math.PI * 2) * Math.exp(-t * 3)
-          );
-          for (const mat of shard.material) mat.opacity = opacity;
-        }
-      }
+      effect.node.visible = true;
+      effect.node.material.opacity = opacity;
+      effect.node.position.y = effect.height + 0.3 * (1 - Math.exp(-t * 3.8));
     }
     if (this.fading) {
       this.fading = false;
@@ -1445,8 +1632,30 @@ export class PhysicalTable {
     }
     if (this.drag?.moving) this.input.edge(dt);
     this.positionAll();
-    if (this.active.size || this.drag?.moving) {
-      this.physics.step(1 / 90, dt, 5);
+    const grip = this.drag;
+    const held = this.objects.get(grip?.id);
+    if (!grip?.moving) {
+      const watchedPawn = Object.entries(this.props.remoteGrabs || {}).find(([id, remote]) =>
+        remote.seatId !== this.props.seatId && Number.isFinite(remote.x) &&
+        Number.isFinite(remote.z) && isPawn(this.objects.get(id)?.p));
+      const remote = watchedPawn?.[1];
+      const point = remote && { x: this.metricX(remote.x), z: remote.z };
+      this.destinationTile.userData.select(this, point, false);
+    }
+    if (this.destinationTile.userData.step(dt, this.reduceMotion)) this.invalidate();
+    if (grip?.locked && (usesPatioMotion(held?.p) || grip.loot) && performance.now() - grip.lastNet > 75) {
+      const { position, quaternion } = held.node;
+      this.props.onDrag?.(held.p.id, this.gameX(position.x), position.z, {
+        height: position.y, orientation: quaternion.toArray(), rolling: false,
+      });
+      grip.lastNet = performance.now();
+    }
+    if (this.active.size || this.drag?.moving || this.lootDrops.size) {
+      if (held && grip.loot && !grip.finishing) trackLootGrip(this, held, grip);
+      startLootDrops(this);
+      const looseLoot = grip?.loot || this.lootDrops.size || [...this.active.values()].some((f) => lootKind(f.o.p));
+      this.physics.step(looseLoot ? LOOT_STEP : 1 / 90, dt, 6);
+      settleLootDrops(this);
       for (const f of this.active.values()) {
         if (f.pending) continue;
         const { o } = f;
@@ -1473,20 +1682,16 @@ export class PhysicalTable {
           f.lastPing = this.clock;
         }
         const bodies = f.pairBodies || [o.body];
-        if (
-          this.clock - f.start > 3.3 ||
-          (this.clock - f.start > 0.32 &&
-            bodies.every(
-              (b) =>
-                b.sleepState === CANNON.Body.SLEEPING ||
-                (b.velocity.length() < 0.095 &&
-                  b.angularVelocity.length() < 0.2)
-            ))
-        )
-          this.finishFlight(f);
+        const quiet = bodies.every((b) =>
+          b.sleepState === CANNON.Body.SLEEPING ||
+          (b.velocity.lengthSquared() < 0.0018 && b.angularVelocity.lengthSquared() < 0.016)
+        );
+        f.quiet = quiet ? f.quiet + dt : 0;
+        if (this.clock - f.start > (f.roll ? 6 : 3.3) || f.quiet > 0.20) this.finishFlight(f);
       }
       this.positionAll();
     }
+    this.bag.place();
     this.scene.updateMatrixWorld(true);
     if (this.renderer) this.renderer.render(this.scene, this.cam);
     else if (this.ctx) drawFlat(this);
@@ -1572,6 +1777,7 @@ export class PhysicalTable {
     window.removeEventListener('resize', this.onResize);
     this.canvas.removeEventListener('webglcontextrestored', this.onRestore);
     this.input.destroy();
+    this.bag.destroy();
     for (const id of this.active.keys()) this.props.onRelease?.(id);
     this.clearPreview();
     this.audio.dispose();

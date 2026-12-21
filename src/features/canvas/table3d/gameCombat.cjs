@@ -8,6 +8,7 @@ const {
   placeOnTable,
 } = require('./gamePieces.cjs');
 const { insideMap, makeSight } = require('./gameVision.cjs');
+const { lootKind, lootLaunches, settleLoot, SUPPLY_KINDS, PRACTICE_LOOT } = require('./gameLoot.js');
 
 const actorTypes = ['token', 'enemy'];
 const currentSeat = (state, piece) =>
@@ -167,6 +168,10 @@ function putDown(ctx, piece, x = ctx.c.x, z = ctx.c.z) {
     z,
     angle
   );
+  if (lootKind(piece)) {
+    delete piece.lootLaunch;
+    delete piece.orientation;
+  }
   if (piece.kind === 'coin') {
     piece.stackOrder = ++ctx.state.sequence;
     if (!piece.collected) {
@@ -600,6 +605,7 @@ function moveInto(ctx, piece, parent) {
     seat.recoveryRound = state.round;
   }
   placeIn(state, piece, parent, c.slot);
+  if (lootKind(piece)) delete piece.lootLaunch;
   if (seat) piece.controllerSeat = seat.id;
   if (recovering) delete piece.lastThrownBy;
   if (piece.kind === 'coin' && !piece.collected) {
@@ -757,6 +763,48 @@ function releaseAttackDice(ctx, attack) {
     }
   }
 }
+
+function dropDefeatLoot(ctx, target, attack) {
+  const { state, scene } = ctx;
+  // The named starter encounter includes the supplies from Botín de un golpe.
+  // Older Patio rooms already saved its goblin without an explicit loot list.
+  const practice = scene.id === 'patio' && target.sourceId === 'duende-del-patio';
+  const supplies = target.loot ?? (practice ? SUPPLY_KINDS : []);
+  const encounter = state.encounters[state.sceneId];
+  const enemiesRemain = Object.values(state.pieces).some(
+    (p) => p.kind === 'enemy' && p.sceneId === state.sceneId && !p.hidden && p.life > 0
+  );
+  const reward = encounter && !encounter.rewarded && !enemiesRemain
+    ? Object.keys(state.seats).length * 2
+    : 0;
+  if (encounter && !enemiesRemain) encounter.rewarded = true;
+  const kinds = practice && reward === 2 && SUPPLY_KINDS.every((kind) => supplies.includes(kind))
+    ? PRACTICE_LOOT
+    : [...Array(reward).fill('oro'), ...supplies];
+  if (!kinds.length) return;
+  const position = getWorldPosition(state, target);
+  const aspect = scene.cellAspect || 1;
+  const bounds = { width: scene.cols * aspect, depth: scene.rows };
+  const launches = lootLaunches(kinds, { x: position.x * aspect, z: position.z }, bounds, practice);
+  const nearbyPawns = Object.values(state.pieces)
+    .filter((p) => actorTypes.includes(p.kind) && !p.defeated && !p.hidden && !p.parentId &&
+      p.sceneId === scene.id && Math.hypot((p.x - position.x) * aspect, p.z - position.z) < 3)
+    .map((p) => ({ x: p.x * aspect, z: p.z, width: p.width, depth: p.depth,
+      yaw: p.yaw || 0, height: p.kind === 'enemy' ? 0.18 : 0.17 }));
+  const rest = settleLoot(launches, bounds, nearbyPawns);
+  launches.forEach(({ kind, ...launch }, i) => {
+    const piece = ctx.addSupply(state, {
+      kind: kind === 'oro' ? 'coin' : 'loot',
+      lootKind: kind,
+      x: rest[i].x / aspect,
+      z: rest[i].z,
+    });
+    piece.orientation = rest[i].orientation;
+    piece.lootLaunch = { ...launch, targetId: target.id, attackId: attack.id };
+    if (kind === 'oro') piece.collected = true;
+  });
+  state.gold += reward;
+}
 function resolve(ctx) {
   const { state, c } = ctx;
   const attack = state.attacks.find(
@@ -807,30 +855,7 @@ function resolve(ctx) {
     target.life = Math.max(0, target.life - damage);
     if (target.life === 0 && !target.defeated) {
       target.defeated = true;
-      const encounter = state.encounters[state.sceneId];
-      const enemiesRemain = Object.values(state.pieces).some(
-        (p) =>
-          p.kind === 'enemy' &&
-          p.sceneId === state.sceneId &&
-          !p.hidden &&
-          p.life > 0
-      );
-      if (encounter && !encounter.rewarded && !enemiesRemain) {
-        const pos = getWorldPosition(state, target),
-          reward = Object.keys(state.seats).length * 2;
-        for (let i = 0; i < reward; i++) {
-          const angle = (2 * Math.PI * i) / reward;
-          const coin = ctx.addSupply(state, {
-            kind: 'coin',
-            amount: 1,
-            x: pos.x + 0.53 * Math.cos(angle),
-            z: pos.z + 0.53 * Math.sin(angle),
-          });
-          coin.collected = true;
-        }
-        state.gold += reward;
-        encounter.rewarded = true;
-      }
+      dropDefeatLoot(ctx, target, attack);
     }
   }
   if (attack.naturalMax) addFury(ctx, state.seats[attacker.seatId], 1);

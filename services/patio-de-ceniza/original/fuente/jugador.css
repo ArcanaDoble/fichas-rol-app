@@ -1,0 +1,69 @@
+.jugador{grid-template-rows:calc(48px + env(safe-area-inset-top)) minmax(0,1fr) auto}
+.jugador .mast{padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+.jugador .brand{gap:8px}.jugador .brand .sigil{width:23px;height:23px}
+.jugador .brand b{font:700 clamp(15px,3.8vw,20px)/1.15 Cinzel,Georgia,serif;letter-spacing:0}
+.jugador #player-round{display:block;margin:0;padding-left:9px;letter-spacing:.08em;font:12px Georgia,serif;color:#d2c1a0;white-space:nowrap}
+.jugador .mast nav{gap:2px}.jugador .fighter,.jugador .scene-title,.jugador #reset,.jugador #hand-note,.jugador .turn-controls{display:none!important}
+.jugador #again,.jugador #end-turn{position:static;transform:none;margin:0;max-width:none;min-width:44px;height:44px;padding:0 9px;border:0;background:none;box-shadow:none;font:600 13px/1.1 Georgia,serif;color:#efd5a1}
+.jugador footer{display:block;padding:0 max(12px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));border-top:1px solid #6d5b40;background:linear-gradient(90deg,#202421,#191c1c 65%,#23231e)}
+.jugador .command-line,.jugador .combat-hud{max-width:660px;margin:auto}
+.jugador .command-line{display:flex;min-height:54px;padding:5px 1px;gap:8px;justify-content:space-between}
+.jugador .command-line .hint{display:block;text-align:left;min-width:0}.jugador .hint-gem{display:none}
+.jugador .command-line .hint strong{font:600 16px/1.2 Georgia,serif}
+.jugador .command-line #hint-detail{font:12px/1.35 Arial,sans-serif;color:#cfc7b6}
+.jugador .combat-hud,.jugador #hand{display:flex;align-items:center;justify-content:center;gap:11px;padding:2px 0 0}
+.jugador #hand .reserve{display:block}
+.jugador #dice-label{font:11px/1.2 Georgia,serif;text-transform:none;letter-spacing:.06em;text-align:left;padding-left:5px;color:#d7c49f}
+.jugador .table-die{min-width:44px;min-height:44px}
+.jugador #player-response{min-height:44px;padding:5px 9px;border:1px solid #716047;background:#2c2c24;color:#e4ceaa;font:13px Georgia,serif}
+@media(max-width:360px){.jugador .brand{gap:5px}.jugador #player-round{padding-left:6px}.jugador .mast nav{gap:0}.jugador #end-turn{padding:0 5px}.jugador .brand .sigil{width:17px}}
+@media(max-height:500px) and (orientation:landscape){
+ .jugador{grid-template-rows:44px minmax(0,1fr) auto}.jugador footer{display:flex;gap:12px;align-items:center;justify-content:center;padding-bottom:max(2px,env(safe-area-inset-bottom))}
+ .jugador .command-line{flex:1;max-width:365px;margin:0;border:0}.jugador .combat-hud{margin:0}.jugador #hand .reserve{display:block}.jugador .table-die{height:44px}
+}
+
+.jugador .mast button,.jugador #player-response{touch-action:manipulation;white-space:nowrap}.jugador .brand b{white-space:nowrap}.jugador #end-turn{flex:none}
+@media(max-width:360px){.jugador #player-round{font-size:11px}.jugador #end-turn{font-size:12px}.jugador .mast{padding-left:7px;padding-right:4px}.jugador .brand b{font-size:14px}}
+
+
+.jugador .player-belt{display:flex;flex:0 0 auto;align-items:center;gap:5px;border-left:1px solid #514635;padding-left:7px}
+.jugador .player-belt button:is(#bag-toggle,#sheet-toggle){width:52px;min-height:50px;display:grid;align-content:center;justify-items:center;gap:3px;border:0;background:transparent;padding:1px 0;color:#ead7b3;touch-action:manipulation}
+.jugador .player-belt button:is(:hover,:focus-visible,[aria-expanded=true]){color:#ffebb8}
+.jugador .player-belt b{font:600 12px/1.05 Georgia,serif}
+.jugador #sheet-toggle img{width:29px;height:31px;object-fit:cover;object-position:center 30%;border:1px solid #b09a71;box-shadow:0 0 0 2px #38352a}
+.jugador .belt-bag{width:47px;height:28px}
+.jugador #bag-ledger{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.jugador #loot-inventory{left:auto;right:0;transform:none;bottom:calc(100% + 4px);--bag-fold:.139,.24}
+.jugador .bag-rig{transform:translateX(calc(50% - 26px)) scale(var(--bag-fold))}
+.jugador .bag-open .bag-rig{transform:translateX(0) scale(1)}
+.jugador .command-line{min-height:61px}
+.jugador #player-response{flex:0 0 auto}
+.jugador #player-sheet{width:min(328px,calc(100vw - 26px));padding:0;border:1px solid #a88f60;background:#202521;color:#eee4d1;box-shadow:0 8px 30px #08090699;max-height:calc(100dvh - 18px);overflow:auto}
+.jugador #player-sheet::backdrop{background:#0b0e0b66}
+.jugador #player-sheet[open]{animation:unfold-sheet .15s ease-out}
+.sheet-page{padding:5px}
+.sheet-head{position:relative;display:flex;align-items:flex-end;gap:12px;min-height:92px;border-bottom:1px solid #776647;background:linear-gradient(108deg,#363b31,#1b211e)}
+.sheet-head img{width:81px;height:91px;object-fit:cover;object-position:center 30%;mask-image:linear-gradient(to right,#000 77%,transparent)}
+.sheet-head>div{padding-bottom:10px}
+.sheet-head small{font:600 11px/1.4 Arial,sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#d5b782}
+.sheet-head h2{font:700 26px/1.2 Cinzel,Georgia,serif;color:#f4e6c8;margin:0}
+#sheet-position:not(:empty){display:block;margin-top:3px;font:italic 13px Georgia;color:#dbbc83}
+#sheet-close{position:absolute;right:0;top:0;width:44px;height:44px;font:26px/1 Georgia;background:none;border:0;color:#e5d5b2}
+.sheet-body{padding:12px 14px}
+.sheet-life{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;color:#f3e1bd}
+.sheet-life label,.sheet-body dt{font:14px/1.4 Georgia,serif;color:#d6cbb7}
+.sheet-life b{font:600 16px Georgia,serif;font-variant-numeric:tabular-nums}
+.sheet-life progress{grid-column:1/-1;width:100%;height:5px;appearance:none;border:0;background:#41332d}
+.sheet-life progress::-webkit-progress-bar{background:#41332d}.sheet-life progress::-webkit-progress-value{background:#bd8066}.sheet-life progress::-moz-progress-bar{background:#bd8066}
+.sheet-body dl{margin:10px 0 0}.sheet-body dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #494a3e}
+.sheet-body dl>div:last-child{border:0}.sheet-body dd{margin:0;color:#f2e1bd;font:bold 14px Georgia,serif}
+#sheet-move{width:100%;margin:10px 0 0;min-height:44px;background:#34382d;color:#f5dfaf;border:1px solid #867348;font:600 14px Georgia,serif}
+@keyframes unfold-sheet{from{opacity:.4;translate:0 7px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.jugador #player-sheet[open]{animation:none}}
+@media(max-width:380px){.jugador .player-belt{gap:1px;padding-left:3px}.jugador .player-belt button:is(#bag-toggle,#sheet-toggle){width:45px}.jugador #loot-inventory{--bag-fold:.16,.28}.jugador #hand{gap:3px}.jugador #player-response{padding:5px 6px}}
+@media(max-height:500px) and (orientation:landscape){
+ .jugador footer{justify-content:space-between}.jugador .command-line{order:2;max-width:525px;min-height:57px}.jugador .combat-hud{order:1}
+}
+
+
+

@@ -2,8 +2,11 @@ import { fittingHit, graspFixture } from './patioClassFittings';
 import * as CANNON from 'cannon-es';
 import { buildMapSurvey } from './mapSurvey';
 import { recordDiePoint, dieSwipe } from './patioDiceDynamics';
+import { isPawn, usesPatioMotion } from './patioPieceMotion';
+import { restLoot, startLootGrip } from './patioLootDynamics';
 
 const { getSlots } = require('./gamePieces.js');
+const { lootKind } = require('./gameLoot.js');
 
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -29,7 +32,10 @@ export function buildTableInput(table) {
   function free(drag) {
     if (!drag) return;
     const o = table.objects.get(drag.id);
-    if (o) {
+    if (o && drag.loot) {
+      restLoot(o);
+      table.bag.release(drag.fromBag);
+    } else if (o) {
       o.body.type = CANNON.Body.STATIC;
       o.body.velocity.setZero();
       o.body.angularVelocity.setZero();
@@ -45,7 +51,7 @@ export function buildTableInput(table) {
     selection = null;
     press = null;
     table.highlight.visible = false;
-    table.destinationTile.visible = false;
+    table.destinationTile.userData.reset();
     table.toolMark.visible = false;
     canvas.style.cursor = 'grab';
     table.invalidate();
@@ -54,7 +60,8 @@ export function buildTableInput(table) {
     const plane = table.worldAt(p.x, p.y, d.height);
     d.point = { x: plane.x + d.offset.x, z: plane.z + d.offset.z };
     d.screen = p;
-    if (table.objects.get(d.id)?.p.kind === 'die') {
+    const piece = table.objects.get(d.id)?.p;
+    if (piece?.kind === 'die' || lootKind(piece)) {
       recordDiePoint(d.samples, d.point, performance.now());
     } else {
       d.samples.push({ ...d.point, t: performance.now() });
@@ -66,8 +73,13 @@ export function buildTableInput(table) {
     }
     const hit = table.destination(p.x, p.y, d.id);
     table.mark(hit, d.point);
-    table.previewPawn(d.id, p, hit);
-    if (d.locked && performance.now() - d.lastNet > 100) {
+    if (lootKind(piece)) {
+      table.bag.highlight(hit.parentId === table.bag.id ? hit.slot : null);
+      if (hit.parentId === table.bag.id) table.highlight.visible = false;
+    }
+    table.previewPawn(d.id, d.point, hit);
+    if (d.locked && !usesPatioMotion(piece) && !d.loot &&
+        performance.now() - d.lastNet > 100) {
       const mesh = table.objects.get(d.id)?.node;
       const pose = mesh && {
         height: mesh.position.y,
@@ -84,8 +96,9 @@ export function buildTableInput(table) {
     const o = table.objects.get(d.id);
     if (!o) return false;
     const world = table.worldAt(d.start.x, d.start.y, o.node.position.y);
-    d.height = o.node.position.y;
-    d.offset = {
+    const loot = lootKind(o.p);
+    d.height = loot ? Math.max(0.5, o.node.position.y) : o.node.position.y;
+    d.offset = d.fromBag ? { x: 0, z: 0 } : {
       x: o.node.position.x - world.x,
       z: o.node.position.z - world.z,
     };
@@ -93,17 +106,20 @@ export function buildTableInput(table) {
     d.lastNet = 0;
     d.moving = true;
     d.display = o.node.position.clone();
+    d.level = o.node.quaternion.clone();
     table.drag = d;
     setPoint(d, p);
+    if (loot) startLootGrip(table, o, d);
     const version = ++token;
     d.claim = Promise.resolve(table.props.onGrab?.(d.id))
       .then((ok) => {
         if (ok === false) {
           if (table.drag === d) {
+            free(d);
             table.drag = null;
             press = null;
             table.highlight.visible = false;
-            table.destinationTile.visible = false;
+            table.destinationTile.userData.reset();
           }
           notify('Otra mano tiene esa pieza.');
           table.invalidate();
@@ -114,14 +130,18 @@ export function buildTableInput(table) {
           return false;
         }
         d.locked = true;
-        o.body.type = CANNON.Body.KINEMATIC;
+        if (!d.loot) o.body.type = CANNON.Body.KINEMATIC;
         o.body.wakeUp();
         table.audio.play('rub', 0.3);
         return true;
       })
       .catch(() => {
-        if (table.drag === d) table.drag = null;
-        table.destinationTile.visible = false;
+        if (table.drag === d) {
+          free(d);
+          table.drag = null;
+          press = null;
+        }
+        table.destinationTile.userData.reset();
         table.invalidate();
         return false;
       });
@@ -130,6 +150,7 @@ export function buildTableInput(table) {
   }
   async function finish(d, p, forceRoll = false) {
     if (d.finishing) return;
+    setPoint(d, p);
     d.finishing = true;
     const releasedAt = performance.now();
     const hit = forceRoll ? {} : table.destination(p.x, p.y, d.id);
@@ -142,29 +163,41 @@ export function buildTableInput(table) {
     selection = null;
     canvas.style.cursor = 'grab';
     table.highlight.visible = false;
-    table.destinationTile.visible = false;
+    if (d.loot) {
+      if (d.fromBag && hit.parentId === o.p.parentId) {
+        free(d);
+        table.invalidate();
+      } else if (hit.parentId || hit.targetId) {
+        restLoot(o);
+        await deposit(o, p, hit);
+      } else {
+        const body = o.body;
+        if (Math.hypot(body.position.x - d.point.x, body.position.z - d.point.z) > 0.52)
+          body.position.set(d.point.x, Math.max(0.38, body.position.y), d.point.z);
+        table.bag.release(d.fromBag);
+        table.startFlight(o, dieSwipe(d.samples, releasedAt, 1, 7), false);
+      }
+      return;
+    }
     o.body.type = CANNON.Body.STATIC;
     o.body.velocity.setZero();
     o.body.angularVelocity.setZero();
     if (hit.parentId || hit.targetId) {
-      table.audio.play(
-        hit.parentId &&
-          table.game.pieces[hit.parentId]?.kind === 'bag' &&
-          o.p.kind === 'coin'
-          ? 'coin'
-          : 'wood',
-        0.52
-      );
+      if (!usesPatioMotion(o.p)) {
+        const inBag = table.game.pieces[hit.parentId]?.kind === 'bag';
+        table.audio.play(inBag && o.p.kind === 'coin' ? 'coin' : 'wood', 0.52);
+      }
       await table.dropFromHand(
         { type: 'drop', pieceId: o.p.id, x: floor.x, z: floor.z, ...hit },
         o,
-        o.node.position.clone().set(d.point.x, o.node.position.y, d.point.z)
+        o.node.position.clone().set(d.point.x, usesPatioMotion(o.p)
+          ? o.h * 0.5 + table.supportBelow(o.p, d.point) + 0.026
+          : o.node.position.y, d.point.z)
       );
-    } else if (o.p.kind === 'token' || o.p.kind === 'enemy') {
-      const cell = pawnCell(table, world);
-      const x = cell ? cell.x + 0.5 : floor.x;
-      const z = cell ? cell.z + 0.5 : floor.z;
-      table.audio.play('wood', 0.45);
+    } else if (isPawn(o.p)) {
+      const cell = pawnCell(table, d.point);
+      const x = cell ? cell.x + 0.5 : table.gameX(d.point.x);
+      const z = cell ? cell.z + 0.5 : d.point.z;
       await table.dropFromHand(
         { type: 'drop', pieceId: o.p.id, x, z },
         o,
@@ -194,18 +227,25 @@ export function buildTableInput(table) {
           ((o.p.role === 'weapon' || o.p.role === 'fury') &&
             o.p.parentId &&
             speed > 0.65));
-      // The grab offset remains constant as the hand crosses a board edge.
-      // Release at the hand, not the last position sampled by the render loop.
-      o.body.position.set(
-        d.point.x,
-        Math.max(o.h * 0.5 + 0.16, o.node.position.y),
-        d.point.z
-      );
       o.body.quaternion.copy(o.node.quaternion);
       if (speed > 0.65 || roll) {
+        if (o.p.kind === 'die') {
+          const at = o.node.position;
+          const near = Math.hypot(at.x - d.point.x, at.z - d.point.z) < 1.4;
+          o.body.position.copy(at);
+          if (!near) {
+            o.body.position.x = d.point.x;
+            o.body.position.z = d.point.z;
+          }
+          o.body.position.y = Math.max(roll ? 0.36 : 0, at.y,
+            table.supportBelow(o.p, o.body.position) + o.node.userData.radius + 0.026);
+          o.patioMotion = null;
+        } else {
+          o.body.position.set(d.point.x, Math.max(o.h * 0.5 + 0.16, o.node.position.y), d.point.z);
+        }
         table.startFlight(o, velocity, roll);
       } else {
-        table.audio.play(o.p.kind === 'die' ? 'stone' : 'wood', 0.36);
+        if (o.p.kind !== 'die') table.audio.play('wood', 0.36);
         const c = {
           type: 'drop',
           pieceId: o.p.id,
@@ -213,7 +253,7 @@ export function buildTableInput(table) {
           z: d.point.z,
           yaw: o.p.yaw || 0,
         };
-        if (o.p.kind === 'die') c.orientation = o.node.quaternion.toArray();
+        if (o.p.kind === 'die') c.orientation = d.level.toArray();
         await table.dropFromHand(
           c,
           o,
@@ -229,13 +269,69 @@ export function buildTableInput(table) {
     }
     table.invalidate();
   }
+  async function deposit(o, point, target) {
+    const { p } = o;
+    const destination = target.parentId === table.bag.id
+      ? table.bag.destination(p, point) || table.bag.destination(p)
+      : target;
+    if (!destination) {
+      table.props.onRelease?.(p.id);
+      table.bag.release();
+      table.invalidate();
+      return;
+    }
+    const command = { type: 'drop', pieceId: p.id, ...destination };
+    const taken = await table.dropFromHand(command, o, o.node.position.clone());
+    if (taken && destination.parentId === table.bag.id && destination.slot) {
+      table.bag.sync();
+      table.bag.deposit(p, destination.slot, point);
+    } else table.bag.release();
+  }
+
+  async function withdraw(id) {
+    const o = table.objects.get(id);
+    if (!o || table.active.has(id) || table.drag) return;
+    const owner = table.game.pieces[o.p.parentId];
+    if (owner?.kind !== 'bag' || !(await table.props.onGrab?.(id))) return;
+    const { cols, rows } = table.game.scenes[table.game.sceneId];
+    const pawn = table.objects.get(table.game.seats[owner.seatId]?.tokenId);
+    const center = pawn?.node.position || o.node.position;
+    const pieces = [...table.objects.values()].filter((p) => p.node.visible);
+    const r = (pawn?.p.width || 0.83) * 0.5 + 0.40;
+    const candidates = Array.from({ length: 12 }, (_, i) => {
+      const angle = i * Math.PI / 6;
+      return { x: center.x + r * Math.cos(angle), z: center.z + r * Math.sin(angle) };
+    }).filter(({ x, z }) => !pawn?.p.parentId
+      ? x > 0.2 && x < table.metricX(cols) - 0.2 && z > 0.2 && z < rows - 0.2
+      : true);
+    const clearance = ({ x, z }) => Math.min(2, ...pieces.map(({ node }) => Math.hypot(node.position.x - x, node.position.z - z)));
+    const where = candidates.sort((a, b) => clearance(b) - clearance(a))[0] || center;
+    o.body.position.set(where.x, 0.46, where.z);
+    o.body.quaternion.identity();
+    table.bag.release(true);
+    table.startFlight(o, { x: 0, z: 0 }, false);
+  }
+
   async function tap(o, point, e) {
     if (!o) return;
     const p = o.p,
       time = performance.now();
     if (p.kind === 'box' || p.kind === 'bag') {
+      if (p.kind === 'bag' && await table.bag.toggle(p)) return;
       table.audio.play(p.open ? 'close' : 'open', 0.65);
       await table.send({ type: 'bag', pieceId: p.id });
+      return;
+    }
+    if (lootKind(p)) {
+      if (p.parentId === table.bag.id) {
+        await withdraw(p.id);
+      } else if (table.bag.destination(p) && !table.active.has(p.id) &&
+          (await table.props.onGrab?.(p.id)) !== false) {
+        table.lootDrops.delete(p.id);
+        restLoot(o);
+        table.bag.hold();
+        await deposit(o, point, table.bag.destination(p));
+      }
       return;
     }
     if (
@@ -250,6 +346,7 @@ export function buildTableInput(table) {
       return;
     }
     lastTap = { id: p.id, t: time };
+    table.toggleEnemyDice(p);
     table.props.onAim?.(p);
     const suffix =
       p.kind === 'die' ? (p.rolled ? ' · ' + p.value : ' · d' + p.sides) : '';
@@ -459,6 +556,7 @@ export function buildTableInput(table) {
     const o = selection && table.objects.get(selection.pieceId);
     if (e.key === 'Escape') {
       cancel();
+      table.bag.release();
       if (table.props.tool === 'survey') table.props.onSurveyClose?.();
       return;
     }
@@ -490,7 +588,7 @@ export function buildTableInput(table) {
     if (e.key === '[' || e.key === ']') {
       const entries = [];
       for (const item of table.objects.values()) {
-        if (table.drag && item.p.id === table.drag.id) continue;
+        if (!item.node.visible || (table.drag && item.p.id === table.drag.id)) continue;
         entries.push({ pieceId: item.p.id });
         if (table.drag)
           for (const slot of getSlots(item.p))
@@ -526,7 +624,7 @@ export function buildTableInput(table) {
       if (table.drag) {
         setPoint(table.drag, p);
         void finish(table.drag, p);
-      } else if (o.p.kind === 'bag' || o.p.kind === 'box') void tap(o, p, e);
+      } else if (o.p.kind === 'bag' || o.p.kind === 'box' || lootKind(o.p)) void tap(o, p, e);
       else activate({ id: o.p.id, start: p }, p);
       return;
     }
@@ -568,6 +666,17 @@ export function buildTableInput(table) {
     );
   return {
     survey,
+    withdraw,
+    fromBag(id, e) {
+      if (e.button !== 0 || !e.isPrimary || table.drag || table.active.has(id)) return;
+      const p = pos(e);
+      pointers.set(e.pointerId, p);
+      table.audio.unlock();
+      press = { pointerId: e.pointerId, start: p, prev: p, screen: p, id, fromBag: true, moving: false };
+      canvas.focus({ preventScroll: true });
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+      e.preventDefault();
+    },
     edge(dt) {
       const d = table.drag;
       if (!d?.moving || !d.screen || d.finishing) return;

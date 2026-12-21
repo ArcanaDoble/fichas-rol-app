@@ -1,0 +1,494 @@
+body[data-direccion] .mast #tallas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: #e5cc94;
+  font:
+    600 13px 'Cinzel de clase',
+    Georgia,
+    serif;
+}
+/* Solo en el banco de comparación. A y B ocupan el mismo sitio. */
+body[data-direccion] .mast #muestra-pizarra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 124px;
+  color: #ebd5a5;
+  font: 600 13px 'Cinzel de clase', Georgia, serif;
+  touch-action: manipulation;
+}
+#muestra-pizarra b {
+  color: #ffedae;
+}
+#muestra-pizarra span {
+  border-inline-start: 1px solid #997a47;
+  padding-inline-start: 6px;
+}
+#muestra-pizarra:focus-visible {
+  outline: 1px solid #f1d29a;
+  outline-offset: -3px;
+}
+@media (max-width: 1160px) {
+  body[data-direccion] .mast #muestra-pizarra {
+    min-width: 44px;
+    padding: 0 3px;
+    gap: 2px;
+  }
+  #muestra-pizarra span {
+    display: none;
+  }
+}
+#tallas svg {
+  width: 22px;
+  height: 22px;
+}
+#visor-mapa .visor-controles {
+  width: 176px;
+  flex-wrap: wrap;
+  justify-content: center;
+  z-index: 20;
+}
+#visor-mapa #angulo {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px;
+  border-top: 1px solid #6b5838;
+  padding: 10px 12px 4px;
+  font:
+    600 12px 'Cinzel de clase',
+    Georgia,
+    serif;
+}
+#inclinacion {
+  grid-column: span 2;
+  width: 100%;
+  margin: 0;
+  height: 35px;
+  cursor: ew-resize;
+  accent-color: #d6ad70;
+}
+@media (max-width: 670px) {
+  body[data-direccion] .mast #tallas {
+    min-width: 40px;
+    padding: 0 5px;
+  }
+  #tallas span {
+    display: none;
+  }
+}
+
+#pruebas-talla {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 7px;
+  box-sizing: border-box;
+  width: min(820px, 96vw);
+  height: min(880px, 94dvh);
+  max-height: 97dvh;
+  max-width: 98vw;
+  border: 1px solid #97714c;
+  outline: 1px solid #26170d;
+  color: #f6e1b5;
+  background:
+    linear-gradient(145deg, #b68f552a, #21150985),
+    var(--lana) center/cover;
+  box-shadow:
+    inset 0 1px 2px #f4cb92a8,
+    inset 0 -3px 4px #0f0907,
+    0 22px 60px #060402ad;
+  font:
+    600 16px 'Cinzel de clase',
+    Georgia,
+    serif;
+}
+#pruebas-talla::backdrop {
+  background: #0b0c0ad4;
+}
+#pruebas-talla .talla-bisel {
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  background:
+    radial-gradient(
+      ellipse at 42% 34%,
+      #45594c75 0%,
+      #17271fa3 54%,
+      #08120df5 98%
+    ),
+    url('/velada/pano-del-estuche.webp') center/460px;
+  background-color: #284334;
+  background-blend-mode: normal, luminosity;
+  border: 1px solid #a48a59;
+  box-shadow: inset 0 1px 16px 3px #0a0503;
+}
+#pruebas-talla :is(button, select) {
+  border: 1px solid transparent;
+  color: #ddc8a4;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 12px;
+}
+#pruebas-talla :is(button, select):hover {
+  background: #b28e5421;
+  color: #ffefc7;
+}
+#pruebas-talla button[aria-pressed='true'] {
+  color: #ffe5a7;
+  border-bottom-color: #d4a961;
+  background: linear-gradient(transparent, #cfa9671f);
+}
+#pruebas-talla :focus-visible {
+  outline: 2px solid #ecd6a5;
+  outline-offset: -3px;
+}
+#pruebas-talla .talla-cabecera,
+#pruebas-talla .talla-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+#pruebas-talla .talla-cerrar {
+  font:
+    400 27px/1 Georgia,
+    serif;
+}
+#pruebas-talla .talla-pie {
+  font-size: 13px;
+  border-top: 1px solid #a88d534a;
+}
+#pruebas-talla .talla-pie small {
+  font:
+    italic 16px Georgia,
+    serif;
+  color: #d4c8ad;
+}
+#pruebas-talla:not([data-familia='cofre']) #talla-modelo {
+  display: none;
+}
+#pruebas-talla #talla-modelo {
+  min-width: 9em;
+  padding-inline: 5px;
+  color: #f0d7a5;
+  text-decoration: underline;
+  text-decoration-color: #b69158;
+  text-underline-offset: 5px;
+}
+#pruebas-talla #talla-modelo:disabled {
+  text-decoration: none;
+  color: #ccbc9c;
+  cursor: wait;
+}
+/* El puntero de la práctica acompaña los mandos del cofre.
+   La superficie mantiene los gestos de agarre y giro. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  #pruebas-talla[data-familia='cofre'] button:enabled {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='29'%3E%3Cpath d='M1 1l2 21 5-6 5 10 5-3-6-9 9-1z' fill='%23ffefc1' stroke='%23432716' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E") 1 1, pointer;
+  }
+  #pruebas-talla[data-familia='cofre'] button:enabled:active {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='29'%3E%3Cpath d='M1 1l2 21 5-6 5 10 5-3-6-9 9-1z' fill='%23ff913c' stroke='%23432716' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E") 1 1, pointer;
+  }
+}
+#pruebas-talla .talla-pie select {
+  min-width: 110px;
+  padding: 2px 6px;
+  color: #ffe5a7;
+  font-size: inherit;
+}
+#pruebas-talla option {
+  background-color: #18241d;
+}
+#talla-superficie {
+  position: relative;
+  min-height: 0;
+}
+#talla-superficie canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#talla-superficie canvas:active {
+  cursor: grabbing;
+}
+#talla-superficie[data-lupa] #talla-nombre {
+  opacity: 0;
+}
+#talla-nombre {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  margin: 0;
+  font:
+    600 clamp(17px, 2.4vw, 25px) / 1.3 'Cinzel de clase',
+    Georgia,
+    serif;
+  text-shadow: 0 2px 4px #090a07;
+  pointer-events: none;
+}
+#pruebas-talla .talla-eleccion {
+  display: flex;
+  justify-content: safe center;
+  overflow: auto;
+  max-height: 165px;
+  scrollbar-width: thin;
+  gap: clamp(0px, 1vw, 12px);
+  padding: 10px 0;
+}
+#pruebas-talla .talla-eleccion button {
+  flex-shrink: 0;
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 14px;
+  padding: 5px 0;
+  min-width: 0;
+  width: clamp(40px, 14vw, 76px);
+}
+#pruebas-talla .talla-eleccion canvas {
+  width: min(100%, 56px);
+  aspect-ratio: 1;
+  filter: drop-shadow(3px 4px 2px #0008);
+}
+#pruebas-talla .talla-eleccion button span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#pruebas-talla .talla-lista {
+  display: flex;
+  align-items: center;
+}
+#pruebas-talla[data-familia='cofre'] .talla-eleccion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+#pruebas-talla[data-familia='cofre'] .talla-eleccion button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 1;
+  width: auto;
+  min-width: 0;
+  line-height: 1.15;
+  padding: 0 12px;
+  font-size: 14px;
+}
+#pruebas-talla #talla-tapa {
+  min-width: clamp(80px, 26vw, 120px);
+  background: linear-gradient(180deg, #65442f, #39261e);
+  color: #ffebbe;
+  border: 1px solid #bf9053;
+  box-shadow:
+    inset 0 0 0 2px #271915,
+    inset 0 0 0 3px #a887564d;
+}
+#pruebas-talla #talla-tapa:hover {
+  color: #fff9dd;
+  border-color: #eed799;
+}
+@media (max-width: 480px) {
+  #pruebas-talla .talla-cabecera {
+    padding: 4px;
+  }
+  #pruebas-talla .talla-lista button {
+    font-size: 14px;
+    padding: 0 6px;
+  }
+  #pruebas-talla[data-familia='cofre'] .talla-eleccion {
+    padding-inline: 6px;
+    gap: 2px;
+  }
+  #pruebas-talla[data-familia='cofre'] .talla-eleccion button {
+    font-size: clamp(11px, 3.6vw, 13px);
+    padding: 0 4px;
+  }
+}
+@media (max-width: 600px) {
+  #pruebas-talla .talla-pie small {
+    display: none;
+  }
+  #pruebas-talla .talla-pie label {
+    font-size: 0;
+  }
+  #pruebas-talla .talla-pie select {
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #pruebas-talla[data-familia='cofre']:not(:has(#talla-modelo)) .talla-pie small {
+    display: block;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #pruebas-talla .talla-bisel {
+    grid-template-columns: 1fr 206px;
+    grid-template-rows: 48px 1fr 46px;
+  }
+  #talla-superficie {
+    grid-row: 1/4;
+    grid-column: 1;
+  }
+  #pruebas-talla .talla-eleccion {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    gap: 0;
+    align-content: center;
+    padding: 0;
+  }
+  #pruebas-talla .talla-eleccion button {
+    width: 55px;
+    gap: 0;
+    font-size: 12px;
+    padding: 0;
+  }
+  #pruebas-talla .talla-eleccion canvas {
+    width: 36px;
+  }
+  #pruebas-talla .talla-pie small {
+    display: none;
+  }
+  #pruebas-talla .talla-pie label {
+    font-size: 0;
+  }
+  #pruebas-talla .talla-pie select {
+    font-size: 12px;
+  }
+  #pruebas-talla #talla-modelo {
+    font-size: 12px;
+  }
+  #pruebas-talla :is(button, select) {
+    padding-inline: 6px;
+  }
+  #pruebas-talla .talla-cabecera,
+  #pruebas-talla .talla-pie {
+    padding: 0 4px;
+  }
+  #pruebas-talla[data-familia='cofre'] .talla-eleccion {
+    flex-direction: column;
+  }
+  #pruebas-talla .talla-lista button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+}
+
+body[data-direccion] .mast:has(#visor-mapa[open]) {
+  z-index: 25;
+}
+body[data-direccion] #visor-mapa #vistas-patio {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  border-top: 1px solid #6b5838;
+}
+body[data-direccion] #visor-mapa #vistas-patio button {
+  font:
+    600 11px 'Cinzel de clase',
+    Georgia,
+    serif;
+  padding-inline: 4px;
+}
+#visor-mapa #vistas-patio button[hidden],
+#ver-estuche[hidden] {
+  display: none;
+}
+#ver-estuche {
+  position: absolute;
+  z-index: 4;
+  left: 10px;
+  bottom: max(65px, env(safe-area-inset-bottom));
+  border: 1px solid #97794d;
+  min-height: 44px;
+  background: linear-gradient(#453122, #261c16);
+  font:
+    600 14px 'Cinzel de clase',
+    Georgia,
+    serif;
+  color: #f1d8a6;
+  box-shadow:
+    inset 0 0 0 3px #2017147a,
+    0 3px 4px #150b07b0;
+  padding: 0 12px;
+}
+#ver-estuche:hover,
+#ver-estuche:focus-visible {
+  border-color: #e3c186;
+  color: #fff4d7;
+}
+@media (max-width: 600px) {
+  body[data-direccion] .mast .brand {
+    display: grid;
+    grid-template-columns: 20px auto;
+    grid-template-rows: 18px 15px;
+    align-items: center;
+    gap: 0 6px;
+  }
+  body[data-direccion] .mast .brand .sigil {
+    width: 20px;
+    grid-row: span 2;
+  }
+  body[data-direccion] .mast .brand b {
+    font-size: 14px;
+    max-width: 48vw;
+  }
+  body[data-direccion] .mast .brand #player-round {
+    font-size: 10px;
+    padding-left: 0;
+    border-left: none;
+    max-width: 48vw;
+  }
+  body[data-direccion] #hint {
+    left: calc(50% - 44px);
+    width: 46%;
+  }
+  body[data-direccion] #hint-title {
+    font-size: 12px;
+  }
+  #ver-estuche {
+    font-size: 12px;
+    padding: 0 7px;
+    min-height: 42px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  body[data-direccion] .mast {
+    right: 128px;
+  }
+  body[data-direccion] .mast #tallas span {
+    display: none;
+  }
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  #ver-estuche {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 90px;
+  }
+}

@@ -1,0 +1,26 @@
+<div id="regla-tablero" data-master-ui hidden>
+  <button type="button" id="regla-abrir" aria-expanded="false" aria-controls="regla-pliego" aria-label="Ajustar el mapa y las losetas" title="Ajustar el mapa y las losetas"><span><i class="regla-rosa" aria-hidden="true"></i> Mapa</span></button>
+  <section id="regla-pliego" hidden aria-labelledby="regla-titulo">
+    <header><canvas id="regla-vineta" width="640" height="132" aria-hidden="true"></canvas><canvas id="regla-brujula" width="128" height="128" aria-hidden="true"></canvas><h2 id="regla-titulo">Cartografía</h2><button type="button" id="regla-cerrar" aria-label="Guardar la regla">×</button></header>
+    <fieldset id="regla-utiles">
+      <div class="regla-medida">
+        <label for="regla-cols">Columnas</label>
+        <button type="button" data-paso="-1" aria-label="Quitar una columna">−</button>
+        <input id="regla-cols" type="range" min="2" max="24" step="1">
+        <button type="button" data-paso="1" aria-label="Añadir una columna">+</button>
+        <output for="regla-cols"></output>
+      </div>
+      <div class="regla-medida">
+        <label for="regla-rows">Filas</label>
+        <button type="button" data-paso="-1" aria-label="Quitar una fila">−</button>
+        <input id="regla-rows" type="range" min="2" max="24" step="1">
+        <button type="button" data-paso="1" aria-label="Añadir una fila">+</button>
+        <output for="regla-rows"></output>
+      </div>
+      <div class="regla-atlas"><button type="button" id="regla-bosque"><img id="regla-arbol" alt="">Bosque llano</button><button type="button" id="regla-importar"><i class="regla-lamina" aria-hidden="true"></i>Cargar imagen…</button></div>
+      <input id="regla-archivo" hidden type="file" accept="image/png,image/jpeg,image/webp,image/avif">
+      <div id="regla-encaje" hidden><button type="button" data-encaje-mapa="contain">Mapa entero</button><button type="button" data-encaje-mapa="cover">Llenar tablero</button><button type="button" id="regla-retirar" title="Retirar el mapa">Retirar</button></div>
+    </fieldset>
+  </section>
+  <div id="regla-marcas" aria-hidden="true" hidden></div>
+</div>

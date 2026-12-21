@@ -1,0 +1,74 @@
+#optica-velada { position:fixed; z-index:61; left:50%; bottom:max(15px,env(safe-area-inset-bottom)); transform:translateX(-50%); pointer-events:auto; color:#ffeaba; font:600 16px/1.1 Georgia,serif; }
+#optica-velada [hidden],#optica-velada[hidden]{display:none}
+#optica-velada:not([data-tipo=arbol]){bottom:auto;top:calc(44px + env(safe-area-inset-top,0px))}
+#optica-velada .ov-regla{display:flex;align-items:center;gap:3px;padding:4px 6px;white-space:nowrap;background:linear-gradient(#2c392f,#101d19);border:1px solid #e6bb76;outline:3px double #674421;box-shadow:0 6px 12px #100905a1}
+#optica-velada button.ov-foco{padding:0 10px;font:600 16px 'Cinzel de clase',Georgia,serif;color:#ffdf99;border-left:0}
+#optica-velada button{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:4px 10px;font:inherit;color:#d4be93;background:transparent;border:0;border-left:1px solid #b88d5459;cursor:pointer}
+#optica-velada b{color:#ecc980;font-size:1.12em}
+#optica-velada button:hover,#optica-velada button:focus-visible{color:#fff3d4;background-color:#63533470}
+#optica-velada button[aria-pressed=true]{color:#fff6db;background:linear-gradient(#406256,#173e35);box-shadow:inset 0 0 0 1px #b58c53}
+#optica-velada button:disabled{opacity:.5}
+@media(max-width:700px){
+  #optica-velada,#optica-velada:not([data-tipo=arbol]){top:auto;bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+  #optica-velada button,#optica-velada button.ov-foco{padding:4px 7px;min-height:44px;min-width:44px;font-size:14px}
+}
+@media(max-width:389px){#optica-velada button[data-ensayo] span{display:none}}
+
+#lupa-velada {
+  position:fixed;inset:0;box-sizing:border-box;width:100vw;height:100dvh;
+  max-width:none;max-height:none;margin:0;padding:0 clamp(12px,3vw,54px);border:0;
+  color:#efd9af;background:radial-gradient(ellipse at 50% 33%,#62432563,#0e0804d9 92%),
+  linear-gradient(#1c100aba,#190e08b8),url('/velada/nogal-de-mesa.webp') center/cover,#1d120d;
+  font:500 17px/1.12 Georgia,serif;text-shadow:0 2px 3px #120900;user-select:none;overflow:hidden;
+}
+#lupa-velada[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#lupa-velada [hidden]{display:none}
+#lupa-velada::backdrop{background:#100a07}
+#lupa-velada :is(header,footer){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0}
+#lupa-velada header{padding-top:max(13px,env(safe-area-inset-top));border-bottom:3px double #b0854e91}
+#lupa-velada footer{padding-bottom:max(13px,env(safe-area-inset-bottom));border-top:3px double #b0854e91;background:none}
+#lupa-velada header span{font:600 clamp(20px,2.1vw,30px) 'Cinzel de clase',Georgia,serif;letter-spacing:.1em;color:#ebc987}
+#lupa-velada nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 clamp(12px,2.1vw,48px);font:500 clamp(14px,1.64vw,22px) 'Cinzel de clase',Georgia,serif}
+#lupa-velada nav a{display:inline-flex;align-items:center;min-height:44px;color:#dac498;text-decoration:none}
+#lupa-velada nav strong{color:#fff3cb;position:relative}
+#lupa-velada nav strong:after{content:'';position:absolute;bottom:-6px;left:-15%;width:130%;height:2px;background:linear-gradient(90deg,transparent,#f3c470,transparent)}
+#lupa-velada button{appearance:none;display:inline-flex;gap:10px;justify-content:center;align-items:center;min-height:42px;padding:4px 16px;
+  color:#e7cca0;font:600 16px/1.14 'Cinzel de clase',Georgia,serif;background:transparent;
+  border:1px solid transparent;text-shadow:inherit;cursor:pointer;white-space:nowrap}
+#lupa-velada button:is([data-volver],[aria-pressed=true]){
+  color:#fff1ce;border-color:#bc9053;
+  background:linear-gradient(150deg,#294035,#0b1715) padding-box;
+  box-shadow:inset 0 0 0 2px #121917,inset 0 0 0 3px #a67c4380,0 3px 4px #0f09076b;
+  border-radius:3px
+}
+#lupa-velada button:hover,#lupa-velada a:hover{color:#ffefb3;text-shadow:0 0 9px #ffcf716b}
+#lupa-velada :focus-visible{outline:2px solid #f3dd9f;outline-offset:3px}
+#lupa-velada button b{font-size:1.21em;color:#e5b773}
+#lupa-velada .ov-muestras{display:flex;justify-content:space-evenly;gap:12px;align-items:center;min-height:0;margin:clamp(8px,1.8vh,26px) 0}
+#lupa-velada figure{padding:0;margin:0;display:grid;justify-items:center;gap:7px}
+#lupa-velada canvas{
+  display:block;position:static;width:var(--diametro,10px);height:var(--diametro,10px);
+  border-radius:100%;cursor:grab;touch-action:none;pointer-events:auto;
+  background:url('/velada/estudio/tapiz.webp') center/cover,#13201b;
+  box-shadow:0 8px 19px #070403cf,0 -1px 3px #c28f6052
+}
+#lupa-velada canvas:active{cursor:grabbing}
+#lupa-velada [role=status]{position:absolute;left:50%;top:46%;transform:translateX(-50%);background:#150e09ed;padding:8px 16px}
+#lupa-velada footer span {color:#bda888;font-style:italic;text-align:center}
+@media(max-width:940px){
+  #lupa-velada header span,#lupa-velada footer span{display:none}
+  #lupa-velada button{font-size:14px;padding-inline:9px}
+  #lupa-velada nav{gap:0 12px;font-size:14px}
+  #lupa-velada :is(header,footer){gap:6px;padding-block:6px}
+}
+@media(max-width:610px){
+  #lupa-velada header{flex-direction:column;gap:2px}
+  #lupa-velada nav{gap:0 12px;font-size:14px}
+  #lupa-velada footer button{font-size:clamp(12px,3.55vw,14px);padding-inline:4px}
+  #lupa-velada footer button[data-cara]{color:#ffdc94}
+}
+@media(max-height:500px){
+  #lupa-velada :is(header,footer){padding-block:0}
+  #lupa-velada .ov-muestras{margin:2px 0}
+  #lupa-velada figure{gap:0}
+}

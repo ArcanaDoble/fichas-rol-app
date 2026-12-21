@@ -117,13 +117,13 @@ export function drawFlat(table) {
   if (tile.visible && table.mapTexture?.image) {
     const { x, z } = tile.userData.cell,
       art = table.mapTexture.image;
-    const base = rect(x + 0.01, z + 0.01, 0.98, 0.98, 0.043);
+    const base = rect(x + 0.01, z + 0.01, 0.98, 0.98, tile.position.y);
     const top = rect(
       x + 0.01,
       z + 0.01,
       0.98,
       0.98,
-      0.043 + tile.children[1].position.y
+      tile.position.y + tile.children[1].position.y
     );
     polygon(ctx, [base[2], base[3], top[3], top[2]], '#3b3b2e');
     face(
@@ -190,6 +190,7 @@ export function drawFlat(table) {
     ctx.restore();
   }
   for (const { p, node, h } of visible) {
+    if (p.kind === 'bag' && table.bag.covers(p.id)) continue;
     const w = p.width || 1,
       d = p.depth || w,
       die = node.userData.die;
@@ -232,7 +233,7 @@ export function drawFlat(table) {
           pp(world(new THREE.Vector3(...coords)))
         );
       }
-      if (!['token', 'enemy', 'coin', 'bag'].includes(p.kind))
+      if (!['token', 'enemy', 'coin', 'bag', 'loot'].includes(p.kind))
         polygon(
           ctx,
           points.map((v) => ({
@@ -279,8 +280,39 @@ export function drawFlat(table) {
       ctx.globalAlpha = before;
     }
   }
-  for (const e of table.effects.values())
-    if (e.kind === 'impact') {
+  for (const e of table.effects.values()) {
+    if (e.kind === 'fracture') {
+      const pp = (v) => table.toPixel(v.x, v.y, v.z);
+      if (e.plate.visible) {
+        const { width, depth } = e.piece;
+        const point = (x, y, z) => pp(e.plate.localToWorld(new THREE.Vector3(x, y, z)));
+        paintMedallionWall(ctx, width, depth, e.height, true, (p) => point(...p));
+        const top = e.height / 2;
+        face(ctx, e.materials[0].map.image, point(-width / 2, top, -depth / 2),
+          point(width / 2, top, -depth / 2), point(-width / 2, top, depth / 2));
+      } else {
+        ctx.save();
+        ctx.globalAlpha = e.opacity;
+        const radius = 0.423, h = 0.145 / 2;
+        const normal = new THREE.Vector3(0, 1, 0);
+        for (const part of e.parts) {
+          const { mesh, center, poly } = part;
+          const positive = normal.set(0, 1, 0).transformDirection(mesh.matrixWorld).dot(table.viewDirection) >= 0;
+          const y = positive ? h : -h;
+          const point = (x, at, z) => pp(mesh.localToWorld(new THREE.Vector3(x - center.x, at, z - center.y)));
+          const contour = poly.map((v) => point(v.x, y, v.y));
+          ctx.save();
+          ctx.beginPath();
+          contour.forEach((v, i) => i ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y));
+          ctx.closePath();
+          ctx.clip();
+          face(ctx, e.materials[positive ? 0 : 1].map.image, point(-radius, y, -radius),
+            point(radius, y, -radius), point(-radius, y, radius));
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    } else if (e.kind === 'impact' && e.node.visible) {
       const p = table.toPixel(
           e.node.position.x,
           e.node.position.y,
@@ -298,4 +330,5 @@ export function drawFlat(table) {
       );
       ctx.restore();
     }
+  }
 }

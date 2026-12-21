@@ -1,4 +1,5 @@
 import { normalizeCampaignSheet } from '../campaign/characterSheet';
+import { getCampaignArtKey, getCampaignMapVisual } from '../campaign/tokenAppearance';
 import { getCampaignEquipmentState, resolveCampaignProtection } from '../campaign/campaignEquipment';
 import { getCampaignLoadoutTalentCatalog, getCampaignTalentSlots } from '../campaign/campaignTalents';
 import { resolveRogueliteEquippedItems, syncCanvasTokenWithSheet } from './rogueliteTokenSheetSync';
@@ -48,8 +49,7 @@ export const syncCampaignToken = (token, character, catalogs = {}, options = {})
     campaignOwner: character.owner || '', campaignSheet: sheet,
     campaignPersonality: sheet.activePersonality || null,
     name: character.name || token.name,
-    img: character.avatar || character.portraitSource || character.image || token.img || '',
-    portrait: character.avatar || character.portraitSource || character.image || token.portrait || '',
+    ...getCampaignMapVisual(token, character, getCampaignArtKey(sheet.activePersonality, character.name)),
     stats: keep ? token.stats : stats,
     actionDice: sheet.actionDice,
     initiativeBase: 0,

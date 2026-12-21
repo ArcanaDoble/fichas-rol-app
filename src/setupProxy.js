@@ -1,5 +1,7 @@
-// CRA dev server: the same origin and room protocol used by NOMA Hosting.
+const { createPatioMiddleware } = require('../services/patio-de-ceniza/server.cjs');
+
 module.exports = app => {
+  app.use(createPatioMiddleware());
   let handler;
   app.use((req, res, next) => {
     if (!req.url.startsWith('/api/canvas3d/')) return next();

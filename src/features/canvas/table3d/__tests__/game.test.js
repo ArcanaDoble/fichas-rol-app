@@ -585,6 +585,31 @@ test('la recompensa de la sala es de dos monedas por jugador y se contabiliza un
   expect(t.state.gold).toBe(4);
 });
 
+test('el botín de derrota conserva los moldes y la pose en la mesa y pasa al bolsillo sin duplicarse', () => {
+  const t = table({
+    ...base,
+    enemies: [{ ...base.enemies[0], life: 1, loot: ['vendaje', 'pergamino', 'pocion-de-curacion', 'copia'] }],
+  });
+  poised(t);
+  t.roll(piece(1, 'equipo1:die1'), 6);
+  t.run({ type: 'resolve', targetId: goblin });
+  const supplies = Object.values(t.state.pieces).filter((p) => p.kind === 'loot');
+  expect(supplies.map((p) => p.lootKind)).toEqual(['vendaje', 'pergamino', 'pocion-de-curacion']);
+  const bandage = supplies[0];
+  expect(bandage.lootLaunch).toMatchObject({ targetId: goblin, position: expect.any(Array) });
+  expect(Math.hypot(...bandage.orientation)).toBeCloseTo(1);
+  expect(projectGame(t.state, 'puesto1').pieces[bandage.id]).toMatchObject({
+    x: bandage.x, z: bandage.z, orientation: bandage.orientation,
+  });
+  t.dock(bandage.id, piece(1, 'bolsa'), 'supply1', player(1));
+  expect(t.state.pieces[bandage.id]).toMatchObject({ slot: 'supply1', parentId: piece(1, 'bolsa') });
+  expect(t.state.pieces[bandage.id].lootLaunch).toBeUndefined();
+  t.drop(bandage.id, { x: 3.5, z: 2, orientation: [0.6, 0, 0.8, 0] }, player(1));
+  expect(t.state.pieces[bandage.id]).toMatchObject({ parentId: null, orientation: [0.6, 0, 0.8, 0] });
+  expect(t.state.gold).toBe(4);
+  expect(Object.values(t.state.pieces).filter((p) => p.kind === 'loot')).toHaveLength(3);
+});
+
 test('las peanas pequeñas entran en duelo también al mover el enemigo y una criatura grande conserva su tamaño', () => {
   const t = table();
   t.join(1);

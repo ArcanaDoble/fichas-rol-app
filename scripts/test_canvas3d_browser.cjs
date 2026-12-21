@@ -134,7 +134,7 @@ async function run() {
     const gm = listen(
       await chrome.newPage({ viewport: { width: 1260, height: 820 } })
     );
-    await gm.goto(origin + '/canvas-3d?direccion');
+    await gm.goto(origin + '/canvas-3d?direccion&motor=noma');
     await gm.getByRole('button', { name: 'Abrir mesa como máster' }).click();
     await settled(gm, () => !!window.render_game_to_text);
     assert.equal((await state(gm)).scene.id, 'patio');

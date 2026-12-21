@@ -8,12 +8,15 @@ import {
   savedDiePose,
 } from '../rendererDice';
 import {
+  MAP_DICE_GROUP,
+  patioDiceEdges,
   patioWorld,
   weighDie,
   dieSwipe,
   recordDiePoint,
 } from '../patioDiceDynamics';
 import { patioMould, faceUV } from '../patioDiceMoulds';
+import { patioPieceMotion, stepPatioPiece } from '../patioPieceMotion';
 import legacyMoulds from '../rendererDiceModels.json';
 
 const up = new THREE.Vector3(0, 1, 0);
@@ -134,4 +137,51 @@ test('el lanzamiento mide el último tramo del dedo y distingue una parada', () 
       30
     ).x
   ).toBeLessThanOrEqual(8.8);
+});
+
+test('una peana conserva la inclinación al invertir el gesto, cae y rebota en su destino', () => {
+  const body = patioPieceMotion({ x: 0, y: 0, z: 0 });
+  const step = (target, held) => stepPatioPiece(body, target, {
+    held, die: false, reduced: false, dt: 1 / 120,
+  });
+  for (let i = 0; i < 20; i++) step({ x: 1, y: 0.48, z: 1 }, true);
+  expect(body.leanX).toBeGreaterThan(0.1);
+  expect(body.leanZ).toBeGreaterThan(0.1);
+  for (let i = 0; i < 10; i++) step({ x: 0, y: 0.48, z: 1 }, true);
+  expect(body.leanX).toBeLessThan(0);
+
+  const target = { x: 0.5, y: 0, z: 1.5 };
+  expect(step(target, false).resting).toBe(false);
+  expect(body.y).toBeGreaterThan(0.3);
+  const impacts = [];
+  for (let i = 0; i < 120; i++) {
+    const state = step(target, false);
+    if (state.impact) impacts.push({ height: body.y, rebound: body.vy });
+    if (state.resting) break;
+  }
+  expect(impacts[0]).toMatchObject({ height: 0, rebound: expect.any(Number) });
+  expect(impacts[0].rebound).toBeGreaterThan(0);
+  expect(body.y).toBe(0);
+  expect(body.x).toBeCloseTo(target.x, 2);
+  expect(body.z).toBeCloseTo(target.z, 2);
+});
+
+test('el borde devuelve un dado lanzado en el escenario y deja libre la madera exterior', () => {
+  const world = patioWorld();
+  patioDiceEdges(world)(4, 3);
+  const make = (z, group) => {
+    const body = new C.Body({
+      mass: 1, shape: dieShape(6, 0.24), collisionFilterGroup: group,
+    });
+    weighDie(body, 6, 'steel', 0.24);
+    body.position.set(3.25, 0.34, z);
+    body.velocity.x = 6;
+    world.addBody(body);
+    return body;
+  };
+  const inside = make(1, MAP_DICE_GROUP);
+  const outside = make(4, 1);
+  for (let i = 0; i < 120; i++) world.step(1 / 120);
+  expect(inside.position.x).toBeLessThan(4);
+  expect(outside.position.x).toBeGreaterThan(4);
 });

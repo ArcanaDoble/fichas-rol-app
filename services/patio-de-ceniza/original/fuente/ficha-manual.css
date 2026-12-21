@@ -1,0 +1,86 @@
+[data-ficha-manual] #player-mat :is(#mat-stance,#anger-rack)[hidden]{display:none}
+[data-ficha-manual] #mat-grab{
+  left:var(--carry-center);top:auto;bottom:calc(100% - 12px);translate:-50% 0;
+  width:56px;height:44px;
+}
+[data-ficha-manual] #player-mat .mat-identity #mat-portrait{grid-row:1 / -1}
+[data-ficha-manual] #player-mat #mat-portrait .class-name{
+  bottom:clamp(29px,4.05cqi,41px);font-size:clamp(9px,1.35cqi,13px);letter-spacing:.1em;
+}
+[data-ficha-manual] #player-mat .mat-identity #mat-portrait span{
+  bottom:clamp(1px,.55cqi,6px);font-size:clamp(21px,4.25cqi,42px);
+}
+[data-ficha-manual] #player-mat #life-stones{
+  --life-cell:calc(var(--slab-vida-w) + 1.6px);
+  padding:4px 3px;gap:1.7px;
+}
+[data-ficha-manual] #player-mat #life-stones .stone-seat{
+  width:var(--life-cell);height:calc(var(--slab-vida-h) + 2px);
+}
+[data-ficha-manual] #player-mat .stone-seat .life-stone{inset:0;margin:auto}
+[data-ficha-manual] #player-mat #stone-cup{
+  width:calc(2 * var(--slab-vida-w) + 13px);
+  height:calc(var(--slab-vida-h) + 12px);
+  border:0;border-radius:3px;touch-action:none;
+}
+[data-ficha-manual] #player-mat #stone-cup .life-stone{
+  left:calc(25% - var(--slab-vida-w)/2);
+  top:calc(50% - var(--slab-vida-h)/2 + var(--cup-depth) - (1 + var(--cup-tier,0))*var(--life-thickness));
+  transform:none;filter:none;
+}
+[data-ficha-manual] #player-mat #stone-cup [data-cup-column="1"]{left:calc(75% - var(--slab-vida-w)/2)}
+[data-ficha-manual] #player-mat #stone-cup .life-stone:not([data-cup-top]){pointer-events:none}
+[data-ficha-manual] #player-mat #stone-cup [data-cup-covered]{visibility:hidden}
+[data-ficha-manual] #player-mat #lost-life-caption{color:#dcaa94}
+[data-ficha-manual] #player-mat #lost-life-caption b{color:#f0caab;font-size:1.08em}
+[data-ficha-manual] #player-mat #lost-life-caption{padding-right:clamp(2px,.65cqi,8px)}
+[data-ficha-manual] #player-mat #mat-action-cradle{
+  grid-area:1 / 3 / 3 / 4;align-self:stretch;grid-template-rows:var(--mat-heading-height) minmax(0,1fr);
+  align-content:stretch;padding-bottom:3px;
+}
+[data-ficha-manual] #player-mat #action-dice-seats{width:100%;height:100%}
+[data-ficha-manual] #player-mat{--spent-width:clamp(108px,33cqi,230px)}
+[data-ficha-manual] #player-mat > .mat-implements{
+  position:absolute;top:calc(100% - 3px);right:calc(4% + var(--spent-width) + 10px);
+  width:clamp(110px,29cqi,142px);height:clamp(28px,calc(var(--apron-height) * .59),36px);
+  pointer-events:none;
+}
+[data-ficha-manual] #player-mat > #spent-rail{
+  position:absolute;top:calc(100% - 3px);right:4%;z-index:2;
+  box-sizing:border-box;width:var(--spent-width);height:var(--apron-height);
+  display:flex;flex-direction:column-reverse;align-items:stretch;justify-content:stretch;
+  padding:3px 5px 2px;gap:1px;opacity:0;touch-action:none;
+}
+[data-ficha-manual] #player-mat #spent-rail #rail-name{
+  font:600 clamp(9px,2.3cqi,13px)/1 "Cinzel de clase",Georgia,serif;color:#ead5af;
+  height:1em;text-align:center;
+}
+[data-ficha-manual] #player-mat #spent-rail #rail-dice{
+  position:relative;width:100%;min-width:0;min-height:0;height:auto;flex:1;
+}
+[data-ficha-manual] #player-mat #spent-rail button{position:absolute;inset:0 auto 0 0;max-width:none;width:33.333%;height:100%}
+[data-ficha-manual] #player-mat .inventory-well{position:relative}
+[data-ficha-manual] #player-mat .inventory-well #purse{
+  position:absolute;top:0;right:0;height:var(--mat-heading-height);width:42px;
+  border:0;padding:0;opacity:0;touch-action:none;cursor:grab;
+}
+[data-ficha-manual] #player-mat #purse{font:600 var(--mat-heading-size)/1 "Cinzel de clase",Georgia,serif}
+[data-ficha-manual] #bag-dock{display:none}
+@container ficha-bran (max-width:510px){
+  [data-ficha-manual] #player-mat .mat-identity{
+    grid-area:1 / 1 / 3 / -1;height:auto;grid-template-rows:minmax(0,1fr);
+    --portrait-name-size:clamp(19px,5.8cqi,29px);
+  }
+  [data-ficha-manual] #player-mat .mat-identity #mat-portrait{grid-row:1}
+  [data-ficha-manual] #player-mat #mat-portrait .class-name{
+    display:block;left:7px;bottom:calc(var(--portrait-name-size) + 3px);text-align:left;font-size:clamp(8px,2.3cqi,11px);
+  }
+  [data-ficha-manual] #player-mat .mat-identity #mat-portrait span{
+    left:6px;bottom:2px;text-align:left;font-size:var(--portrait-name-size);
+  }
+  [data-ficha-manual] #player-mat #mat-action-cradle{
+    grid-area:2 / 1 / 3 / -1;justify-self:end;width:var(--gear-span);margin-right:0;
+  }
+  [data-ficha-manual] #player-mat #vital-rack{grid-column:1 / -1}
+  [data-ficha-manual] #player-mat #lost-life-caption{font-size:8px}
+}
