@@ -1,0 +1,105 @@
+/* El tutorial se lee como una inscripción en el canto superior de la mesa. */
+html[data-guia-bran] body[data-volumen]:not([data-orbita]) :is(.mast,#ver-estuche,#marks-open:not([data-incrustado]),#master-kit:not([data-open=true]),#folio-mesa:not([data-abierto]),#duelo-bran,#hint) {
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+#guia-bran {
+  color:#f3e7cb;
+  position:fixed;
+  z-index:52;
+  inset:env(safe-area-inset-top,0px) auto auto 50%;
+  transform:translateX(-50%);
+  width:min(calc(100vw - 8px),820px);
+  box-sizing:border-box;
+  padding:0 16px 10px;
+  background:
+    linear-gradient(90deg, #0b100f55, transparent 12%,transparent 84%,#050c0a55),
+    repeating-linear-gradient(86deg, transparent 0 2px,#dabf8705 2px 3px),
+    radial-gradient(ellipse at 42% 0,#29433b,#11231f 80%);
+  box-shadow:inset 0 0 0 2px #382316,inset 0 0 0 3px #ab8355,inset 0 0 0 6px #101511,inset 0 0 0 7px #805d39aa, 0 5px 12px #100703a8;
+  border:1px solid #d5b274;
+  border-top:0;
+  border-radius:0 0 12px 12px;
+  user-select:none;
+  font:500 17px/1.26 Georgia,'Times New Roman',serif;
+  text-shadow:0 1px 2px #060706;
+  text-align:left;
+  touch-action:manipulation;
+}
+#guia-bran .guia-linea, #guia-bran nav,#guia-bran .guia-orden, #guia-bran .guia-pie, #guia-bran button {
+  display:flex;
+  align-items:center;
+}
+#guia-bran .guia-linea{justify-content:space-between}
+#guia-bran .guia-orden {font:600 16px/1.15 'Cinzel de clase', Georgia, serif;color:#f5d894;gap:12px}
+#guia-bran .guia-orden b {
+  line-height:26px;
+  min-width:28px;
+  text-align:center;
+  font-size:15px;
+  color:#ffdda0;
+  background:linear-gradient(to bottom,#531d14,#8c3624 40%,#4e1915);
+  box-shadow:inset 0 0 0 1px #e1bb79,inset 0 0 0 3px #311b15;
+  border-radius:1px 1px 12px 12px;
+}
+#guia-bran[data-logrado] .guia-orden b{background:#356047}
+#guia-bran .guia-orden span{font-size:13px;font-weight:500;letter-spacing:.03em;color:#d4be91;border-left:1px solid #dbc38c74;padding-left:12px;}
+#guia-bran nav{gap:1px}
+#guia-bran button {
+  background:transparent;
+  margin:0;
+  padding:0;
+  justify-content:center;
+  color:#ebd19c;
+  box-sizing:border-box;
+  border:0;
+  min-width:38px;
+  min-height:38px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#guia-bran button svg {fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+#guia-bran button[data-guia="salir"] {border-left:1px solid #b7965855;margin-left:4px;}
+#guia-bran button:disabled{opacity:.33;cursor:default}
+#guia-bran button:enabled:hover,#guia-bran button:focus-visible {color:#fff3cb;background-color:#f8cc811e;outline:1px solid #eed29681;outline-offset:-3px}
+#guia-bran button:active{transform:translateY(1px)}
+#guia-bran p {flex:1;margin:0;padding:0 5px 3px 1px;text-wrap:pretty;}
+#guia-bran .guia-pie b {color:#ffdc91;font-weight:700}
+#guia-bran button[data-guia="seguir"] {
+  min-height:34px;
+  padding:4px 11px;
+  font:600 14px 'Cinzel de clase',Georgia,serif;
+  box-shadow:inset 0 0 0 1px #d1af73,inset 0 0 0 3px #32180e;
+  background:linear-gradient(#8d432d,#592319);
+  color:#fff1cd;
+}
+#guia-bran button[hidden] {display:none}
+#trazo-bran {position:fixed;inset:0;width:100%;height:100%;z-index:47;pointer-events:none;overflow:visible}
+#trazo-bran path {fill:none;stroke-linecap:round;stroke-dasharray:1.25 8}
+#trazo-bran .trazo-sombra{stroke:#251a0cb8;stroke-width:4}
+#trazo-bran .trazo-tinta{stroke:#ffe09eca;stroke-width:2}
+#trazo-bran .trazo-punta{fill:#fff0bc;stroke:#291809;stroke-width:.7;stroke-dasharray:none}
+html[data-guia-bran] #pluma-del-paso{will-change:transform}
+@media (max-width:760px),(max-height:600px){
+  #guia-bran{font-size:15.5px;line-height:1.17;padding:0 13px 10px;}
+  #guia-bran .guia-orden{font-size:15px;gap:8px}
+  #guia-bran .guia-orden span {font-size:11.5px;padding-left:8px;}
+  #guia-bran .guia-pie p{padding:0 3px 2px}
+  #guia-bran nav button{min-height:37px;min-width:36px}
+}
+@media (max-width:535px){
+  #guia-bran{padding-inline:11px;width:calc(100vw - 4px);font-size:15px}
+  #guia-bran .guia-orden{gap:5px;font-size:13px;}
+  #guia-bran .guia-orden b{font-size:12px;min-width:22px;line-height:24px;}
+  #guia-bran .guia-orden span{font:13px Georgia,serif;border:0;padding:0;}
+  #guia-bran nav button{min-width:34px}
+  #guia-bran nav button svg {width:17px}
+  #guia-bran button[data-guia="seguir"] {font-size:12px;padding:4px 7px;min-height:38px;}
+}
+@media (max-width:430px){
+  #guia-bran .guia-orden{display:grid;grid-template-columns:24px auto;grid-template-rows:auto auto;gap:0 5px;padding-block:4px}
+  #guia-bran .guia-orden b{grid-row:1/3;}
+  #guia-bran .guia-orden span{grid-column:2;font-size:12px}
+  #guia-bran nav button {min-width:33px;min-height:39px}
+}
+@media (max-width:350px){ #guia-bran .guia-orden b {display:none} #guia-bran .guia-orden {grid-template-columns:0 auto;gap:0} #guia-bran .guia-orden strong{grid-column:2} #guia-bran nav button {min-width:31px} }

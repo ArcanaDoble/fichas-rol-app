@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="same-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Velada · Patio de Ceniza</title>
+  <style>
+    @font-face {font-family: Cinzel; src:url('/arte/cinzel.woff2'); font-display:swap}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;
+      padding:24px;color:#ffefce;text-align:center;background:radial-gradient(ellipse at 42% 25%,#1709014a,#0e0606e6),#382113 url('/velada/nogal-de-mesa.webp') center/620px;}
+    main{width:min(100%,360px);padding:30px 21px 26px;background:linear-gradient(#10292240,#071611b8),#182e26 url('/velada/pano-del-estuche.webp') center/360px;
+      border:1px solid #deb77a;outline:1px solid #926637;outline-offset:5px;box-shadow:0 12px 25px #0e0707,inset 0 0 42px #050906de}
+    h1,button,label{font-family:Cinzel,Georgia,serif}
+    h1{font-size:clamp(20px,6.6vw,27px);line-height:1.3;margin:10px 0 22px}
+    label{color:#ecd3a2;font-size:15px}
+    input,button{display:block;width:100%;margin:12px 0;border-radius:2px}
+    input{border:2px solid #bd975d;min-height:58px;background:#1a110c;box-shadow:inset 0 3px 8px #000c;margin-bottom:20px;text-align:center;padding-left:.2em;color:#ffe7b3;font:bold clamp(24px,6.8vw,31px) Georgia,serif;letter-spacing:.2em}
+    button{min-height:50px;background:linear-gradient(#bc925650,#341d0aa0),#5f341b url('/velada/nogal-de-mesa.webp') center/480px;
+      color:#ffedc8;border:1px solid #e1b977;font-weight:bold;font-size:17px;box-shadow:0 3px 0 #1c0c06}
+    button:active{transform:translateY(2px)}
+    :focus-visible{outline:2px solid #f8df99;outline-offset:3px}
+    p{font:16px/1.45 Georgia,serif;color:#f0d7b5;margin:16px 0 0}
+    p:empty{display:none}
+    [role=alert]{color:#ffbba8}
+    @media(max-height:460px){svg{display:none}main{padding:10px 22px}h1{margin:4px 0}input,button,p{min-height:0;margin:6px 0;padding-block:6px}}
+  </style>
+</head>
+<body>
+  <main>
+    <svg aria-hidden="true" width="70" height="70" viewBox="-50 -50 100 100">
+      <g fill="#132521" stroke="#cfac6c"><circle r="44"/><circle r="40" stroke-dasharray="1 4" stroke-width="4"/><circle r="32"/></g>
+      <g id="punta"><path d="M-9 9 0-48 9 9 0 5Z" fill="#edce8c"/><path d="M0-48 9 9 0 5Z" fill="#a06c37"/></g>
+      <use href="#punta" transform="rotate(90)"/><use href="#punta" transform="rotate(180)"/><use href="#punta" transform="rotate(270)"/>
+      <circle r="7" stroke="#563421" fill="#e1c080"/>
+    </svg>
+    <h1>Patio de Ceniza</h1>
+    <form action="/entrar" method="post">
+      <label for="pin">Código del PC</label>
+      <input id="pin" type="text" name="pin" inputmode="numeric" pattern="[0-9]{8}" required autocomplete="one-time-code" maxlength="8" aria-describedby="ayuda">
+      <button>Entrar en la mesa</button>
+    </form>
+    <p role="alert">{{notice}}</p>
+    <p id="ayuda">Introduce los ocho dígitos para abrir tu mesa de prueba como máster.</p>
+  </main>
+</body>
+</html>

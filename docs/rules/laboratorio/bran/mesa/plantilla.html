@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#201712" />
+    <meta name="color-scheme" content="dark" />
+    <title>Velada · Bran en la cantera</title>
+    <!--ESTILOS-->
+  </head>
+  <body>
+    <header>
+      <div class="marca">
+        <span class="rosa"></span><span>Velada</span
+        ><small>Ensayo de clase</small>
+      </div>
+      <nav id="salas" aria-label="Pruebas de Bran"></nav>
+      <button id="reglas" data-act="reglas" aria-haspopup="dialog">
+        <svg viewBox="0 0 32 32" width="23" height="23" aria-hidden="true">
+          <path
+            d="M16 8Q10 3 2 6V25Q10 22 16 27Q22 22 30 25V6Q22 3 16 8V27M7 11L12 12M7 16L12 17M25 11L20 12M25 16L20 17"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.8"
+          /></svg
+        >Reglas
+      </button>
+    </header>
+    <main>
+      <section class="escenario" aria-label="La cantera">
+        <div class="mision">
+          <h1 id="objetivo"></h1>
+          <span id="pasos"></span>
+        </div>
+        <div id="tablero">
+          <canvas
+            id="mapa"
+            width="1700"
+            height="1092"
+            aria-label="Mapa de cinco columnas y tres filas. A1 está arriba a la izquierda."
+          ></canvas>
+          <div id="celdas" role="group" aria-label="Casillas"></div>
+        </div>
+        <div id="frase" aria-live="polite" aria-atomic="true"></div>
+        <div class="mando">
+          <button
+            data-act="deshacer"
+            id="deshacer"
+            title="Deshacer la última jugada (Ctrl + Z)"
+          >
+            <svg viewBox="0 0 26 26">
+              <path d="M10 4L3 10L10 16M3 10H16C25 10 25 22 16 22H12" /></svg
+            >Deshacer
+          </button>
+          <button
+            data-act="repetir"
+            id="repetir"
+            title="Repetir con las mismas tiradas (R)"
+          >
+            <svg viewBox="0 0 26 26">
+              <path d="M3 3V10H10M4 10A10 10 0 1 1 4 17" /></svg
+            >Repetir
+          </button>
+          <button data-act="tiradas" id="tiradas"></button>
+          <button
+            data-act="colocar"
+            id="colocar"
+            title="Recolocar a los tres rivales antes de jugar"
+          >
+            Colocar
+          </button>
+          <button data-act="registro" id="registro" aria-haspopup="dialog">
+            Relato
+          </button>
+        </div>
+      </section>
+      <section id="ficha" aria-label="Ficha de ensayo de Bran">
+        <div class="perfil">
+          <div class="nombre">
+            <small>Bárbaro · Nivel 1</small>
+            <h2>Bran</h2>
+          </div>
+          <div id="vida"></div>
+        </div>
+        <div id="variantes"></div>
+        <div id="mano"></div>
+        <div id="turno"></div>
+      </section>
+    </main>
+    <div id="espera" role="status">Abriendo la cantera…</div>
+    <dialog id="libro" aria-labelledby="titular">
+      <div class="papel">
+        <button class="cerrar" data-act="cerrar" aria-label="Cerrar">
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              stroke="currentColor"
+              stroke-width="2"
+              d="M5 5L19 19M5 19L19 5"
+            />
+          </svg>
+        </button>
+        <h2 id="titular"></h2>
+        <div id="texto"></div>
+        <button data-act="cerrar" class="principal">Volver a la mesa</button>
+      </div>
+    </dialog>
+    <noscript
+      >Para mover a Bran abre este archivo en un navegador con
+      JavaScript.</noscript
+    >
+    <!--JUEGO-->
+  </body>
+</html>

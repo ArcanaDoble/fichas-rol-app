@@ -1,0 +1,25 @@
+body[data-direccion] #reset,body[data-direccion] #again,body[data-direccion] #dirigir{display:none!important}
+body[data-direccion]:not([data-sala="juego"]) #scene,
+body[data-direccion]:not([data-sala="juego"]) footer,
+body[data-direccion]:not([data-sala="juego"]) .mast{visibility:hidden}
+#sala-conexion{position:fixed;inset:0;display:grid;place-content:center;background:#1e201c;color:#e5d1a8;font:600 clamp(16px,2vw,23px)/1.5 "Cinzel de clase",Georgia,serif;padding:25px;text-align:center;z-index:45}
+#sala-conexion[hidden],#sala-aviso[hidden]{display:none}
+#material-de-mesa{position:absolute;inset:0;z-index:1;transform-origin:0 0;pointer-events:none;touch-action:none}
+#material-de-mesa>#player-mat{pointer-events:auto}
+[data-direccion] #hand-sprite{display:none}
+#material-de-mesa>#hint{opacity:0;pointer-events:none}
+#visor-mapa{position:relative;touch-action:manipulation;user-select:none;color:inherit}
+#visor-mapa summary{display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer}
+#visor-mapa summary::-webkit-details-marker{display:none}
+#visor-mapa summary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#visor-mapa .visor-controles{position:absolute;top:100%;right:0;display:flex;align-items:center;background:#24251f;color:#e5cc94;border:1px solid #796849;box-shadow:0 2px 3px #15120d88}
+#visor-mapa button{display:grid;place-items:center;min-width:44px;height:44px;margin:0;padding:0 4px;border:0;border-radius:0;background:transparent;color:inherit;font:600 20px/1 Georgia,serif;cursor:pointer;font-variant-numeric:tabular-nums}
+#visor-mapa button[data-vista=encajar]{min-width:50px;font:600 12px/1 "Cinzel de clase",Georgia,serif}
+#visor-mapa :is(button,summary):hover,#visor-mapa[open] summary{color:#fff1c8}
+#visor-mapa :is(button,summary):focus-visible{outline:2px solid #edd198;outline-offset:-4px}
+#visor-mapa button:disabled{color:#938878;cursor:default}
+body[data-sala]:not([data-sala="juego"]) #visor-mapa{visibility:hidden}
+#sala-aviso{position:fixed;z-index:155;left:50%;top:clamp(44px,6vh,70px);transform:translateX(-50%);max-width:min(85vw,550px);width:max-content;box-sizing:border-box;pointer-events:none;padding:6px 15px;color:#f2e2bd;background:#24271fed;border-block:1px solid #9c8253;font:500 clamp(12px,1.2vw,16px)/1.35 "Cinzel de clase",Georgia,serif;text-align:center}
+[data-direccion] .mast .brand{min-width:0}
+[data-direccion] .mast .brand b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){[data-direccion] .mast .brand b{max-width:42vw}[data-direccion] #player-round{max-width:35vw;overflow:hidden;text-overflow:ellipsis}}

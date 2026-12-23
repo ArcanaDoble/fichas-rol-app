@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151915"><link rel="icon" href="data:,"><link rel="stylesheet" href="/m/mesa.css">
+<title>Patio de Ceniza · NOMA</title></head>
+<body>
+<header class="mast"><div class="brand"><svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 2 26 13 37 7 31 18 42 22 31 26 37 37 26 31 22 42 18 31 7 37 13 26 2 22 13 18 7 7 18 13Z" stroke="currentColor"/><path d="m22 5 3.5 13.5L39 22l-13.5 3.5L22 39l-3.5-13.5L5 22l13.5-3.5Z" fill="currentColor"/><path d="m22 16 6 6-6 6-6-6Z" fill="#191a16"/></svg><b>NOMA</b><span id="role-name">Mesa de dirección</span></div>
+<nav><button id="to-book" class="master" hidden>Bestiario</button> <button id="share" class="brass master" aria-label="Invitar al jugador" hidden>Invitar<span class="share-long"> al jugador</span></button></nav></header>
+<aside id="invite" class="invite" hidden><strong>La mesa de Bran</strong>
+<label for="invite-url">Abre este enlace en el móvil conectado a la misma wifi.</label>
+<input id="invite-url" type="url" readonly><div><button id="copy">Copiar enlace</button><a id="open-player" target="_blank" rel="noopener noreferrer">Abrir vista del jugador</a><button id="close-share" aria-label="Cerrar invitación">Cerrar</button></div></aside>
+<main id="game">
+<section class="play" aria-labelledby="room-name">
+<div class="titlebar"><h1 id="room-name">Patio de Ceniza</h1><div class="initiative"><span id="round">Ronda 1</span><b id="active">Abriendo la mesa…</b></div></div>
+<div id="stage"><canvas id="board" tabindex="0" aria-label="Mapa de seis columnas y cuatro filas. Usa las flechas para elegir casilla y pulsa Intro para actuar."></canvas>
+<div id="squares" aria-hidden="true"></div><div id="pawns"></div><div id="table-dice"></div></div>
+<div id="table-foot"><p id="hint" role="status" aria-live="polite">Preparando las fichas…</p><button id="abort" hidden>Cancelar gesto</button></div>
+<div id="strike" hidden></div>
+<section id="inspector" aria-label="Ficha seleccionada"></section>
+<div id="round-tools" hidden><button data-do="pass">Ceder turno</button><button data-do="round" class="master">Avanzar ronda</button></div>
+</section>
+<aside class="screen master" hidden aria-label="Detrás de la pantalla">
+<div class="screen-edge" aria-hidden="true"></div><div class="book-head"><div><p class="folio">Pantalla del máster</p><h2>Bestiario</h2></div><button id="refresh" title="Actualizar desde el bestiario de NOMA" aria-label="Actualizar desde el bestiario de NOMA">↻</button></div>
+<p class="book-instruction">Coge una criatura y déjala en una losa.</p>
+<div id="catalog" aria-label="Criaturas del bestiario"></div>
+<div class="prep"><label class="blind"><input id="conceal" type="checkbox" checked> Colocar en secreto</label><label>Tamaño de peana<select id="spawn-size" aria-label="Tamaño de la nueva peana"><option value=".5">½ casilla</option><option value="1" selected>1 × 1</option><option value="2">2 × 2</option><option value="3">3 × 3</option><option value="4">4 × 4</option></select></label></div>
+<details id="roster"><summary>Fichas en el Patio</summary><div id="roster-list"></div></details>
+</aside></main>
+<p id="notice" role="status" aria-live="polite" hidden></p><div id="ghost" aria-hidden="true" hidden></div>
+<script src="/m/escena.js" defer></script></body></html>

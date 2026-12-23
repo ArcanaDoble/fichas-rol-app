@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1c221e">
+  <link rel="icon" href="data:,">
+  <title>Monturas del mandoble · Patio de Ceniza</title>
+  <style>
+    @font-face{font-family:Cinzel;src:url("__CINZEL__") format("woff2");font-weight:100 900;font-display:swap}
+    *{box-sizing:border-box}
+    :root{color-scheme:dark;--felt:#1c221e;--ink:#f4e9d1;--muted:#c2b9a8;--line:#635943;--gold:#dcc291}
+    body{margin:0;min-height:100vh;color:var(--ink);background:var(--felt);font:17px/1.5 Georgia,serif}
+    main{margin:auto;max-width:1530px;padding:clamp(20px,5vw,82px) clamp(18px,4.5vw,72px)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);padding-bottom:20px}
+    h1,h2,fieldset,a{font-family:Cinzel,Georgia,serif}
+    h1,h2,p,fieldset{margin:0}
+    h1{font-weight:600;font-size:clamp(25px,3.2vw,46px);letter-spacing:-.03em;line-height:1.12}
+    h2{font-size:clamp(18px,1.65vw,26px);font-weight:600;line-height:1.25}
+    fieldset{border:0;padding:0;display:flex;align-items:center;gap:3px;flex-shrink:0}
+    .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+    label{cursor:pointer;display:grid;place-items:center;min-height:44px;padding:0 12px;color:var(--muted);font-size:14px;border-bottom:2px solid transparent}
+    input:checked+label{color:var(--ink);border-color:var(--gold)}
+    input:focus-visible+label,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+    .studies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.5vw,42px);padding-top:30px}
+    article{display:flex;flex-direction:column;align-items:flex-start}
+    .piece{margin:16px 0 12px;width:100%}
+    .piece img{display:block;width:100%;height:auto}
+    .piece .empty,main:has(#empty:checked) .piece .full{display:none}
+    main:has(#empty:checked) .piece .empty{display:block}
+    article p{color:var(--muted);max-width:40ch;font-size:clamp(16px,1.3vw,19px)}
+    a{display:inline-flex;align-items:center;min-height:44px;gap:.6em;color:var(--gold);text-decoration:none;font-weight:600;margin-top:auto;padding-top:8px}
+    a:hover{text-decoration:underline;text-underline-offset:4px}
+    @media(max-width:760px){
+      main{max-width:530px;padding-top:8px}
+      header{position:sticky;top:0;z-index:1;background:var(--felt);align-items:flex-start;flex-direction:column;gap:3px;padding:12px 0 3px}
+      .studies{grid-template-columns:1fr;gap:25px;padding-top:22px}
+      article+article{padding-top:20px;border-top:1px solid var(--line)}
+      h2{font-size:21px}.piece{margin-top:10px}fieldset{margin-left:-12px}
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Monturas del mandoble</h1>
+      <fieldset>
+        <legend class="sr">Estado de los huecos en las tres propuestas</legend>
+        <input class="sr" type="radio" name="dados" id="full" checked><label for="full">Con dados</label>
+        <input class="sr" type="radio" name="dados" id="empty"><label for="empty">Sin dados</label>
+      </fieldset>
+    </header>
+    <section class="studies" aria-label="Tres monturas para el mandoble de Bran">
+      <article>
+        <h2>Cuna de ante</h2>
+        <div class="piece">
+          <img class="full" src="__cuna_con__" alt="Los dos d8 juntos en la cuna de ante, debajo del nombre del mandoble.">
+          <img class="empty" src="__cuna_sin__" alt="Cuna vacía con forro de ante y una muesca en el canto de nogal.">
+        </div>
+        <p>Los d8 descansan juntos bajo el nombre. Una muesca abre el canto de la bandeja para meter el dedo.</p>
+        <a href="Taller.html?montura=cuna&amp;armas=mandoble" aria-label="Probar la cuna de ante en mesa">Probar en mesa <span aria-hidden="true">→</span></a>
+      </article>
+      <article>
+        <h2>Carril de paño</h2>
+        <div class="piece">
+          <img class="full" src="__pano_con__" alt="Un d8 arriba y otro abajo en el carril verde, a la derecha de la espada.">
+          <img class="empty" src="__pano_sin__" alt="Carril vacío de paño verde con dos huellas suaves sobre la fibra.">
+        </div>
+        <p>El paño verde separa los dados en vertical. Al levantar uno, queda a la vista la huella en el tejido.</p>
+        <a href="Taller.html?montura=pano&amp;armas=mandoble" aria-label="Probar el carril de paño en mesa">Probar en mesa <span aria-hidden="true">→</span></a>
+        <a href="Taller.html?prueba=barrido">Barrido contra dos goblins <span aria-hidden="true">→</span></a>
+      </article>
+      <article>
+        <h2>Cantoneras de hierro</h2>
+        <div class="piece">
+          <img class="full" src="__cantos_con__" alt="Un dado sobre cada esquina inferior de hierro y el mandoble en el centro.">
+          <img class="empty" src="__cantos_sin__" alt="Dos cantoneras vacías, cada una con un rebaje para su d8.">
+        </div>
+        <p>Un dado en cada extremo, uno por mano. El centro queda libre para coger la tablilla incluso con ambos puestos.</p>
+        <a href="Taller.html?montura=cantos&amp;armas=mandoble" aria-label="Probar las cantoneras de hierro en mesa">Probar en mesa <span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

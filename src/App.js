@@ -9,12 +9,14 @@ import {
   deleteDoc,
   collection,
   getDocs,
-  onSnapshot,
-  serverTimestamp,
   query,
   where,
+  onSnapshot,
+  serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
+import { FreeParryProvider, useFreeParry } from './features/parry-free/FreeParryProvider';
+import { parryViewerId } from './features/parry-free/freeParryProtocol';
 import { BsDice6 } from 'react-icons/bs';
 import { GiFist, GiCrossedSwords, GiShield, GiSpellBook } from 'react-icons/gi';
 import { FaFire, FaBolt, FaSnowflake, FaRadiationAlt } from 'react-icons/fa';
@@ -42,6 +44,12 @@ import { Tooltip } from 'react-tooltip';
 import Boton from './components/Boton';
 import Input from './components/Input';
 import TraitsInput from './components/TraitsInput';
+import {
+  AccessoryCatalogFields,
+  AbilityCatalogFields,
+  ArmorCatalogFields,
+  WeaponCatalogFields,
+} from './components/admin/RogueliteCatalogFields';
 import Tarjeta from './components/Tarjeta';
 import ResourceBar from './components/ResourceBar';
 import AtributoCard, { DADOS } from './components/AtributoCard';
@@ -59,24 +67,41 @@ import { ToastProvider } from './components/Toast';
 import { syncArmorState } from './utils/armorSystem';
 import DiceCalculator from './components/DiceCalculator';
 import BarraReflejos from './components/BarraReflejos';
-import { CharacterCreatorView } from './components/CharacterCreatorView';
 import { CharacterListView } from './components/CharacterListView';
-import InitiativeTracker from './components/InitiativeTracker';
 import CanvasSection from './components/CanvasSection';
+import { openPatio, showCanvas3DInClass } from './features/canvas/table3d/navigation';
+import BoardSection from './components/BoardSection';
 import CardBuilder from './components/CardBuilder';
 import DeckBuilderView from './components/DeckBuilderView';
 import EnemyViewModal from './components/EnemyViewModal';
 import BestiaryView from './components/BestiaryView';
+import EnemyBestiaryGateway from './features/roguelite-bestiary/EnemyBestiaryGateway';
 import StatusEffectsManager from './components/StatusEffectsManager';
 import EquipmentImageManager from './components/EquipmentImageManager';
+import RogueliteForge from './components/RogueliteForge';
 import ChatPanel from './components/ChatPanel';
 import sanitize from './utils/sanitize';
 import { getGlossaryTooltipId, escapeGlossaryWord } from './utils/glossary';
-import { applyIconConversions } from './utils/iconConversions';
 import {
-  isValidHexColor as isValidGlossaryHexColor,
-  normalizeHexColor as normalizeGlossaryHexColor,
-} from './utils/color';
+  abilityCatalogItemToForm,
+  abilityCatalogItemToStorage,
+  accessoryCatalogItemToForm,
+  accessoryCatalogItemToStorage,
+  armorCatalogItemToForm,
+  armorCatalogItemToStorage,
+  createEmptyAbilityCatalogItem,
+  createEmptyAccessoryCatalogItem,
+  createEmptyArmorCatalogItem,
+  createEmptyWeaponCatalogItem,
+  parseActionDiceCost,
+  weaponCatalogItemToForm,
+  weaponCatalogItemToStorage,
+} from './features/roguelite/catalogItem';
+import { resolveEquipmentHandsRequired } from './features/roguelite/equipmentPool';
+import {
+  clearPlayerLocalData,
+  deletePlayerData,
+} from './features/players/playerDataLifecycle';
 import { nanoid } from 'nanoid';
 const MinimapBuilder = React.lazy(() => import('./components/MinimapV2'));
 const CampaignMapView = React.lazy(() => import('./components/CampaignMapView'));
@@ -94,7 +119,6 @@ import useConfirm from './hooks/useConfirm';
 import useResourcesHook from './hooks/useResources';
 import useGlossary from './hooks/useGlossary';
 import useEnemyInstances from './hooks/useEnemyInstances';
-import { uploadDataUrl } from './utils/storage';
 import { deepEqual } from './utils/deepEqual';
 import Cropper from 'react-easy-crop';
 import Modal from './components/Modal';
@@ -132,6 +156,11 @@ const stripTokenMetadata = (token) => {
   return rest;
 };
 const MASTER_PASSWORD = '0904';
+
+export const isPlayerPasscodeAccepted = (configuredPasscode, attemptedPasscode) => {
+  const normalizedPasscode = typeof configuredPasscode === 'string' ? configuredPasscode.trim() : '';
+  return !normalizedPasscode || normalizedPasscode === attemptedPasscode;
+};
 
 const atributos = ['destreza', 'vigor', 'intelecto', 'voluntad'];
 const atributoColor = {
@@ -1114,9 +1143,7 @@ function App() {
   );
 
   // Google Sheets ID
-  const sheetId =
-    process.env.REACT_APP_GOOGLE_SHEETS_ID ||
-    '1Fc46hHjCWRXCEnHl3ZehzMEcxewTYaZEhd-v-dnFUjs';
+  const sheetId = process.env.REACT_APP_GOOGLE_SHEETS_ID;
 
   // Datos de prueba temporales mientras arreglamos Google Sheets
   const datosPruebaArmas = React.useMemo(
@@ -1237,72 +1264,18 @@ function App() {
     playerData
   );
   const [rarities, setRarities] = useState([]);
-  const [newRarityData, setNewRarityData] = useState({
-    nombre: '',
-    color: '#7c3aed',
-  });
-  const [editingRarity, setEditingRarity] = useState(null);
-  const [rarityError, setRarityError] = useState('');
-  const [newWeaponData, setNewWeaponData] = useState({
-    id: '',
-    nombre: '',
-    dano: '',
-    alcance: '',
-    consumo: '',
-    cargaFisica: '',
-    cargaMental: '',
-    rasgos: '',
-    descripcion: '',
-    tipoDano: '',
-    valor: '',
-    tecnologia: '',
-    rareza: '',
-  });
+  const [newWeaponData, setNewWeaponData] = useState(createEmptyWeaponCatalogItem);
   const [editingWeapon, setEditingWeapon] = useState(null); // Now stores the ID instead of the name
   const [newWeaponError, setNewWeaponError] = useState('');
-  const [newArmorData, setNewArmorData] = useState({
-    id: '',
-    nombre: '',
-    defensa: '',
-    cargaFisica: '',
-    cargaMental: '',
-    rasgos: '',
-    descripcion: '',
-    valor: '',
-    tecnologia: '',
-    rareza: '',
-  });
+  const [newArmorData, setNewArmorData] = useState(createEmptyArmorCatalogItem);
   const [editingArmor, setEditingArmor] = useState(null); // Now stores the ID instead of the name
   const [newArmorError, setNewArmorError] = useState('');
 
-  const [newAccessoryData, setNewAccessoryData] = useState({
-    id: '',
-    nombre: '',
-    defensa: '',
-    cargaFisica: '',
-    cargaMental: '',
-    rasgos: '',
-    descripcion: '',
-    valor: '',
-    tecnologia: '',
-    rareza: '',
-  });
+  const [newAccessoryData, setNewAccessoryData] = useState(createEmptyAccessoryCatalogItem);
   const [editingAccessory, setEditingAccessory] = useState(null);
   const [newAccessoryError, setNewAccessoryError] = useState('');
 
-  const [showCharacterCreator, setShowCharacterCreator] = useState(false);
-  const [newAbility, setNewAbility] = useState({
-    id: '',
-    nombre: '',
-    alcance: '',
-    consumo: '',
-    cuerpo: '',
-    mente: '',
-    poder: '',
-    rasgos: '',
-    descripcion: '',
-    rareza: '',
-  });
+  const [newAbility, setNewAbility] = useState(createEmptyAbilityCatalogItem);
   const [editingAbility, setEditingAbility] = useState(null); // Now stores the ID instead of the name
   const [newAbilityError, setNewAbilityError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -1362,82 +1335,49 @@ function App() {
   const [loginPassword, setLoginPassword] = useState('');
   const [playerLoginError, setPlayerLoginError] = useState(null);
   const [playerLoginTransition, setPlayerLoginTransition] = useState(false);
-
-  const handleSaveNewCharacter = async (newCharacter) => {
-    try {
-      const charId = newCharacter.id;
-      let imageUrl = newCharacter.image;
-      let avatarUrl = newCharacter.avatar;
-      let portraitSource = newCharacter.portraitSource;
-
-      // Subir imagen principal si es data URL
-      if (imageUrl && imageUrl.startsWith('data:')) {
-        imageUrl = await uploadDataUrl(imageUrl, `characters/${charId}/image.jpg`);
-      }
-
-      // Subir avatar si es data URL
-      if (avatarUrl && avatarUrl.startsWith('data:')) {
-        avatarUrl = await uploadDataUrl(avatarUrl, `characters/${charId}/avatar.jpg`);
-      }
-
-      // Subir fuente del retrato para permitir re-edición sin pérdida
-      if (portraitSource && portraitSource.startsWith('data:')) {
-        portraitSource = await uploadDataUrl(portraitSource, `characters/${charId}/source.jpg`);
-      }
-
-      const charToSave = {
-        ...newCharacter,
-        image: imageUrl,
-        avatar: avatarUrl,
-        portraitSource: portraitSource,
-        owner: playerName,
-        createdAt: serverTimestamp(),
-      };
-
-      await setDoc(doc(db, 'characters', charId), charToSave);
-      setShowCharacterCreator(false);
-    } catch (error) {
-      console.error("Error saving character:", error);
-      throw error; // Re-lanzar para que CharacterCreatorView lo capture
-    }
-  };
+  const [playerLibraryPreload, setPlayerLibraryPreload] = useState(null);
 
   const handlePlayerLogin = async () => {
-    if (!loginTarget) return;
+    if (!loginTarget || playerLoginTransition) return;
     try {
+      setPlayerLoginTransition(true);
       const docRef = doc(db, 'players', loginTarget);
-      const docSnap = await getDoc(docRef);
+      const [docSnap, ownedCharacterCount] = await Promise.all([
+        getDoc(docRef),
+        getDocs(query(collection(db, 'characters'), where('owner', '==', loginTarget)))
+          .then((snapshot) => snapshot.docs.length)
+          .catch((error) => {
+            console.error('Error checking personal character library:', error);
+            return -1;
+          }),
+      ]);
       if (docSnap.exists()) {
         const data = docSnap.data();
-        if (data.passcode && data.passcode !== loginPassword) {
+        if (!isPlayerPasscodeAccepted(data.passcode, loginPassword)) {
           setPlayerLoginError('Contraseña incorrecta');
+          setPlayerLoginTransition(false);
           return;
         }
 
-        const charactersQuery = query(collection(db, 'characters'), where('owner', '==', loginTarget));
-        const charSnap = await getDocs(charactersQuery);
-
         setPlayerLoginError(null);
-        setPlayerLoginTransition(true);
-        setTimeout(() => {
-          setPlayerName(loginTarget);
-          setNameEntered(true);
-          setLoginTarget(null);
-          setLoginPassword('');
-          setPlayerLoginTransition(false);
-
-          if (charSnap.empty) {
-            setShowCharacterCreator(true);
-          } else {
-            setShowCharacterCreator(false);
-          }
-        }, 600);
+        setPlayerLibraryPreload({
+          playerName: loginTarget,
+          playerRecord: data,
+          ownedCharacterCount,
+        });
+        setPlayerName(loginTarget);
+        setNameEntered(true);
+        setLoginTarget(null);
+        setLoginPassword('');
+        setPlayerLoginTransition(false);
       } else {
         setPlayerLoginError('Error: El usuario no existe');
+        setPlayerLoginTransition(false);
       }
     } catch (e) {
       console.error("Login Error", e);
       setPlayerLoginError('Error al conectar con la base de datos');
+      setPlayerLoginTransition(false);
     }
   };
 
@@ -2021,19 +1961,32 @@ function App() {
   // Glosario de términos destacados
   const {
     glossary,
-    newTerm,
-    setNewTerm,
-    editingTerm,
-    setEditingTerm,
-    newTermError,
-    setNewTermError,
-    saveTerm,
-    startEditTerm,
-    deleteTerm,
+    fetchGlossary,
   } = useGlossary();
 
   // Calculadora de dados
   const [showDiceCalculator, setShowDiceCalculator] = useState(false);
+  const freeParry = useFreeParry();
+  const configureFreeParry = freeParry?.configure;
+  useEffect(() => {
+    if (!configureFreeParry) return;
+    const master = userType === 'master' && authenticated;
+    const player = userType === 'player' && nameEntered;
+    configureFreeParry({
+      viewer:master || player ? {
+        controllerId:parryViewerId(master, playerName),
+        controller:master ? 'Máster' : 'Jugador',
+        name:master ? 'Máster' : playerName,
+      } : null,
+      players:existingPlayers,
+    });
+  }, [configureFreeParry, userType, authenticated, nameEntered, playerName, existingPlayers]);
+  const openFreeParry = freeParry?.open;
+  const handleMasterSelection = useCallback(view => {
+    if (view === 'parry-free') openFreeParry?.();
+    else if (view === 'canvas3d') openPatio('master');
+    else setChosenView(view);
+  }, [openFreeParry]);
   // Minijuego Barra-Reflejos
   const [showBarraReflejos, setShowBarraReflejos] = useState(false);
   const [minigamePlayerName, setMinigamePlayerName] = useState('');
@@ -2049,8 +2002,6 @@ function App() {
   }, []);
 
 
-  // Sistema de Iniciativa
-  const [showInitiativeTracker, setShowInitiativeTracker] = useState(false);
   // Minimapa para jugadores
   const [showPlayerMinimap, setShowPlayerMinimap] = useState(false);
   // Canvas para jugadores
@@ -2059,11 +2010,6 @@ function App() {
   const [showPlayerBestiary, setShowPlayerBestiary] = useState(false);
   const [showPlayerClassList, setShowPlayerClassList] = useState(false);
   const [showClassMinimap, setShowClassMinimap] = useState(false);
-
-  const handleLaunchSpeedSystem = useCallback((name) => {
-    setMinigamePlayerName(name || playerName || 'Jugador');
-    setShowInitiativeTracker(true);
-  }, [playerName]);
 
   const handleLaunchMinimap = useCallback((name) => {
     if (name) {
@@ -2080,8 +2026,8 @@ function App() {
   const [characterSheetOverlayName, setCharacterSheetOverlayName] = useState(null);
   const [sheetOverlayVisible, setSheetOverlayVisible] = useState(false);
 
-  const handleOpenCharacterSheet = useCallback((charName) => {
-    setCharacterSheetOverlayName(charName);
+  const handleOpenCharacterSheet = useCallback((sheetTarget) => {
+    setCharacterSheetOverlayName(sheetTarget);
     // Trigger fade-in on next frame
     requestAnimationFrame(() => setSheetOverlayVisible(true));
   }, []);
@@ -2226,17 +2172,13 @@ function App() {
     setNewClaveError('');
     setShowDiceCalculator(false);
     setShowBarraReflejos(false);
-    setShowInitiativeTracker(false);
     setShowPlayerCanvas(false);
     setShowPlayerBoard(false);
   };
   const eliminarFichaJugador = async () => {
     if (!(await confirm(`¿Eliminar ficha de ${playerName}?`))) return;
-    await deleteDoc(doc(db, 'players', playerName));
-    await deleteDoc(doc(db, 'inventory', playerName));
-    if (typeof window !== 'undefined') {
-      window.localStorage.removeItem(`player_${playerName}_backup`);
-    }
+    await deletePlayerData(playerName);
+    clearPlayerLocalData(playerName);
     volverAlMenu();
   };
   const guardarDatosFicha = async () => {
@@ -2336,6 +2278,9 @@ function App() {
               dano: obj.DAÑO,
               alcance: obj.ALCANCE,
               consumo: obj.CONSUMO,
+              actionCost: parseActionDiceCost(obj.COSTE_DADOS ?? obj['COSTE DADOS'] ?? obj.CONSUMO, 1),
+              handsRequired: Number(obj.MANOS) === 2 ? 2 : undefined,
+              competence: obj.COMPETENCIA || obj.TIPO || '',
               carga: obj.CARGA,
               cuerpo: obj.CUERPO,
               mente: obj.MENTE,
@@ -2440,6 +2385,8 @@ function App() {
               id,
               nombre,
               defensa: obj.ARMADURA,
+              defenseClass: obj.CD || obj.ARMADURA || '',
+              competence: obj.COMPETENCIA || obj.TIPO || '',
               cuerpo: obj.CUERPO,
               mente: obj.MENTE,
               carga: obj.CARGA,
@@ -2934,50 +2881,6 @@ function App() {
     setResourcesList(newList);
     savePlayer(playerData, newList);
   };
-  const agregarRareza = async () => {
-    const nombre = newRarityData.nombre.trim();
-    if (!nombre) {
-      setRarityError('Nombre requerido');
-      return;
-    }
-    const color = normalizeHexColor(newRarityData.color, '#7c3aed');
-    try {
-      if (editingRarity && editingRarity !== nombre) {
-        await deleteDoc(doc(db, 'rarities', editingRarity));
-      }
-      await setDoc(doc(db, 'rarities', nombre), {
-        nombre,
-        color,
-      });
-      setEditingRarity(null);
-      setNewRarityData({ nombre: '', color: '#7c3aed' });
-      setRarityError('');
-      fetchRarities();
-    } catch (e) {
-      setRarityError('Error al guardar');
-    }
-  };
-  const startEditRarity = (rarity) => {
-    if (!rarity) return;
-    setEditingRarity(rarity.nombre);
-    setNewRarityData({
-      nombre: rarity.nombre || '',
-      color: normalizeHexColor(rarity.color, '#7c3aed'),
-    });
-    setRarityError('');
-  };
-  const deleteRarity = async (name) => {
-    try {
-      await deleteDoc(doc(db, 'rarities', name));
-      if (editingRarity === name) {
-        setEditingRarity(null);
-        setNewRarityData({ nombre: '', color: '#7c3aed' });
-      }
-      fetchRarities();
-    } catch (e) {
-      // Error al eliminar rareza
-    }
-  };
   const agregarArma = async () => {
     const { id, nombre } = newWeaponData;
     if (!nombre.trim()) {
@@ -2986,36 +2889,13 @@ function App() {
     }
     try {
       const finalId = id || nanoid();
-      const iconReady = applyIconConversions({
+      const dataToSave = weaponCatalogItemToStorage({
         ...newWeaponData,
         id: finalId,
-        rareza: (newWeaponData.rareza || '').trim(),
       });
-
-      const dataToSave = {
-        ...iconReady,
-        rasgos: (newWeaponData.rasgos || '')
-          .split(',')
-          .map((r) => r.trim())
-          .filter(Boolean),
-      };
       await setDoc(doc(db, 'weapons', finalId), dataToSave);
       setEditingWeapon(null);
-      setNewWeaponData({
-        id: '',
-        nombre: '',
-        dano: '',
-        alcance: '',
-        consumo: '',
-        cargaFisica: '',
-        cargaMental: '',
-        rasgos: '',
-        descripcion: '',
-        tipoDano: '',
-        valor: '',
-        tecnologia: '',
-        rareza: '',
-      });
+      setNewWeaponData(createEmptyWeaponCatalogItem());
       setNewWeaponError('');
       fetchArmas();
     } catch (e) {
@@ -3023,13 +2903,7 @@ function App() {
     }
   };
   const startEditWeapon = (weapon) => {
-    setNewWeaponData({
-      ...weapon,
-      rasgos: Array.isArray(weapon.rasgos)
-        ? weapon.rasgos.join(', ')
-        : weapon.rasgos || '',
-      rareza: weapon.rareza || '',
-    });
+    setNewWeaponData(weaponCatalogItemToForm(weapon));
     setEditingWeapon(weapon.id);
   };
   const deleteWeapon = async (id) => {
@@ -3052,21 +2926,7 @@ function App() {
 
       if (editingWeapon === id) {
         setEditingWeapon(null);
-        setNewWeaponData({
-          id: '',
-          nombre: '',
-          dano: '',
-          alcance: '',
-          consumo: '',
-          cargaFisica: '',
-          cargaMental: '',
-          rasgos: '',
-          descripcion: '',
-          tipoDano: '',
-          valor: '',
-          tecnologia: '',
-          rareza: '',
-        });
+        setNewWeaponData(createEmptyWeaponCatalogItem());
       }
       fetchArmas();
     } catch (e) { }
@@ -3079,33 +2939,13 @@ function App() {
     }
     try {
       const finalId = id || nanoid();
-      const iconReady = applyIconConversions({
+      const dataToSave = armorCatalogItemToStorage({
         ...newArmorData,
         id: finalId,
-        rareza: (newArmorData.rareza || '').trim(),
       });
-
-      const dataToSave = {
-        ...iconReady,
-        rasgos: (newArmorData.rasgos || '')
-          .split(',')
-          .map((r) => r.trim())
-          .filter(Boolean),
-      };
       await setDoc(doc(db, 'armors', finalId), dataToSave);
       setEditingArmor(null);
-      setNewArmorData({
-        id: '',
-        nombre: '',
-        defensa: '',
-        cargaFisica: '',
-        cargaMental: '',
-        rasgos: '',
-        descripcion: '',
-        valor: '',
-        tecnologia: '',
-        rareza: '',
-      });
+      setNewArmorData(createEmptyArmorCatalogItem());
       setNewArmorError('');
       fetchArmaduras();
     } catch (e) {
@@ -3113,13 +2953,7 @@ function App() {
     }
   };
   const startEditArmor = (armor) => {
-    setNewArmorData({
-      ...armor,
-      rasgos: Array.isArray(armor.rasgos)
-        ? armor.rasgos.join(', ')
-        : armor.rasgos || '',
-      rareza: armor.rareza || '',
-    });
+    setNewArmorData(armorCatalogItemToForm(armor));
     setEditingArmor(armor.id);
   };
   const deleteArmor = async (id) => {
@@ -3139,18 +2973,7 @@ function App() {
 
       if (editingArmor === id) {
         setEditingArmor(null);
-        setNewArmorData({
-          id: '',
-          nombre: '',
-          defensa: '',
-          cargaFisica: '',
-          cargaMental: '',
-          rasgos: '',
-          descripcion: '',
-          valor: '',
-          tecnologia: '',
-          rareza: '',
-        });
+        setNewArmorData(createEmptyArmorCatalogItem());
       }
       fetchArmaduras();
     } catch (e) { }
@@ -3163,35 +2986,15 @@ function App() {
     }
     try {
       const finalId = id || nanoid();
-      const iconReady = applyIconConversions({
+      const dataToSave = accessoryCatalogItemToStorage({
         ...newAccessoryData,
         id: finalId,
-        rareza: (newAccessoryData.rareza || '').trim(),
-      });
-
-      const dataToSave = {
-        ...iconReady,
-        rasgos: (newAccessoryData.rasgos || '')
-          .split(',')
-          .map((r) => r.trim())
-          .filter(Boolean),
         fuente: 'custom',
-      };
+      });
 
       await setDoc(doc(db, 'accessories', finalId), dataToSave);
       setEditingAccessory(null);
-      setNewAccessoryData({
-        id: '',
-        nombre: '',
-        defensa: '',
-        cargaFisica: '',
-        cargaMental: '',
-        rasgos: '',
-        descripcion: '',
-        valor: '',
-        tecnologia: '',
-        rareza: '',
-      });
+      setNewAccessoryData(createEmptyAccessoryCatalogItem());
       setNewAccessoryError('');
       fetchAccesorios();
     } catch (e) {
@@ -3201,13 +3004,7 @@ function App() {
   };
 
   const startEditAccesorio = (acc) => {
-    setNewAccessoryData({
-      ...acc,
-      rasgos: Array.isArray(acc.rasgos)
-        ? acc.rasgos.join(', ')
-        : acc.rasgos || '',
-      rareza: acc.rareza || '',
-    });
+    setNewAccessoryData(accessoryCatalogItemToForm(acc));
     setEditingAccessory(acc.id);
   };
 
@@ -3216,18 +3013,7 @@ function App() {
       await deleteDoc(doc(db, 'accessories', id));
       if (editingAccessory === id) {
         setEditingAccessory(null);
-        setNewAccessoryData({
-          id: '',
-          nombre: '',
-          defensa: '',
-          cargaFisica: '',
-          cargaMental: '',
-          rasgos: '',
-          descripcion: '',
-          valor: '',
-          tecnologia: '',
-          rareza: '',
-        });
+        setNewAccessoryData(createEmptyAccessoryCatalogItem());
       }
       fetchAccesorios();
     } catch (e) { }
@@ -3241,33 +3027,13 @@ function App() {
     }
     try {
       const finalId = id || nanoid();
-      const iconReady = applyIconConversions({
+      const dataToSave = abilityCatalogItemToStorage({
         ...newAbility,
         id: finalId,
-        rareza: (newAbility.rareza || '').trim(),
       });
-
-      const dataToSave = {
-        ...iconReady,
-        rasgos: (newAbility.rasgos || '')
-          .split(',')
-          .map((r) => r.trim())
-          .filter(Boolean),
-      };
       await setDoc(doc(db, 'abilities', finalId), dataToSave);
       setEditingAbility(null);
-      setNewAbility({
-        id: '',
-        nombre: '',
-        alcance: '',
-        consumo: '',
-        cuerpo: '',
-        mente: '',
-        poder: '',
-        rasgos: '',
-        descripcion: '',
-        rareza: '',
-      });
+      setNewAbility(createEmptyAbilityCatalogItem());
       setNewAbilityError('');
       fetchHabilidades();
     } catch (e) {
@@ -3275,13 +3041,7 @@ function App() {
     }
   };
   const startEditAbility = (ability) => {
-    setNewAbility({
-      ...ability,
-      rasgos: Array.isArray(ability.rasgos)
-        ? ability.rasgos.join(', ')
-        : ability.rasgos || '',
-      rareza: ability.rareza || '',
-    });
+    setNewAbility(abilityCatalogItemToForm(ability));
     setEditingAbility(ability.id);
   };
   const deleteAbility = async (id) => {
@@ -3289,18 +3049,7 @@ function App() {
       await deleteDoc(doc(db, 'abilities', id));
       if (editingAbility === id) {
         setEditingAbility(null);
-        setNewAbility({
-          id: '',
-          nombre: '',
-          alcance: '',
-          consumo: '',
-          cuerpo: '',
-          mente: '',
-          poder: '',
-          rasgos: '',
-          descripcion: '',
-          rareza: '',
-        });
+        setNewAbility(createEmptyAbilityCatalogItem());
       }
       fetchHabilidades();
     } catch (e) { }
@@ -4074,28 +3823,6 @@ function App() {
             />
           </div>
         )}
-        {showInitiativeTracker && (
-          <div className="fixed inset-0 z-[9999] bg-[#0b1120] overflow-y-auto animate-in fade-in zoom-in-95 duration-300">
-            <InitiativeTracker
-              playerName={minigamePlayerName || playerName || 'Jugador'}
-              isMaster={userType === 'master' && authenticated}
-              glossary={glossary}
-              playerEquipment={playerData ? {
-                weapons: playerData.weapons,
-                armaduras: playerData.armaduras,
-                poderes: playerData.poderes,
-              } : null}
-              armas={armas}
-              armaduras={armaduras}
-              habilidades={habilidades}
-              enemies={enemies}
-              onBack={() => {
-                setShowInitiativeTracker(false);
-                setMinigamePlayerName('');
-              }}
-            />
-          </div>
-        )}
         {showClassMinimap && (
           <div className="fixed inset-0 z-[9999] bg-[#0b1120] overflow-y-auto animate-in fade-in zoom-in-95 duration-300">
             <React.Suspense fallback={<div className="min-h-screen bg-gray-900 text-gray-100 p-4">Cargando Minimapa…</div>}>
@@ -4116,7 +3843,7 @@ function App() {
         )}
       </>
     ),
-    [showVersionBlock, remoteVersion, tooltipElements, showBarraReflejos, showDiceCalculator, showInitiativeTracker, showClassMinimap, minigamePlayerName, playerName, authenticated, glossary, playerData, armas, armaduras, habilidades, userType]
+    [showVersionBlock, remoteVersion, tooltipElements, showBarraReflejos, showDiceCalculator, showClassMinimap, minigamePlayerName, playerName, userType]
   );
 
   const dadoIcono = () => <BsDice6 className="inline" />;
@@ -4323,27 +4050,20 @@ function App() {
           </div>
 
           <div
-            className={`w-full max-w-md relative z-10 p-8 rounded-2xl border shadow-2xl flex flex-col gap-6 transition-all duration-500 ${playerLoginTransition
-              ? 'scale-105 opacity-0 border-emerald-400/60'
-              : 'animate-in fade-in zoom-in-95 duration-700 border-emerald-500/20'
-              }`}
+            className="w-full max-w-md relative z-10 p-8 rounded-2xl border border-emerald-500/20 shadow-2xl flex flex-col gap-6"
             style={{
               background: 'rgba(11, 17, 32, 0.88)',
               backdropFilter: 'blur(16px)',
-              boxShadow: playerLoginTransition
-                ? '0 0 80px rgba(16, 185, 129, 0.4)'
-                : '0 0 50px rgba(16, 185, 129, 0.08)',
+              boxShadow: '0 0 50px rgba(16, 185, 129, 0.08)',
             }}
           >
             {/* Header decorativo */}
-            <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent transition-opacity duration-300 ${playerLoginTransition ? 'opacity-0' : ''}`}></div>
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent"></div>
 
             <div className="text-center space-y-4">
-              <div className={`w-20 h-20 bg-gradient-to-br from-gray-800 to-gray-900 rounded-full flex items-center justify-center mx-auto mb-2 border-2 border-emerald-500/30 shadow-lg group relative overflow-hidden transition-all duration-500 ${playerLoginTransition ? 'shadow-emerald-500/50 scale-110' : 'shadow-emerald-900/20'}`}>
+              <div className="w-20 h-20 bg-gradient-to-br from-gray-800 to-gray-900 rounded-full flex items-center justify-center mx-auto mb-2 border-2 border-emerald-500/30 shadow-lg shadow-emerald-900/20 group relative overflow-hidden">
                 <div className="absolute inset-0 bg-emerald-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
-                {playerLoginTransition ? (
-                  <Unlock className="w-10 h-10 text-emerald-300 scale-110 transition-all duration-500" strokeWidth={1.5} />
-                ) : loginPassword.length > 0 ? (
+                {loginPassword.length > 0 ? (
                   <Unlock className="w-10 h-10 text-emerald-400 group-hover:scale-110 transition-transform duration-500" strokeWidth={1.5} />
                 ) : (
                   <Lock className="w-10 h-10 text-emerald-400/60 group-hover:scale-110 transition-transform duration-500" strokeWidth={1.5} />
@@ -4351,16 +4071,15 @@ function App() {
               </div>
               <div>
                 <h2 className="text-3xl font-bold text-[#f0e6d2] font-['Cinzel'] tracking-wide">
-                  {playerLoginTransition ? 'Bienvenido' : loginTarget}
+                  {loginTarget}
                 </h2>
                 <p className="mt-2 text-emerald-400/60 text-xs uppercase tracking-[0.2em] font-medium">
-                  {playerLoginTransition ? 'Cargando ficha...' : 'Contraseña de Ficha'}
+                  Contraseña de Ficha
                 </p>
               </div>
             </div>
 
-            {!playerLoginTransition && (
-              <div className="space-y-5 mt-2">
+            <div className="space-y-5 mt-2">
                 <div className="relative group">
                   <input
                     type="password"
@@ -4390,13 +4109,13 @@ function App() {
                   </button>
                   <button
                     onClick={handlePlayerLogin}
+                    disabled={playerLoginTransition}
                     className="w-full py-3 rounded-xl border border-emerald-500/30 bg-emerald-900/30 text-emerald-100 font-semibold text-sm tracking-wide hover:bg-emerald-800/40 hover:border-emerald-400/50 active:scale-[0.98] transition-all duration-300"
                   >
                     Confirmar
                   </button>
                 </div>
-              </div>
-            )}
+            </div>
           </div>
         </div>
       );
@@ -4518,11 +4237,11 @@ function App() {
         onBack={() => setShowPlayerClassList(false)}
         onLaunchMinigame={handleLaunchMinigame}
         onLaunchDiceCalculator={handleLaunchDiceCalculator}
-        onLaunchSpeedSystem={handleLaunchSpeedSystem}
         onLaunchMinimap={handleLaunchMinimap}
         armas={armas}
         armaduras={armaduras}
         habilidades={habilidades}
+        accesorios={accesorios}
         glossary={glossary}
         rarityColorMap={rarityColorMap}
         currentUserId={playerName}
@@ -4540,15 +4259,6 @@ function App() {
 
   // FICHA JUGADOR
   if (userType === 'player' && nameEntered) {
-    if (showCharacterCreator) {
-      return withTooltips(
-        <CharacterCreatorView
-          onBack={() => setShowCharacterCreator(false)}
-          onSave={handleSaveNewCharacter}
-        />
-      );
-    }
-
     return withTooltips(
       <div className="min-h-screen bg-[#0b1120]">
         {showPlayerCanvas && (
@@ -4575,8 +4285,7 @@ function App() {
 
         {showPlayerBoard && (
           <div className="fixed inset-0 z-[100]">
-            <CanvasSection
-              mode="board"
+            <BoardSection
               onBack={() => { setShowPlayerBoard(false); setPlayerCharacterData(null); }}
               playerName={playerName}
               currentUserId={playerName}
@@ -4627,14 +4336,20 @@ function App() {
                 habilidades={habilidades}
                 glossary={glossary}
                 rarityColorMap={rarityColorMap}
+                initialPlayerRecord={playerLibraryPreload?.playerName === playerName ? playerLibraryPreload.playerRecord : null}
+                initialOwnedCharacterCount={playerLibraryPreload?.playerName === playerName ? playerLibraryPreload.ownedCharacterCount : null}
                 onLaunchMinigame={handleLaunchMinigame}
                 onLaunchDiceCalculator={handleLaunchDiceCalculator}
-                onLaunchSpeedSystem={handleLaunchSpeedSystem}
                 onLaunchMinimap={handleLaunchMinimap}
                 onLaunchCanvas={handleLaunchCanvas}
                 onLaunchBoard={handleLaunchBoard}
                 onBack={handleCloseCharacterSheet}
-                initialCharacterName={characterSheetOverlayName}
+                initialCharacterName={typeof characterSheetOverlayName === 'string' ? characterSheetOverlayName : null}
+                initialRogueliteClassId={
+                  typeof characterSheetOverlayName === 'object'
+                    ? characterSheetOverlayName?.classId || null
+                    : null
+                }
               />
 
               {/* Close Button */}
@@ -4652,7 +4367,7 @@ function App() {
           </div>
         )}
 
-        <div style={{ display: showPlayerCanvas || showPlayerBoard ? 'none' : 'block' }}>
+        <div hidden={showPlayerCanvas || showPlayerBoard}>
 
           <CharacterListView
             playerName={playerName}
@@ -4661,15 +4376,18 @@ function App() {
             habilidades={habilidades}
             glossary={glossary}
             rarityColorMap={rarityColorMap}
+            initialPlayerRecord={playerLibraryPreload?.playerName === playerName ? playerLibraryPreload.playerRecord : null}
+            initialOwnedCharacterCount={playerLibraryPreload?.playerName === playerName ? playerLibraryPreload.ownedCharacterCount : null}
             onLaunchMinigame={handleLaunchMinigame}
             onLaunchDiceCalculator={handleLaunchDiceCalculator}
-            onLaunchSpeedSystem={handleLaunchSpeedSystem}
             onLaunchMinimap={handleLaunchMinimap}
             onLaunchCanvas={handleLaunchCanvas}
             onLaunchBoard={handleLaunchBoard}
+            onLaunchCanvas3D={showCanvas3DInClass() ? () => openPatio() : undefined}
             onBack={() => {
               setNameEntered(false);
               setPlayerName('');
+              setPlayerLibraryPreload(null);
               setAuthenticated(false);
             }}
           />
@@ -4702,15 +4420,6 @@ function App() {
                 className="bg-purple-600 hover:bg-purple-700 text-white w-10 h-10 text-lg rounded-lg flex items-center justify-center sm:w-12 sm:h-12 sm:text-xl"
               >
                 🔒
-              </Boton>
-            )}
-            {/* Botón de sistema de iniciativa */}
-            {(playerData.permissions?.canViewInitiative !== false) && (
-              <Boton
-                onClick={() => setShowInitiativeTracker(true)}
-                className="bg-green-600 hover:bg-green-700 text-white w-10 h-10 text-lg rounded-lg flex items-center justify-center sm:w-12 sm:h-12 sm:text-xl"
-              >
-                ⚡
               </Boton>
             )}
             {/* Botón de minimapa */}
@@ -5656,18 +5365,7 @@ function App() {
   // MODO MÁSTER
   if (userType === 'master' && authenticated && !chosenView) {
     return withTooltips(
-      <MasterMenu onSelect={setChosenView} onBackToMain={volverAlMenu} />
-    );
-  }
-  if (userType === 'master' && authenticated && chosenView === 'initiative') {
-    return withTooltips(
-      <InitiativeTracker
-        playerName="Master"
-        isMaster={true}
-        enemies={enemies}
-        glossary={glossary}
-        onBack={() => setChosenView(null)}
-      />
+      <MasterMenu onSelect={handleMasterSelection} onBackToMain={volverAlMenu} />
     );
   }
   if (userType === 'master' && authenticated && chosenView === 'classes') {
@@ -5676,13 +5374,13 @@ function App() {
         armas={armas}
         armaduras={armaduras}
         habilidades={habilidades}
+        accesorios={accesorios}
         glossary={glossary}
         rarityColorMap={rarityColorMap}
         knownPlayers={existingPlayers}
         onBack={() => setChosenView(null)}
         onLaunchMinigame={handleLaunchMinigame}
         onLaunchDiceCalculator={handleLaunchDiceCalculator}
-        onLaunchSpeedSystem={handleLaunchSpeedSystem}
         onLaunchMinimap={handleLaunchMinimap}
       />
     );
@@ -5697,7 +5395,13 @@ function App() {
   if (userType === 'master' && authenticated && chosenView === 'enemies') {
     return (
       <React.Suspense fallback={<div className="text-white p-8">Cargando Bestiario...</div>}>
-        <BestiaryView onBack={() => setChosenView(null)} />
+        <EnemyBestiaryGateway
+          onBack={() => setChosenView(null)}
+          armas={armas}
+          armaduras={armaduras}
+          habilidades={habilidades}
+          accesorios={accesorios}
+        />
       </React.Suspense>
     );
   }
@@ -7275,25 +6979,15 @@ function App() {
       <UsersView onBack={() => setChosenView(null)} />
     );
   }
-  if (userType === 'master' && authenticated && chosenView === 'initiative') {
-    return withTooltips(
-      <div className="min-h-screen bg-gray-900 text-gray-100">
-        <InitiativeTracker
-          onBack={() => setChosenView(null)}
-          isMaster={true}
-          playerName="Máster"
-          enemies={enemies}
-          glossary={glossary}
-          armas={armas}
-          armaduras={armaduras}
-          habilidades={habilidades}
-        />
-      </div>
-    );
-  }
   if (userType === 'master' && authenticated && chosenView === 'enemies') {
     return withTooltips(
-      <BestiaryView onBack={() => setChosenView(null)} highlightText={highlightText} />
+      <EnemyBestiaryGateway
+        onBack={() => setChosenView(null)}
+        armas={armas}
+        armaduras={armaduras}
+        habilidades={habilidades}
+        accesorios={accesorios}
+      />
     );
   }
   if (userType === 'master' && authenticated && chosenView === 'status_effects') {
@@ -7312,6 +7006,28 @@ function App() {
       />
     );
   }
+  if (userType === 'master' && authenticated && chosenView === 'roguelite_forge') {
+    return withTooltips(
+      <RogueliteForge
+        armas={armas}
+        armaduras={armaduras}
+        habilidades={habilidades}
+        accesorios={accesorios}
+        rarities={rarities}
+        glossary={glossary}
+        rarityColorMap={rarityColorMap}
+        onRaritiesChanged={fetchRarities}
+        onGlossaryChanged={fetchGlossary}
+        onBack={() => setChosenView(null)}
+        onCatalogChanged={async (category) => {
+          if (category === 'weapons') await fetchArmas();
+          if (category === 'armor') await fetchArmaduras();
+          if (category === 'abilities') await fetchHabilidades();
+          if (category === 'accessories') await fetchAccesorios();
+        }}
+      />
+    );
+  }
   if (userType === 'master' && authenticated && chosenView === 'classes') {
     return withTooltips(
       <div className="h-screen overflow-hidden bg-gray-900 flex flex-col">
@@ -7327,11 +7043,11 @@ function App() {
             armas={armas}
             armaduras={armaduras}
             habilidades={habilidades}
+            accesorios={accesorios}
             glossary={glossary}
             rarityColorMap={rarityColorMap}
             knownPlayers={existingPlayers}
             onLaunchDiceCalculator={handleLaunchDiceCalculator}
-            onLaunchSpeedSystem={handleLaunchSpeedSystem}
             onLaunchMinigame={handleLaunchMinigame}
             onLaunchMinimap={handleLaunchMinimap}
           />
@@ -7350,7 +7066,7 @@ function App() {
     );
   }
   if (userType === 'master' && authenticated && !chosenView) {
-    return <MasterMenu onSelect={setChosenView} onBackToMain={volverAlMenu} />;
+    return <MasterMenu onSelect={handleMasterSelection} onBackToMain={volverAlMenu} />;
   }
 
   // Canvas tactico unico del proyecto.
@@ -7372,8 +7088,7 @@ function App() {
 
   if (userType === 'master' && authenticated && chosenView === 'board') {
     return (
-      <CanvasSection
-        mode="board"
+      <BoardSection
         onBack={() => setChosenView(null)}
         existingPlayers={existingPlayers}
         armas={armas}
@@ -7450,249 +7165,6 @@ function App() {
             </Collapsible>
             <Collapsible
               title={
-                editingTerm
-                  ? `Editar término: ${editingTerm}`
-                  : 'Añadir término destacado'
-              }
-              defaultOpen={false}
-              variant="premium"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Input
-                  placeholder="Palabra"
-                  value={newTerm.word}
-                  onChange={(e) => {
-                    setNewTermError('');
-                    setNewTerm((t) => ({ ...t, word: e.target.value }));
-                  }}
-                />
-                <input
-                  type="color"
-                  value={newTerm.color}
-                  onChange={(e) => {
-                    setNewTermError('');
-                    setNewTerm((t) => ({
-                      ...t,
-                      color: e.target.value,
-                      colorInput: e.target.value,
-                    }));
-                  }}
-                  className="w-10 h-8 border-none p-0 rounded"
-                />
-                <Input
-                  placeholder="#RRGGBB"
-                  value={newTerm.colorInput ?? newTerm.color}
-                  onChange={(e) => {
-                    const { value } = e.target;
-                    setNewTermError('');
-                    setNewTerm((t) => {
-                      const normalized = normalizeGlossaryHexColor(value);
-                      if (isValidGlossaryHexColor(normalized)) {
-                        return { ...t, color: normalized, colorInput: normalized };
-                      }
-                      return { ...t, colorInput: value };
-                    });
-                  }}
-                  className="sm:col-span-1"
-                />
-                <textarea
-                  className="bg-gray-700 text-white rounded px-2 py-1 sm:col-span-2"
-                  placeholder="Descripción"
-                  value={newTerm.info}
-                  onChange={(e) => {
-                    setNewTermError('');
-                    setNewTerm((t) => ({ ...t, info: e.target.value }));
-                  }}
-                />
-                <div className="sm:col-span-2 flex justify-between items-center">
-                  {editingTerm && (
-                    <Boton
-                      color="gray"
-                      onClick={() => {
-                        setEditingTerm(null);
-                        setNewTerm({
-                          word: '',
-                          color: '#ffff00',
-                          colorInput: '#ffff00',
-                          info: '',
-                        });
-                        setNewTermError('');
-                      }}
-                    >
-                      Cancelar
-                    </Boton>
-                  )}
-                  <Boton color="green" onClick={saveTerm}>
-                    {editingTerm ? 'Actualizar' : 'Guardar'} término
-                  </Boton>
-                </div>
-                {newTermError && (
-                  <p className="text-red-400 text-center sm:col-span-2">
-                    {newTermError}
-                  </p>
-                )}
-              </div>
-            </Collapsible>
-            <Collapsible title="Glosario" defaultOpen={false} variant="premium">
-              {glossary.length === 0 ? (
-                <p className="text-gray-400">No hay términos.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {glossary.map((t, i) => (
-                    <li key={i} className="flex justify-between items-center">
-                      <span className="mr-2">
-                        <span style={{ color: t.color }} className="font-bold">
-                          {t.word}
-                        </span>{' '}
-                        - {t.info}
-                      </span>
-                      <div className="flex gap-2">
-                        <Boton
-                          color="blue"
-                          onClick={() => startEditTerm(t)}
-                          className="px-2 py-1 text-sm"
-                        >
-                          Editar
-                        </Boton>
-                        <Boton
-                          color="red"
-                          onClick={() => deleteTerm(t.word)}
-                          className="px-2 py-1 text-sm"
-                        >
-                          Borrar
-                        </Boton>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Collapsible>
-            <Collapsible
-              title={
-                editingRarity
-                  ? `Editar rareza: ${editingRarity}`
-                  : 'Gestionar rarezas'
-              }
-              defaultOpen={false}
-              variant="premium"
-            >
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-300 mb-1">
-                      Nombre
-                    </label>
-                    <Input
-                      placeholder="Nombre"
-                      value={newRarityData.nombre}
-                      onChange={(e) =>
-                        setNewRarityData((data) => ({
-                          ...data,
-                          nombre: e.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-300 mb-1">
-                      Color
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={normalizeHexColor(newRarityData.color, '#7c3aed')}
-                        onChange={(e) =>
-                          setNewRarityData((data) => ({
-                            ...data,
-                            color: e.target.value,
-                          }))
-                        }
-                        className="w-12 h-10 border-0 rounded cursor-pointer"
-                      />
-                      <Input
-                        value={newRarityData.color}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          if (value === '' || /^#([0-9a-fA-F]{0,6})$/.test(value)) {
-                            setNewRarityData((data) => ({ ...data, color: value }));
-                          }
-                        }}
-                        placeholder="#7c3aed"
-                      />
-                    </div>
-                  </div>
-                </div>
-                {rarityError && (
-                  <p className="text-red-400 text-center text-sm">{rarityError}</p>
-                )}
-                <div className="flex flex-col sm:flex-row justify-end gap-2">
-                  {editingRarity && (
-                    <Boton
-                      color="gray"
-                      onClick={() => {
-                        setEditingRarity(null);
-                        setNewRarityData({ nombre: '', color: '#7c3aed' });
-                        setRarityError('');
-                      }}
-                    >
-                      Cancelar
-                    </Boton>
-                  )}
-                  <Boton color="green" onClick={agregarRareza}>
-                    {editingRarity ? 'Actualizar' : 'Guardar'} rareza
-                  </Boton>
-                </div>
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-200 mb-2">
-                    Rarezas creadas
-                  </h4>
-                  {rarities.length === 0 ? (
-                    <p className="text-gray-400 text-sm">
-                      Aún no has definido rarezas personalizadas.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {rarities.map((rarity) => (
-                        <li
-                          key={`rarity-${rarity.nombre}`}
-                          className="flex items-center justify-between bg-gray-800/60 border border-gray-700 rounded-lg px-3 py-2"
-                        >
-                          <div className="flex items-center gap-3">
-                            <span
-                              className="w-6 h-6 rounded-full border border-white/20 shadow"
-                              style={{ background: rarity.color }}
-                            />
-                            <span className="font-semibold text-white">
-                              {rarity.nombre}
-                            </span>
-                          </div>
-                          <div className="flex gap-2">
-                            <Boton
-                              color="blue"
-                              size="sm"
-                              onClick={() => startEditRarity(rarity)}
-                              className="px-2 py-1 text-xs"
-                            >
-                              Editar
-                            </Boton>
-                            <Boton
-                              color="red"
-                              size="sm"
-                              onClick={() => deleteRarity(rarity.nombre)}
-                              className="px-2 py-1 text-xs"
-                            >
-                              Borrar
-                            </Boton>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            </Collapsible>
-            <Collapsible
-              title={
                 editingWeapon
                   ? `Editar arma: ${newWeaponData.nombre}`
                   : 'Crear nueva arma'
@@ -7700,125 +7172,19 @@ function App() {
               defaultOpen={false}
               variant="premium"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Input
-                  placeholder="Nombre"
-                  value={newWeaponData.nombre}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, nombre: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Daño"
-                  value={newWeaponData.dano}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, dano: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Alcance"
-                  value={newWeaponData.alcance}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, alcance: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Consumo"
-                  value={newWeaponData.consumo}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, consumo: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Carga física"
-                  value={newWeaponData.cargaFisica}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, cargaFisica: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Carga mental"
-                  value={newWeaponData.cargaMental}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, cargaMental: e.target.value }))
-                  }
-                />
-                <TraitsInput
-                  placeholder="Rasgos (separados por comas)"
-                  value={newWeaponData.rasgos}
-                  glossary={glossary}
-                  onChange={(value) =>
-                    setNewWeaponData((w) => ({ ...w, rasgos: value }))
-                  }
-                />
-                <Input
-                  placeholder="Tipo de daño"
-                  value={newWeaponData.tipoDano}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, tipoDano: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Valor"
-                  value={newWeaponData.valor}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, valor: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Tecnología"
-                  value={newWeaponData.tecnologia}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, tecnologia: e.target.value }))
-                  }
-                />
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-gray-300 mb-1">
-                    Rareza
-                  </label>
-                  <select
-                    value={newWeaponData.rareza}
-                    onChange={(e) =>
-                      setNewWeaponData((w) => ({ ...w, rareza: e.target.value }))
-                    }
-                    className="w-full bg-gray-700 border border-gray-600 rounded px-2 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-400"
-                  >
-                    <option value="">Sin rareza</option>
-                    {rarities.map((rarity) => (
-                      <option key={`weapon-rarity-${rarity.nombre}`} value={rarity.nombre}>
-                        {rarity.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <textarea
-                  className="bg-gray-700 text-white rounded px-2 py-1 sm:col-span-2"
-                  placeholder="Descripción"
-                  value={newWeaponData.descripcion}
-                  onChange={(e) =>
-                    setNewWeaponData((w) => ({ ...w, descripcion: e.target.value }))
-                  }
-                />
-                <div className="sm:col-span-2 flex justify-between items-center">
+              <WeaponCatalogFields
+                value={newWeaponData}
+                setValue={setNewWeaponData}
+                rarities={rarities}
+                glossary={glossary}
+              />
+              <div className="mt-4 flex items-center justify-between gap-3">
                   {editingWeapon && (
                     <Boton
                       color="gray"
                       onClick={() => {
                         setEditingWeapon(null);
-                        setNewWeaponData({
-                          id: '',
-                          nombre: '',
-                          dano: '',
-                          alcance: '',
-                          consumo: '',
-                          cargaFisica: '',
-                          cargaMental: '',
-                          rasgos: '',
-                          descripcion: '',
-                          tipoDano: '',
-                          valor: '',
-                          tecnologia: '',
-                        });
+                        setNewWeaponData(createEmptyWeaponCatalogItem());
                       }}
                     >
                       Cancelar
@@ -7827,13 +7193,8 @@ function App() {
                   <Boton color="green" onClick={agregarArma}>
                     {editingWeapon ? 'Actualizar' : 'Guardar'} arma
                   </Boton>
-                </div>
-                {newWeaponError && (
-                  <p className="text-red-400 text-center sm:col-span-2">
-                    {newWeaponError}
-                  </p>
-                )}
               </div>
+              {newWeaponError && <p className="mt-3 text-center text-red-400">{newWeaponError}</p>}
             </Collapsible>
             <Collapsible
               title={
@@ -7844,102 +7205,19 @@ function App() {
               defaultOpen={false}
               variant="premium"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Input
-                  placeholder="Nombre"
-                  value={newArmorData.nombre}
-                  onChange={(e) =>
-                    setNewArmorData((a) => ({ ...a, nombre: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Defensa"
-                  value={newArmorData.defensa}
-                  onChange={(e) =>
-                    setNewArmorData((a) => ({ ...a, defensa: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Carga física"
-                  value={newArmorData.cargaFisica}
-                  onChange={(e) =>
-                    setNewArmorData((a) => ({ ...a, cargaFisica: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Carga mental"
-                  value={newArmorData.cargaMental}
-                  onChange={(e) =>
-                    setNewArmorData((a) => ({ ...a, cargaMental: e.target.value }))
-                  }
-                />
-                <TraitsInput
-                  placeholder="Rasgos (separados por comas)"
-                  value={newArmorData.rasgos}
-                  glossary={glossary}
-                  onChange={(value) =>
-                    setNewArmorData((a) => ({ ...a, rasgos: value }))
-                  }
-                />
-                <Input
-                  placeholder="Valor"
-                  value={newArmorData.valor}
-                  onChange={(e) =>
-                    setNewArmorData((a) => ({ ...a, valor: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Tecnología"
-                  value={newArmorData.tecnologia}
-                  onChange={(e) =>
-                    setNewArmorData((a) => ({ ...a, tecnologia: e.target.value }))
-                  }
-                />
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-gray-300 mb-1">
-                    Rareza
-                  </label>
-                  <select
-                    value={newArmorData.rareza}
-                    onChange={(e) =>
-                      setNewArmorData((a) => ({ ...a, rareza: e.target.value }))
-                    }
-                    className="w-full bg-gray-700 border border-gray-600 rounded px-2 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-400"
-                  >
-                    <option value="">Sin rareza</option>
-                    {rarities.map((rarity) => (
-                      <option key={`armor-rarity-${rarity.nombre}`} value={rarity.nombre}>
-                        {rarity.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <textarea
-                  className="bg-gray-700 text-white rounded px-2 py-1 sm:col-span-2"
-                  placeholder="Descripción"
-                  value={newArmorData.descripcion}
-                  onChange={(e) =>
-                    setNewArmorData((a) => ({ ...a, descripcion: e.target.value }))
-                  }
-                />
-                <div className="sm:col-span-2 flex justify-between items-center">
+              <ArmorCatalogFields
+                value={newArmorData}
+                setValue={setNewArmorData}
+                rarities={rarities}
+                glossary={glossary}
+              />
+              <div className="mt-4 flex items-center justify-between gap-3">
                   {editingArmor && (
                     <Boton
                       color="gray"
                       onClick={() => {
                         setEditingArmor(null);
-                        setNewArmorData({
-                          id: '',
-                          nombre: '',
-                          defensa: '',
-                          cargaFisica: '',
-                          cargaMental: '',
-                          rasgos: '',
-                          descripcion: '',
-                          valor: '',
-                          tecnologia: '',
-                          rareza: '',
-                        });
+                        setNewArmorData(createEmptyArmorCatalogItem());
                       }}
                     >
                       Cancelar
@@ -7948,13 +7226,8 @@ function App() {
                   <Boton color="green" onClick={agregarArmadura}>
                     {editingArmor ? 'Actualizar' : 'Guardar'} armadura
                   </Boton>
-                </div>
-                {newArmorError && (
-                  <p className="text-red-400 text-center sm:col-span-2">
-                    {newArmorError}
-                  </p>
-                )}
               </div>
+              {newArmorError && <p className="mt-3 text-center text-red-400">{newArmorError}</p>}
             </Collapsible>
             <Collapsible
               title={
@@ -7965,102 +7238,19 @@ function App() {
               defaultOpen={false}
               variant="premium"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Input
-                  placeholder="Nombre"
-                  value={newAccessoryData.nombre}
-                  onChange={(e) =>
-                    setNewAccessoryData((a) => ({ ...a, nombre: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Defensa"
-                  value={newAccessoryData.defensa}
-                  onChange={(e) =>
-                    setNewAccessoryData((a) => ({ ...a, defensa: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Carga física"
-                  value={newAccessoryData.cargaFisica}
-                  onChange={(e) =>
-                    setNewAccessoryData((a) => ({ ...a, cargaFisica: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Carga mental"
-                  value={newAccessoryData.cargaMental}
-                  onChange={(e) =>
-                    setNewAccessoryData((a) => ({ ...a, cargaMental: e.target.value }))
-                  }
-                />
-                <TraitsInput
-                  placeholder="Rasgos (separados por comas)"
-                  value={newAccessoryData.rasgos}
-                  glossary={glossary}
-                  onChange={(value) =>
-                    setNewAccessoryData((a) => ({ ...a, rasgos: value }))
-                  }
-                />
-                <Input
-                  placeholder="Valor"
-                  value={newAccessoryData.valor}
-                  onChange={(e) =>
-                    setNewAccessoryData((a) => ({ ...a, valor: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Tecnología"
-                  value={newAccessoryData.tecnologia}
-                  onChange={(e) =>
-                    setNewAccessoryData((a) => ({ ...a, tecnologia: e.target.value }))
-                  }
-                />
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-gray-300 mb-1">
-                    Rareza
-                  </label>
-                  <select
-                    value={newAccessoryData.rareza}
-                    onChange={(e) =>
-                      setNewAccessoryData((a) => ({ ...a, rareza: e.target.value }))
-                    }
-                    className="w-full bg-gray-700 border border-gray-600 rounded px-2 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-400"
-                  >
-                    <option value="">Sin rareza</option>
-                    {rarities.map((rarity) => (
-                      <option key={`accessory-rarity-${rarity.nombre}`} value={rarity.nombre}>
-                        {rarity.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <textarea
-                  className="bg-gray-700 text-white rounded px-2 py-1 sm:col-span-2"
-                  placeholder="Descripción"
-                  value={newAccessoryData.descripcion}
-                  onChange={(e) =>
-                    setNewAccessoryData((a) => ({ ...a, descripcion: e.target.value }))
-                  }
-                />
-                <div className="sm:col-span-2 flex justify-between items-center">
+              <AccessoryCatalogFields
+                value={newAccessoryData}
+                setValue={setNewAccessoryData}
+                rarities={rarities}
+                glossary={glossary}
+              />
+              <div className="mt-4 flex items-center justify-between gap-3">
                   {editingAccessory && (
                     <Boton
                       color="gray"
                       onClick={() => {
                         setEditingAccessory(null);
-                        setNewAccessoryData({
-                          id: '',
-                          nombre: '',
-                          defensa: '',
-                          cargaFisica: '',
-                          cargaMental: '',
-                          rasgos: '',
-                          descripcion: '',
-                          valor: '',
-                          tecnologia: '',
-                          rareza: '',
-                        });
+                        setNewAccessoryData(createEmptyAccessoryCatalogItem());
                       }}
                     >
                       Cancelar
@@ -8069,13 +7259,8 @@ function App() {
                   <Boton color="green" onClick={agregarAccesorio}>
                     {editingAccessory ? 'Actualizar' : 'Guardar'} accesorio
                   </Boton>
-                </div>
-                {newAccessoryError && (
-                  <p className="text-red-400 text-center sm:col-span-2">
-                    {newAccessoryError}
-                  </p>
-                )}
               </div>
+              {newAccessoryError && <p className="mt-3 text-center text-red-400">{newAccessoryError}</p>}
             </Collapsible>
             <Collapsible
               title={
@@ -8086,101 +7271,19 @@ function App() {
               defaultOpen={false}
               variant="premium"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Input
-                  placeholder="Nombre"
-                  value={newAbility.nombre}
-                  onChange={(e) =>
-                    setNewAbility((a) => ({ ...a, nombre: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Alcance"
-                  value={newAbility.alcance}
-                  onChange={(e) =>
-                    setNewAbility((a) => ({ ...a, alcance: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Consumo"
-                  value={newAbility.consumo}
-                  onChange={(e) =>
-                    setNewAbility((a) => ({ ...a, consumo: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Cuerpo"
-                  value={newAbility.cuerpo}
-                  onChange={(e) =>
-                    setNewAbility((a) => ({ ...a, cuerpo: e.target.value }))
-                  }
-                />
-                <Input
-                  placeholder="Mente"
-                  value={newAbility.mente}
-                  onChange={(e) =>
-                    setNewAbility((a) => ({ ...a, mente: e.target.value }))
-                  }
-                />
-                <TraitsInput
-                  placeholder="Rasgos (separados por comas)"
-                  value={newAbility.rasgos}
-                  glossary={glossary}
-                  onChange={(value) =>
-                    setNewAbility((a) => ({ ...a, rasgos: value }))
-                  }
-                />
-                <Input
-                  placeholder="Daño"
-                  value={newAbility.poder}
-                  onChange={(e) =>
-                    setNewAbility((a) => ({ ...a, poder: e.target.value }))
-                  }
-                />
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-gray-300 mb-1">
-                    Rareza
-                  </label>
-                  <select
-                    value={newAbility.rareza}
-                    onChange={(e) =>
-                      setNewAbility((a) => ({ ...a, rareza: e.target.value }))
-                    }
-                    className="w-full bg-gray-700 border border-gray-600 rounded px-2 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-400"
-                  >
-                    <option value="">Sin rareza</option>
-                    {rarities.map((rarity) => (
-                      <option key={`power-rarity-${rarity.nombre}`} value={rarity.nombre}>
-                        {rarity.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <textarea
-                  className="bg-gray-700 text-white rounded px-2 py-1 sm:col-span-2"
-                  placeholder="Descripción"
-                  value={newAbility.descripcion}
-                  onChange={(e) =>
-                    setNewAbility((a) => ({ ...a, descripcion: e.target.value }))
-                  }
-                />
-                <div className="sm:col-span-2 flex justify-between items-center">
+              <AbilityCatalogFields
+                value={newAbility}
+                setValue={setNewAbility}
+                rarities={rarities}
+                glossary={glossary}
+              />
+              <div className="mt-4 flex items-center justify-between gap-3">
                   {editingAbility && (
                     <Boton
                       color="gray"
                       onClick={() => {
                         setEditingAbility(null);
-                        setNewAbility({
-                          id: '',
-                          nombre: '',
-                          alcance: '',
-                          consumo: '',
-                          cuerpo: '',
-                          mente: '',
-                          poder: '',
-                          rasgos: '',
-                          descripcion: '',
-                        });
+                        setNewAbility(createEmptyAbilityCatalogItem());
                       }}
                     >
                       Cancelar
@@ -8189,13 +7292,8 @@ function App() {
                   <Boton color="green" onClick={agregarHabilidad}>
                     {editingAbility ? 'Actualizar' : 'Guardar'} habilidad
                   </Boton>
-                </div>
-                {newAbilityError && (
-                  <p className="text-red-400 text-center sm:col-span-2">
-                    {newAbilityError}
-                  </p>
-                )}
               </div>
+              {newAbilityError && <p className="mt-3 text-center text-red-400">{newAbilityError}</p>}
             </Collapsible>
             {loading ? (
               <p>Cargando catálogo…</p>
@@ -8211,7 +7309,7 @@ function App() {
                           a.nombre
                             .toLowerCase()
                             .includes(searchTerm.toLowerCase()) ||
-                          a.descripcion
+                          (a.descripcion || '')
                             .toLowerCase()
                             .includes(searchTerm.toLowerCase())
                       );
@@ -8230,26 +7328,22 @@ function App() {
                               >
                                 <p className="font-bold text-lg">{a.nombre}</p>
                                 <p>
-                                  <strong>Daño:</strong> {dadoIcono()} {a.dano}{' '}
-                                  {iconoDano(a.tipoDano)}
+                                  <strong>Perfil:</strong> {dadoIcono()} {a.dano}
                                 </p>
                                 <p>
                                   <strong>Alcance:</strong> {a.alcance}
                                 </p>
                                 <p>
-                                  <strong>Consumo:</strong> {a.consumo}
+                                  <strong>Dados de acción:</strong>{' '}
+                                  {parseActionDiceCost(a.actionCost ?? a.consumo, 1)}
                                 </p>
                                 <p>
-                                  <strong>Carga física:</strong>{' '}
-                                  {parseCargaValue(a.cargaFisica ?? a.carga) > 0
-                                    ? '🔲'.repeat(
-                                      parseCargaValue(a.cargaFisica ?? a.carga)
-                                    )
-                                    : '❌'}
+                                  <strong>Empuñadura:</strong>{' '}
+                                  {resolveEquipmentHandsRequired(a) === 2 ? 'Dos manos' : 'Una mano'}
                                 </p>
                                 <p>
-                                  <strong>Carga mental:</strong>{' '}
-                                  {cargaMentalIcon(a.cargaMental)}
+                                  <strong>Competencia:</strong>{' '}
+                                  {a.competence || a.competencia || a.tipo || 'Sin definir'}
                                 </p>
                                 <p>
                                   <strong>Rasgos:</strong>{' '}
@@ -8263,13 +7357,8 @@ function App() {
                                     : '❌'}
                                 </p>
                                 <p>
-                                  <strong>Valor:</strong> {a.valor}
+                                  <strong>Precio / valor:</strong> {a.valor || 'Sin definir'}
                                 </p>
-                                {a.tecnologia && (
-                                  <p>
-                                    <strong>Tecnología:</strong> {a.tecnologia}
-                                  </p>
-                                )}
                                 {a.descripcion && (
                                   <p className="italic">
                                     {highlightText(a.descripcion)}
@@ -8304,7 +7393,7 @@ function App() {
                           a.nombre
                             .toLowerCase()
                             .includes(searchTerm.toLowerCase()) ||
-                          a.descripcion
+                          (a.descripcion || '')
                             .toLowerCase()
                             .includes(searchTerm.toLowerCase())
                       );
@@ -8323,19 +7412,12 @@ function App() {
                               >
                                 <p className="font-bold text-lg">{a.nombre}</p>
                                 <p>
-                                  <strong>Defensa:</strong> {a.defensa}
+                                  <strong>CD:</strong>{' '}
+                                  {a.defenseClass ?? a.cd ?? a.defensa ?? 'Sin definir'}
                                 </p>
                                 <p>
-                                  <strong>Carga física:</strong>{' '}
-                                  {parseCargaValue(a.cargaFisica ?? a.carga) > 0
-                                    ? '🔲'.repeat(
-                                      parseCargaValue(a.cargaFisica ?? a.carga)
-                                    )
-                                    : '❌'}
-                                </p>
-                                <p>
-                                  <strong>Carga mental:</strong>{' '}
-                                  {cargaMentalIcon(a.cargaMental)}
+                                  <strong>Competencia:</strong>{' '}
+                                  {a.competence || a.competencia || a.tipo || 'Sin definir'}
                                 </p>
                                 <p>
                                   <strong>Rasgos:</strong>{' '}
@@ -8349,13 +7431,8 @@ function App() {
                                     : '❌'}
                                 </p>
                                 <p>
-                                  <strong>Valor:</strong> {a.valor}
+                                  <strong>Precio / valor:</strong> {a.valor || 'Sin definir'}
                                 </p>
-                                {a.tecnologia && (
-                                  <p>
-                                    <strong>Tecnología:</strong> {a.tecnologia}
-                                  </p>
-                                )}
                                 {a.descripcion && (
                                   <p className="italic">
                                     {highlightText(a.descripcion)}
@@ -8390,7 +7467,7 @@ function App() {
                           a.nombre
                             .toLowerCase()
                             .includes(searchTerm.toLowerCase()) ||
-                          a.descripcion
+                          (a.descripcion || '')
                             .toLowerCase()
                             .includes(searchTerm.toLowerCase())
                       );
@@ -8408,17 +7485,6 @@ function App() {
                                 rarityColor={rarityColorMap[a.rareza]}
                               >
                                 <p className="font-bold text-lg">{a.nombre}</p>
-                                {a.defensa && <p><strong>Defensa:</strong> {a.defensa}</p>}
-                                <p>
-                                  <strong>Carga física:</strong>{' '}
-                                  {parseCargaValue(a.cargaFisica) > 0
-                                    ? '🔲'.repeat(parseCargaValue(a.cargaFisica))
-                                    : '❌'}
-                                </p>
-                                <p>
-                                  <strong>Carga mental:</strong>{' '}
-                                  {cargaMentalIcon(a.cargaMental)}
-                                </p>
                                 <p>
                                   <strong>Rasgos:</strong>{' '}
                                   {a.rasgos.length
@@ -8431,13 +7497,8 @@ function App() {
                                     : '❌'}
                                 </p>
                                 <p>
-                                  <strong>Valor:</strong> {a.valor}
+                                  <strong>Precio / valor:</strong> {a.valor || 'Sin definir'}
                                 </p>
-                                {a.tecnologia && (
-                                  <p>
-                                    <strong>Tecnología:</strong> {a.tecnologia}
-                                  </p>
-                                )}
                                 {a.descripcion && (
                                   <p className="italic">
                                     {highlightText(a.descripcion)}
@@ -8494,13 +7555,8 @@ function App() {
                                   <strong>Alcance:</strong> {h.alcance}
                                 </p>
                                 <p>
-                                  <strong>Consumo:</strong> {h.consumo}
-                                </p>
-                                <p>
-                                  <strong>Cuerpo:</strong> {h.cuerpo}
-                                </p>
-                                <p>
-                                  <strong>Mente:</strong> {h.mente}
+                                  <strong>Dados de acción:</strong>{' '}
+                                  {parseActionDiceCost(h.actionCost ?? h.consumo, 0)}
                                 </p>
                                 {h.rasgos && h.rasgos.length > 0 && (
                                   <p>
@@ -8514,7 +7570,7 @@ function App() {
                                   </p>
                                 )}
                                 <p>
-                                  <strong>Daño:</strong> {h.poder}
+                                  <strong>Perfil / efecto:</strong> {h.poder || 'Sin definir'}
                                 </p>
                                 {h.descripcion && (
                                   <p className="italic">
@@ -8561,12 +7617,17 @@ function App() {
                   armas.filter(
                     (a) =>
                       a.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      a.descripcion.toLowerCase().includes(searchTerm.toLowerCase())
+                      (a.descripcion || '').toLowerCase().includes(searchTerm.toLowerCase())
                   ).length === 0 &&
                   armaduras.filter(
                     (a) =>
                       a.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      a.descripcion.toLowerCase().includes(searchTerm.toLowerCase())
+                      (a.descripcion || '').toLowerCase().includes(searchTerm.toLowerCase())
+                  ).length === 0 &&
+                  accesorios.filter(
+                    (a) =>
+                      a.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                      (a.descripcion || '').toLowerCase().includes(searchTerm.toLowerCase())
                   ).length === 0 &&
                   habilidades.filter(
                     (h) =>
@@ -8603,9 +7664,8 @@ function App() {
 const AppWithProviders = () => {
   return (
     <ToastProvider>
-      <App />
+      <FreeParryProvider><App /></FreeParryProvider>
     </ToastProvider>
   );
 };
 export default AppWithProviders;
-

@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Patio de Ceniza — Escena Jugable</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --scene-ground: #0e1920;
+      --scene-bar: rgba(14, 25, 32, 0.86);
+      --page-void: #050405;
+      --ink: #e8e5dd;
+      --ink-bright: #ffffff;
+      --muted: #999999;
+      --hairline-bar: rgba(238, 238, 238, 0.19);
+      --hairline-btn: rgba(238, 238, 238, 0.27);
+      --hairline-cta: rgba(238, 238, 238, 0.47);
+      --hairline-rule: rgba(238, 238, 238, 0.14);
+      --ember: #d47a3a;
+      --font-display: 'Cinzel', Georgia, serif;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-ui: 'Arimo', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--page-void);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      background: var(--scene-ground);
+      overflow: hidden;
+    }
+
+    canvas#scene {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas#scene.dragging {
+      cursor: grabbing;
+    }
+
+    /* Floating Top Bar — Juice-1 visual system */
+    .topbar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      height: 54px;
+      background: var(--scene-bar);
+      border-bottom: 1px solid var(--hairline-bar);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      z-index: 10;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      animation: fadeQuiet 600ms ease-out 250ms forwards;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .brand {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.6px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .chapter-tag {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: 18px;
+      letter-spacing: -0.3px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn-bar {
+      appearance: none;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--hairline-btn);
+      border-radius: 2px;
+      padding: 7px 12px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 150ms ease, color 150ms ease;
+    }
+
+    .btn-bar:hover {
+      border-color: var(--ink-bright);
+    }
+
+    .btn-bar:focus-visible,
+    .btn-cta:focus-visible {
+      outline: 1px solid var(--ink-bright);
+      outline-offset: 2px;
+    }
+
+    .btn-bar svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    /* Title Vignette — top-center subtle opening title */
+    .scene-title {
+      position: absolute;
+      top: 82px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      pointer-events: none;
+      z-index: 5;
+      transition: opacity 500ms ease;
+    }
+
+    .scene-title.dimmed {
+      opacity: 0.22;
+    }
+
+    .scene-title h1 {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(28px, 4.8vw, 56px);
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: titleRise 800ms cubic-bezier(0.22, 1, 0.36, 1) 350ms forwards;
+    }
+
+    .scene-title .subtitle {
+      margin-top: 6px;
+      font-family: var(--font-serif);
+      font-size: clamp(16px, 2vw, 21px);
+      font-weight: 400;
+      letter-spacing: -0.4px;
+      color: rgba(232, 229, 221, 0.78);
+      opacity: 0;
+      animation: fadeQuiet 600ms ease-out 650ms forwards;
+    }
+
+    /* Outcome Banner — appears in-scene after dice settle */
+    .outcome-banner {
+      position: absolute;
+      top: 152px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      text-align: center;
+      pointer-events: none;
+      z-index: 8;
+      opacity: 0;
+      transition: opacity 320ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 0 20px;
+      width: max-content;
+      max-width: 92vw;
+    }
+
+    .outcome-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .outcome-roll {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(232, 229, 221, 0.72);
+      margin-bottom: 4px;
+    }
+
+    .outcome-title {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 4vw, 40px);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .outcome-desc {
+      margin-top: 4px;
+      font-family: var(--font-serif);
+      font-size: clamp(17px, 2.2vw, 22px);
+      font-style: italic;
+      color: rgba(232, 229, 221, 0.85);
+    }
+
+    /* Bottom Play HUD */
+    .hud-bottom {
+      position: absolute;
+      bottom: 22px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .btn-cta {
+      pointer-events: auto;
+      appearance: none;
+      background: rgba(14, 25, 32, 0.56);
+      color: var(--ink);
+      border: 1px solid var(--hairline-cta);
+      border-radius: 0;
+      min-width: 204px;
+      height: 50px;
+      padding: 0 26px;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: border-color 200ms ease, letter-spacing 200ms ease, transform 120ms ease, opacity 240ms ease;
+    }
+
+    .btn-cta:hover {
+      border-color: var(--ink-bright);
+      letter-spacing: 2px;
+    }
+
+    .btn-cta:active {
+      transform: translateY(1px);
+    }
+
+    .btn-cta.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hint-line {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.4px;
+      color: rgba(232, 229, 221, 0.78);
+      text-align: center;
+      text-shadow: 0 1px 6px rgba(5, 4, 5, 0.9);
+      transition: opacity 250ms ease;
+    }
+
+    /* Corner subtle vignette */
+    .vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(5, 4, 5, 0.62) 100%);
+      z-index: 2;
+    }
+
+    @keyframes fadeQuiet {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes titleRise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+        letter-spacing: -0.01em;
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+        letter-spacing: -0.03em;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .topbar {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        height: 48px;
+        padding: 6px 10px;
+      }
+      .chapter-tag {
+        display: none;
+      }
+      .brand {
+        font-size: 13px;
+      }
+      .btn-bar {
+        padding: 6px 9px;
+        font-size: 11px;
+      }
+      .scene-title {
+        top: 68px;
+      }
+      .outcome-banner {
+        top: 126px;
+      }
+      .hud-bottom {
+        bottom: 16px;
+      }
+      .btn-cta {
+        min-width: 180px;
+        height: 46px;
+        font-size: 17px;
+      }
+      .hint-line {
+        font-size: 12px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .topbar, .scene-title h1, .scene-title .subtitle {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" aria-label="Patio de Ceniza, escena táctica jugable">
+    <canvas id="scene" role="img" aria-label="Tablero táctico en un patio en ruinas cubierto de ceniza. Bran, un bárbaro con mandoble, se prepara para golpear a un duende. Arrastra o pulsa los dados para lanzar el ataque."></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand">PATIO DE CENIZA</span>
+        <span class="chapter-tag">Capítulo 1 · La Batalla de los Mártires</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnSound" class="btn-bar" type="button" aria-pressed="true" title="Activar o silenciar sonido">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path id="soundWaves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path>
+          </svg>
+          <span id="soundLabel">Sonido</span>
+        </button>
+        <button id="btnReset" class="btn-bar" type="button" title="Reiniciar el lance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 4 3 10 9 10"></polyline>
+            <path d="M3.5 14a8.5 8.5 0 1 0 2.1-8.4L3 10"></path>
+          </svg>
+          <span>Reiniciar</span>
+        </button>
+      </div>
+    </header>
+
+    <section id="sceneTitle" class="scene-title" aria-hidden="false">
+      <h1>Patio de Ceniza</h1>
+      <p class="subtitle">Bran, el Bárbaro · Frente al Duende de la Brecha</p>
+    </section>
+
+    <section id="outcomeBanner" class="outcome-banner" aria-live="polite">
+      <div id="outcomeRoll" class="outcome-roll"></div>
+      <div id="outcomeTitle" class="outcome-title"></div>
+      <div id="outcomeDesc" class="outcome-desc"></div>
+    </section>
+
+    <div class="hud-bottom">
+      <button id="btnAction" class="btn-cta" type="button">Lanzar dados</button>
+      <p id="hintLine" class="hint-line">Toma y lanza los dados de ataque con el ratón o el dedo.</p>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const btnAction = document.getElementById('btnAction');
+      const btnReset = document.getElementById('btnReset');
+      const btnSound = document.getElementById('btnSound');
+      const soundLabel = document.getElementById('soundLabel');
+      const soundWaves = document.getElementById('soundWaves');
+      const hintLine = document.getElementById('hintLine');
+      const sceneTitle = document.getElementById('sceneTitle');
+      const outcomeBanner = document.getElementById('outcomeBanner');
+      const outcomeRoll = document.getElementById('outcomeRoll');
+      const outcomeTitle = document.getElementById('outcomeTitle');
+      const outcomeDesc = document.getElementById('outcomeDesc');
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // ---------- Web Audio Synthesizer (tactile dice & blade sounds) ----------
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playDiceClack(intensity = 0.7) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        const filter = ac.createBiquadFilter();
+
+        osc.type = 'triangle';
+        const baseFreq = 260 + Math.random() * 180;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.045);
+
+        filter.type = 'bandpass';
+        filter.frequency.value = 900 + Math.random() * 600;
+        filter.Q.value = 2.2;
+
+        gain.gain.setValueAtTime(Math.min(0.28, 0.22 * intensity), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+
+      function playSlash(tier) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+
+        // Whoosh noise
+        const bufSize = ac.sampleRate * 0.28;
+        const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.35));
+        const noise = ac.createBufferSource();
+        noise.buffer = buf;
+
+        const bp = ac.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1400, now);
+        bp.frequency.exponentialRampToValueAtTime(240, now + 0.24);
+        bp.Q.value = 1.4;
+
+        const nGain = ac.createGain();
+        nGain.gain.setValueAtTime(0.28, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(ac.destination);
+        noise.start(now);
+
+        // Impact thud or metallic clang
+        const osc = ac.createOscillator();
+        const oGain = ac.createGain();
+        if (tier === 0) {
+          // Miss: metallic ring off buckler/stone
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(780, now + 0.09);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.35);
+          oGain.gain.setValueAtTime(0.14, now + 0.09);
+          oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        } else {
+          // Heavy cleave thud
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(tier === 3 ? 135 : 110, now + 0.08);
+          osc.frequency.exponentialRampToValueAtTime(34, now + 0.32);
+          oGain.gain.setValueAtTime(tier === 3 ? 0.32 : 0.22, now + 0.08);
+          oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        }
+        osc.connect(oGain);
+        oGain.connect(ac.destination);
+        osc.start(now + 0.08);
+        osc.stop(now + 0.38);
+      }
+
+      // ---------- Responsive Canvas Sizing ----------
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (state.phase === 'ready') {
+          resetDicePositions();
+        }
+      }
+      window.addEventListener('resize', resize);
+
+      // ---------- Scene State ----------
+      const state = {
+        phase: 'ready', // 'ready' | 'dragging' | 'rolling' | 'settling' | 'striking' | 'resolved'
+        time: 0,
+        phaseTime: 0,
+        hitstop: 0,
+        shake: 0,
+        shakeX: 0,
+        shakeY: 0,
+        camZoom: 1,
+        camTargetZoom: 1,
+        camOffsetX: 0,
+        camTargetOffsetX: 0,
+        camOffsetY: 0,
+        camTargetOffsetY: 0,
+        rollTotal: 0,
+        tier: 0, // 0=miss(2-4), 1=graze(5-7), 2=hit(8-10), 3=crit(11-12)
+        cracks: [],
+        slashProgress: 0,
+        // Combatants animation states
+        bran: { lunge: 0, swing: 0, tilt: 0 },
+        goblin: { recoil: 0, tilt: 0, fallen: 0, flash: 0, shieldRaise: 0 },
+        // Dragging
+        dragStart: null,
+        dragCurrent: null,
+        draggedDieIndex: -1
+      };
+
+      // ---------- Dice Objects (2 heavy carved bone/iron d6s) ----------
+      const dice = [
+        { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, angle: -0.18, vAngle: 0, value: 4, displayValue: 4, flipTimer: 0, settled: true, scale: 1 },
+        { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, angle: 0.24, vAngle: 0, value: 5, displayValue: 5, flipTimer: 0, settled: true, scale: 1 }
+      ];
+
+      function getBoardMetrics() {
+        const isMobile = W < 700;
+        const horizonY = H * (isMobile ? 0.38 : 0.40);
+        const groundY = H * (isMobile ? 0.66 : 0.67);
+        const cx = W * 0.5;
+        const span = Math.min(W * (isMobile ? 0.44 : 0.28), 320);
+        const branX = cx - span * 0.72;
+        const goblinX = cx + span * 0.76;
+        const trayY = H * (isMobile ? 0.79 : 0.80);
+        const unit = Math.min(W, H) / 720;
+        return { isMobile, horizonY, groundY, cx, span, branX, goblinX, trayY, unit: Math.max(0.62, Math.min(unit, 1.25)) };
+      }
+
+      function resetDicePositions() {
+        const m = getBoardMetrics();
+        const gap = 36 * m.unit;
+        dice[0].x = m.cx - gap;
+        dice[0].y = m.trayY;
+        dice[0].z = 0;
+        dice[0].vx = dice[0].vy = dice[0].vz = 0;
+        dice[0].angle = -0.22;
+        dice[0].vAngle = 0;
+        dice[0].settled = true;
+
+        dice[1].x = m.cx + gap;
+        dice[1].y = m.trayY + 6 * m.unit;
+        dice[1].z = 0;
+        dice[1].vx = dice[1].vy = dice[1].vz = 0;
+        dice[1].angle = 0.19;
+        dice[1].vAngle = 0;
+        dice[1].settled = true;
+      }
+
+      // ---------- Atmospheric Particles (Ash & Embers) ----------
+      const ashCount = reducedMotion ? 22 : (W < 700 ? 45 : 85);
+      const particles = [];
+      for (let i = 0; i < ashCount; i++) {
+        particles.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 0.8 + Math.random() * 2.2,
+          vx: -10 - Math.random() * 18,
+          vy: 6 + Math.random() * 14,
+          ember: Math.random() < 0.22,
+          alpha: 0.18 + Math.random() * 0.55,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Dynamic impact bursts (ash puffs, sparks, stone chips)
+      const bursts = [];
+      function spawnBurst(x, y, count, type = 'ash') {
+        if (reducedMotion && count > 8) count = 8;
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (type === 'spark' ? 90 : 35) + Math.random() * (type === 'spark' ? 220 : 120);
+          bursts.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - (type === 'spark' ? 70 : 40),
+            r: type === 'spark' ? (1.2 + Math.random() * 2) : (3 + Math.random() * 9),
+            life: 1,
+            decay: (type === 'spark' ? 1.8 : 0.9) + Math.random() * 0.7,
+            type
+          });
+        }
+      }
+
+      // ---------- Outcomes Table ----------
+      const OUTCOMES = [
+        {
+          title: 'Fallo · Acero en piedra',
+          desc: 'El duende alza su rodela y el mandoble muerde la losa.'
+        },
+        {
+          title: 'Rozadura',
+          desc: 'El filo rasga el cuero y lo hace patinar sobre la ceniza.'
+        },
+        {
+          title: 'Tajo certero',
+          desc: 'Bran descarga todo su peso y rompe la guardia del duende.'
+        },
+        {
+          title: 'Golpe mortal',
+          desc: 'El mandoble parte el aire; la losa se agrieta bajo la ceniza.'
+        }
+      ];
+
+      // ---------- Throwing Logic ----------
+      function throwDice(impulseX = 0, impulseY = -1) {
+        if (state.phase !== 'ready' && state.phase !== 'dragging') return;
+        ensureAudio();
+        state.phase = 'rolling';
+        state.phaseTime = 0;
+        sceneTitle.classList.add('dimmed');
+        btnAction.classList.add('hidden');
+        outcomeBanner.classList.remove('visible');
+        hintLine.textContent = 'Los dados ruedan sobre las losas…';
+
+        const m = getBoardMetrics();
+        const mag = Math.hypot(impulseX, impulseY) || 1;
+        const nx = impulseX / mag;
+        const ny = impulseY / mag;
+
+        dice.forEach((d, i) => {
+          d.settled = false;
+          d.z = 26 + Math.random() * 18;
+          d.vz = 220 + Math.random() * 110;
+          const spread = (i === 0 ? -1 : 1) * (45 + Math.random() * 55);
+          d.vx = nx * (140 + Math.random() * 110) + spread;
+          d.vy = Math.min(-120, ny * (220 + Math.random() * 120)) - 60;
+          d.vAngle = (Math.random() > 0.5 ? 1 : -1) * (8 + Math.random() * 10);
+          d.value = 1 + Math.floor(Math.random() * 6);
+          d.displayValue = 1 + Math.floor(Math.random() * 6);
+          d.flipTimer = 0;
+        });
+
+        playDiceClack(0.9);
+      }
+
+      function resetScene() {
+        state.phase = 'ready';
+        state.phaseTime = 0;
+        state.slashProgress = 0;
+        state.camTargetZoom = 1;
+        state.camTargetOffsetX = 0;
+        state.camTargetOffsetY = 0;
+        state.bran.lunge = 0;
+        state.bran.swing = 0;
+        state.bran.tilt = 0;
+        state.goblin.recoil = 0;
+        state.goblin.tilt = 0;
+        state.goblin.fallen = 0;
+        state.goblin.flash = 0;
+        state.goblin.shieldRaise = 0;
+        state.cracks = [];
+        resetDicePositions();
+
+        sceneTitle.classList.remove('dimmed');
+        outcomeBanner.classList.remove('visible');
+        btnAction.textContent = 'Lanzar dados';
+        btnAction.classList.remove('hidden');
+        hintLine.textContent = 'Toma y lanza los dados de ataque con el ratón o el dedo.';
+      }
+
+      function triggerStrike() {
+        state.phase = 'striking';
+        state.phaseTime = 0;
+        state.slashProgress = 0;
+
+        const total = dice[0].value + dice[1].value;
+        state.rollTotal = total;
+        if (total <= 4) state.tier = 0;
+        else if (total <= 7) state.tier = 1;
+        else if (total <= 10) state.tier = 2;
+        else state.tier = 3;
+
+        const m = getBoardMetrics();
+        // Direct gaze toward the clash
+        state.camTargetZoom = state.tier === 3 ? 1.11 : 1.06;
+        state.camTargetOffsetX = -m.span * 0.08;
+        state.camTargetOffsetY = H * 0.02;
+
+        const out = OUTCOMES[state.tier];
+        outcomeRoll.textContent = `DADOS: ${dice[0].value} + ${dice[1].value} = ${total}`;
+        outcomeTitle.textContent = out.title;
+        outcomeDesc.textContent = out.desc;
+        outcomeBanner.classList.add('visible');
+
+        playSlash(state.tier);
+      }
+
+      // ---------- Pointer Interaction (Drag & Flick or Tap) ----------
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase === 'resolved') {
+          resetScene();
+          return;
+        }
+        if (state.phase !== 'ready') return;
+        const pos = getPointerPos(e);
+        state.phase = 'dragging';
+        state.dragStart = pos;
+        state.dragCurrent = pos;
+        canvas.classList.add('dragging');
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (state.phase !== 'dragging') return;
+        state.dragCurrent = getPointerPos(e);
+      });
+
+      function endDrag(e) {
+        if (state.phase !== 'dragging') return;
+        canvas.classList.remove('dragging');
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        const dx = state.dragCurrent.x - state.dragStart.x;
+        const dy = state.dragCurrent.y - state.dragStart.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 16) {
+          // Simple tap/click throws forward naturally
+          throwDice((Math.random() - 0.5) * 0.5, -1);
+        } else {
+          // Flick or slingshot upward
+          const dirY = dy < 20 ? dy - 80 : -Math.abs(dy);
+          throwDice(dx * 0.9, dirY);
+        }
+        state.dragStart = null;
+        state.dragCurrent = null;
+      }
+
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      btnAction.addEventListener('click', () => {
+        if (state.phase === 'ready') {
+          throwDice((Math.random() - 0.5) * 0.4, -1);
+        } else if (state.phase === 'resolved') {
+          resetScene();
+        }
+      });
+
+      btnReset.addEventListener('click', resetScene);
+
+      btnSound.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        btnSound.setAttribute('aria-pressed', String(soundEnabled));
+        soundLabel.textContent = soundEnabled ? 'Sonido' : 'Mudo';
+        soundWaves.style.opacity = soundEnabled ? '1' : '0.2';
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+          e.preventDefault();
+          if (state.phase === 'ready') throwDice((Math.random() - 0.5) * 0.4, -1);
+          else if (state.phase === 'resolved') resetScene();
+        } else if (e.code === 'KeyR') {
+          resetScene();
+        }
+      });
+
+      // ---------- Simulation Update ----------
+      function update(dt) {
+        state.time += dt;
+        state.phaseTime += dt;
+
+        if (state.hitstop > 0) {
+          state.hitstop -= dt;
+          return;
+        }
+
+        // Camera easing
+        const camEase = 1 - Math.exp(-dt * 4.5);
+        state.camZoom += (state.camTargetZoom - state.camZoom) * camEase;
+        state.camOffsetX += (state.camTargetOffsetX - state.camOffsetX) * camEase;
+        state.camOffsetY += (state.camTargetOffsetY - state.camOffsetY) * camEase;
+
+        // Shake decay
+        if (state.shake > 0.1) {
+          state.shake *= Math.exp(-dt * 9);
+          state.shakeX = (Math.random() * 2 - 1) * state.shake;
+          state.shakeY = (Math.random() * 2 - 1) * state.shake;
+        } else {
+          state.shake = state.shakeX = state.shakeY = 0;
+        }
+
+        const m = getBoardMetrics();
+
+        // Update Dice Physics
+        if (state.phase === 'rolling') {
+          let allSettled = true;
+          const minX = W * 0.14;
+          const maxX = W * 0.86;
+          const minY = m.groundY - 12 * m.unit;
+          const maxY = H * 0.84;
+
+          dice.forEach((d) => {
+            if (d.settled) return;
+            allSettled = false;
+
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            d.z += d.vz * dt;
+            d.vz -= 1150 * dt;
+            d.angle += d.vAngle * dt;
+
+            // Bounce off stone floor
+            if (d.z <= 0) {
+              d.z = 0;
+              if (Math.abs(d.vz) > 85) {
+                d.vz = -d.vz * 0.46;
+                d.vx *= 0.72;
+                d.vy *= 0.72;
+                d.vAngle *= 0.7;
+                playDiceClack(Math.min(1, Math.abs(d.vz) / 240));
+                spawnBurst(d.x, d.y + 8, 6, 'ash');
+              } else {
+                d.vz = 0;
+                d.vx *= Math.exp(-dt * 7.5);
+                d.vy *= Math.exp(-dt * 7.5);
+                d.vAngle *= Math.exp(-dt * 7.5);
+              }
+            }
+
+            // Soft bounds
+            if (d.x < minX) { d.x = minX; d.vx = Math.abs(d.vx) * 0.6; }
+            if (d.x > maxX) { d.x = maxX; d.vx = -Math.abs(d.vx) * 0.6; }
+            if (d.y < minY) { d.y = minY; d.vy = Math.abs(d.vy) * 0.5; }
+            if (d.y > maxY) { d.y = maxY; d.vy = -Math.abs(d.vy) * 0.5; }
+
+            // Face cycling while tumbling
+            const speed = Math.hypot(d.vx, d.vy) + Math.abs(d.vz);
+            if (speed > 45) {
+              d.flipTimer += dt;
+              if (d.flipTimer > 0.065) {
+                d.flipTimer = 0;
+                d.displayValue = 1 + Math.floor(Math.random() * 6);
+              }
+            } else {
+              d.displayValue = d.value;
+            }
+
+            if (d.z === 0 && speed < 14) {
+              d.vx = d.vy = d.vz = d.vAngle = 0;
+              d.displayValue = d.value;
+              d.settled = true;
+            }
+          });
+
+          // Dice-to-dice separation
+          const dx = dice[1].x - dice[0].x;
+          const dy = dice[1].y - dice[0].y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = 46 * m.unit;
+          if (dist > 0.1 && dist < minDist) {
+            const push = (minDist - dist) * 0.5;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            dice[0].x -= nx * push;
+            dice[0].y -= ny * push;
+            dice[1].x += nx * push;
+            dice[1].y += ny * push;
+          }
+
+          if (allSettled) {
+            state.phase = 'settling';
+            state.phaseTime = 0;
+          }
+        } else if (state.phase === 'settling') {
+          if (state.phaseTime > 0.42) {
+            triggerStrike();
+          }
+        } else if (state.phase === 'striking') {
+          const t = state.phaseTime;
+          // 0..0.14 windup, 0.14..0.32 cleave, 0.32..1.1 follow-through
+          if (t < 0.14) {
+            const p = t / 0.14;
+            state.bran.lunge = -0.15 * p;
+            state.bran.swing = -0.35 * p;
+          } else if (t < 0.30) {
+            const p = (t - 0.14) / 0.16;
+            const ease = 1 - Math.pow(1 - p, 3);
+            state.bran.lunge = -0.15 + 1.15 * ease;
+            state.bran.swing = -0.35 + 1.55 * ease;
+            state.slashProgress = p;
+
+            // Impact moment at p ~ 0.65
+            if (p >= 0.62 && state.goblin.flash === 0) {
+              state.goblin.flash = 1;
+              const impactX = m.goblinX - 18 * m.unit;
+              const impactY = m.groundY - 58 * m.unit;
+
+              if (state.tier === 0) {
+                state.goblin.shieldRaise = 1;
+                state.shake = reducedMotion ? 0 : 4;
+                spawnBurst(impactX - 10, impactY + 12, 16, 'spark');
+                spawnBurst(impactX - 18, m.groundY, 10, 'ash');
+              } else if (state.tier === 1) {
+                state.shake = reducedMotion ? 0 : 7;
+                state.hitstop = reducedMotion ? 0 : 0.04;
+                spawnBurst(impactX, impactY, 14, 'spark');
+                spawnBurst(m.goblinX, m.groundY, 18, 'ash');
+              } else if (state.tier === 2) {
+                state.shake = reducedMotion ? 0 : 12;
+                state.hitstop = reducedMotion ? 0 : 0.07;
+                spawnBurst(impactX, impactY, 24, 'spark');
+                spawnBurst(m.goblinX, m.groundY, 28, 'ash');
+              } else {
+                state.shake = reducedMotion ? 0 : 19;
+                state.hitstop = reducedMotion ? 0 : 0.11;
+                spawnBurst(impactX, impactY, 38, 'spark');
+                spawnBurst(m.goblinX, m.groundY, 42, 'ash');
+                // Generate stone cracks on courtyard slab
+                state.cracks = [];
+                for (let c = 0; c < 6; c++) {
+                  const a = (Math.PI * 2 * c) / 6 + (Math.random() - 0.5) * 0.4;
+                  state.cracks.push({
+                    x: m.goblinX - 12 * m.unit,
+                    y: m.groundY + 4 * m.unit,
+                    ang: a,
+                    len: (32 + Math.random() * 44) * m.unit
+                  });
+                }
+              }
+            }
+          } else {
+            const p = Math.min(1, (t - 0.30) / 0.65);
+            state.slashProgress = Math.max(0, 1 - p * 2.2);
+            state.bran.lunge = 1 - p * 0.45;
+            state.bran.swing = 1.2 - p * 0.35;
+
+            // Goblin reaction
+            if (state.tier === 0) {
+              state.goblin.shieldRaise = Math.max(0, 1 - p * 0.6);
+              state.goblin.recoil = Math.sin(p * Math.PI) * 0.12;
+            } else if (state.tier === 1) {
+              state.goblin.recoil = 0.45 * (1 - Math.pow(1 - p, 2));
+              state.goblin.tilt = 0.16 * Math.sin(p * Math.PI);
+            } else if (state.tier === 2) {
+              state.goblin.recoil = 0.95 * (1 - Math.pow(1 - p, 3));
+              state.goblin.tilt = 0.32 * (1 - Math.pow(1 - p, 2));
+            } else {
+              state.goblin.recoil = 1.15 * (1 - Math.pow(1 - p, 3));
+              state.goblin.fallen = Math.min(1, p * 1.45);
+            }
+          }
+
+          if (state.goblin.flash > 0) state.goblin.flash = Math.max(0, state.goblin.flash - dt * 4);
+
+          if (t > 1.05) {
+            state.phase = 'resolved';
+            state.phaseTime = 0;
+            btnAction.textContent = 'Otro golpe';
+            btnAction.classList.remove('hidden');
+            hintLine.textContent = 'Pulsa en la escena o en el botón para repetir el lance.';
+          }
+        }
+
+        // Ambient ash & embers
+        particles.forEach((p) => {
+          p.x += (p.vx + Math.sin(state.time * 0.8 + p.phase) * 8) * dt;
+          p.y += (p.ember ? -p.vy * 0.7 : p.vy) * dt;
+          if (p.x < -10) p.x = W + 10;
+          if (p.y > H + 10) { p.y = -10; p.x = Math.random() * W; }
+          if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+        });
+
+        // Dynamic impact bursts
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.vy += (b.type === 'spark' ? 420 : 110) * dt;
+          b.vx *= Math.exp(-dt * 2.5);
+          b.life -= b.decay * dt;
+          if (b.life <= 0) bursts.splice(i, 1);
+        }
+      }
+
+      // ---------- Painterly Rendering ----------
+      function drawBackground(m) {
+        // Stormy teal-slate sky (Juice-1 palette)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, m.horizonY + 80);
+        skyGrad.addColorStop(0, '#0a1318');
+        skyGrad.addColorStop(0.55, '#122229');
+        skyGrad.addColorStop(1, '#1d2d30');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Dim greenish-amber atmospheric glow from upper-left & distant pyre
+        const moonGlow = ctx.createRadialGradient(W * 0.22, m.horizonY * 0.35, 10, W * 0.22, m.horizonY * 0.35, W * 0.55);
+        moonGlow.addColorStop(0, 'rgba(130, 165, 155, 0.14)');
+        moonGlow.addColorStop(1, 'rgba(14, 25, 32, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.fillRect(0, 0, W, m.horizonY + 120);
+
+        // Distant smoldering pyre glow on right-center horizon
+        const pyreFlicker = 0.85 + Math.sin(state.time * 5.2) * 0.08 + Math.sin(state.time * 11.3) * 0.05;
+        const pyreGlow = ctx.createRadialGradient(W * 0.62, m.horizonY + 10, 6, W * 0.62, m.horizonY + 10, W * 0.36);
+        pyreGlow.addColorStop(0, `rgba(212, 122, 58, ${0.22 * pyreFlicker})`);
+        pyreGlow.addColorStop(0.5, `rgba(155, 72, 34, ${0.08 * pyreFlicker})`);
+        pyreGlow.addColorStop(1, 'rgba(14, 25, 32, 0)');
+        ctx.fillStyle = pyreGlow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Ruined gothic cloister arches in the background (silhouette depth)
+        ctx.fillStyle = '#0d171c';
+        const archW = Math.max(120, W * 0.18);
+        const baseY = m.horizonY + 18;
+        ctx.beginPath();
+        ctx.moveTo(0, baseY);
+        ctx.lineTo(0, baseY - 170 * m.unit);
+        ctx.lineTo(W * 0.18, baseY - 155 * m.unit);
+        ctx.lineTo(W * 0.21, baseY - 95 * m.unit);
+        ctx.lineTo(W * 0.28, baseY - 130 * m.unit);
+        ctx.lineTo(W * 0.36, baseY - 140 * m.unit);
+        // Broken gothic arch opening
+        ctx.lineTo(W * 0.38, baseY - 40 * m.unit);
+        ctx.lineTo(W * 0.56, baseY - 35 * m.unit);
+        ctx.lineTo(W * 0.60, baseY - 145 * m.unit);
+        ctx.lineTo(W * 0.76, baseY - 165 * m.unit);
+        ctx.lineTo(W * 0.82, baseY - 110 * m.unit);
+        ctx.lineTo(W, baseY - 135 * m.unit);
+        ctx.lineTo(W, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tattered banner hanging from left ruin
+        const sway = Math.sin(state.time * 1.9) * 8 * m.unit;
+        ctx.fillStyle = '#192324';
+        ctx.beginPath();
+        ctx.moveTo(W * 0.19, baseY - 140 * m.unit);
+        ctx.lineTo(W * 0.22, baseY - 138 * m.unit);
+        ctx.lineTo(W * 0.215 + sway, baseY - 58 * m.unit);
+        ctx.lineTo(W * 0.20 + sway * 0.7, baseY - 76 * m.unit);
+        ctx.lineTo(W * 0.185 + sway, baseY - 52 * m.unit);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ash-covered courtyard floor (perspective plane)
+        const floorGrad = ctx.createLinearGradient(0, m.horizonY, 0, H);
+        floorGrad.addColorStop(0, '#172024');
+        floorGrad.addColorStop(0.32, '#22282b');
+        floorGrad.addColorStop(0.72, '#14171a');
+        floorGrad.addColorStop(1, '#08090b');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, m.horizonY, W, H - m.horizonY);
+
+        // Perspective flagstone grid lines (subtle tabletop tactical feel)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(232, 229, 221, 0.065)';
+        ctx.lineWidth = 1;
+        const rows = 7;
+        for (let r = 1; r <= rows; r++) {
+          const t = Math.pow(r / rows, 1.65);
+          const y = m.horizonY + t * (H - m.horizonY);
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+        const cols = 10;
+        for (let c = -cols; c <= cols; c++) {
+          ctx.beginPath();
+          ctx.moveTo(m.cx + c * 42 * m.unit, m.horizonY);
+          ctx.lineTo(m.cx + c * 190 * m.unit, H);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Toppled smoldering censer in midground (storytelling prop)
+        const censerX = m.cx + 12 * m.unit;
+        const censerY = m.horizonY + (m.groundY - m.horizonY) * 0.42;
+        ctx.save();
+        ctx.fillStyle = '#0e1316';
+        ctx.beginPath();
+        ctx.ellipse(censerX, censerY + 6 * m.unit, 26 * m.unit, 8 * m.unit, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Glowing coals spilled from censer
+        const coalGlow = ctx.createRadialGradient(censerX + 18 * m.unit, censerY + 4 * m.unit, 2, censerX + 18 * m.unit, censerY + 4 * m.unit, 34 * m.unit);
+        coalGlow.addColorStop(0, `rgba(235, 130, 52, ${0.55 * pyreFlicker})`);
+        coalGlow.addColorStop(1, 'rgba(212, 122, 58, 0)');
+        ctx.fillStyle = coalGlow;
+        ctx.beginPath();
+        ctx.arc(censerX + 18 * m.unit, censerY + 4 * m.unit, 34 * m.unit, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Cracks from critical hit
+        if (state.cracks.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(5, 4, 5, 0.85)';
+          ctx.lineWidth = 2.2;
+          state.cracks.forEach((c) => {
+            ctx.beginPath();
+            ctx.moveTo(c.x, c.y);
+            ctx.lineTo(c.x + Math.cos(c.ang) * c.len * 0.55, c.y + Math.sin(c.ang) * c.len * 0.26);
+            ctx.lineTo(c.x + Math.cos(c.ang + 0.18) * c.len, c.y + Math.sin(c.ang + 0.18) * c.len * 0.42);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+      }
+
+      // Draw weighted beveled tabletop miniature base
+      function drawMiniBase(x, y, rx, ry, accentColor) {
+        // Soft ground shadow
+        ctx.save();
+        ctx.fillStyle = 'rgba(5, 4, 5, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(x + 4, y + 7, rx * 1.12, ry * 1.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Base rim (thickness)
+        ctx.fillStyle = '#101417';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 5, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Base top face
+        const topGrad = ctx.createLinearGradient(x - rx, y - ry, x + rx, y + ry);
+        topGrad.addColorStop(0, '#2a3236');
+        topGrad.addColorStop(1, '#161b1e');
+        ctx.fillStyle = topGrad;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle brass/parchment hairline ring
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx * 0.88, ry * 0.86, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw Bran, the Barbarian (hooded dark-green cloak & greatsword raised)
+      function drawBran(m) {
+        const u = m.unit;
+        const lungeDist = state.bran.lunge * m.span * 0.58;
+        const bx = m.branX + lungeDist;
+        const by = m.groundY + 4 * u;
+        const breath = Math.sin(state.time * 2.1) * 2.2 * u;
+
+        drawMiniBase(bx, by, 44 * u, 14 * u, 'rgba(232, 229, 221, 0.35)');
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(state.bran.lunge * 0.08);
+
+        // Boots & stance
+        ctx.fillStyle = '#12181a';
+        ctx.beginPath();
+        ctx.moveTo(-22 * u, 0);
+        ctx.lineTo(-10 * u, -48 * u);
+        ctx.lineTo(4 * u, -48 * u);
+        ctx.lineTo(-4 * u, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(6 * u, -46 * u);
+        ctx.lineTo(22 * u, 0);
+        ctx.lineTo(10 * u, 0);
+        ctx.lineTo(-2 * u, -44 * u);
+        ctx.closePath();
+        ctx.fill();
+
+        // Heavy ragged dark-green cloak (Juice-1 moss/slate palette)
+        const cloakGrad = ctx.createLinearGradient(-40 * u, -135 * u, 30 * u, -10 * u);
+        cloakGrad.addColorStop(0, '#2a3c36');
+        cloakGrad.addColorStop(0.55, '#192624');
+        cloakGrad.addColorStop(1, '#0e1617');
+        ctx.fillStyle = cloakGrad;
+        ctx.beginPath();
+        ctx.moveTo(-18 * u, -118 * u + breath);
+        ctx.quadraticCurveTo(-48 * u, -72 * u, -42 * u, -12 * u);
+        ctx.lineTo(-22 * u, -18 * u);
+        ctx.lineTo(-12 * u, -8 * u);
+        ctx.lineTo(18 * u, -24 * u);
+        ctx.lineTo(24 * u, -96 * u + breath);
+        ctx.closePath();
+        ctx.fill();
+
+        // Broad shoulders & leather pauldron
+        ctx.fillStyle = '#24312d';
+        ctx.beginPath();
+        ctx.ellipse(2 * u, -106 * u + breath, 26 * u, 16 * u, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hooded head (cowl)
+        ctx.fillStyle = '#1c2a27';
+        ctx.beginPath();
+        ctx.moveTo(-14 * u, -118 * u + breath);
+        ctx.quadraticCurveTo(-6 * u, -152 * u + breath, 16 * u, -142 * u + breath);
+        ctx.quadraticCurveTo(24 * u, -128 * u + breath, 14 * u, -114 * u + breath);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pale face shadow + rim light
+        ctx.fillStyle = '#8b9691';
+        ctx.beginPath();
+        ctx.ellipse(11 * u, -128 * u + breath, 6 * u, 8 * u, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0c1316';
+        ctx.beginPath();
+        ctx.ellipse(9 * u, -129 * u + breath, 5 * u, 7 * u, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Greatsword (Mandoble) — pivots with swing
+        ctx.save();
+        ctx.translate(10 * u, -104 * u + breath);
+        const baseAngle = -2.28; // Raised high behind/above shoulder before strike
+        const swingAngle = baseAngle + state.bran.swing * 2.55;
+        ctx.rotate(swingAngle);
+
+        // Pommel & leather grip
+        ctx.fillStyle = '#3a2d24';
+        ctx.fillRect(-4 * u, -34 * u, 8 * u, 34 * u);
+        ctx.fillStyle = '#8d887c';
+        ctx.beginPath();
+        ctx.arc(0, -36 * u, 5 * u, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crossguard
+        ctx.fillStyle = '#736f66';
+        ctx.fillRect(-18 * u, -2 * u, 36 * u, 6 * u);
+
+        // Heavy steel blade
+        const bladeGrad = ctx.createLinearGradient(-6 * u, 0, 6 * u, 0);
+        bladeGrad.addColorStop(0, '#5a6468');
+        bladeGrad.addColorStop(0.45, '#d6d2c8');
+        bladeGrad.addColorStop(1, '#3b4549');
+        ctx.fillStyle = bladeGrad;
+        ctx.beginPath();
+        ctx.moveTo(-6 * u, 4 * u);
+        ctx.lineTo(6 * u, 4 * u);
+        ctx.lineTo(4 * u, 118 * u);
+        ctx.lineTo(0, 134 * u);
+        ctx.lineTo(-4 * u, 118 * u);
+        ctx.closePath();
+        ctx.fill();
+
+        // Fuller line
+        ctx.strokeStyle = 'rgba(14, 25, 32, 0.5)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 8 * u);
+        ctx.lineTo(0, 106 * u);
+        ctx.stroke();
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      // Draw the Duende (Ash Goblin with jagged cleaver & cracked buckler)
+      function drawGoblin(m) {
+        const u = m.unit;
+        const recoilDist = state.goblin.recoil * 68 * u;
+        const gx = m.goblinX + recoilDist;
+        const gy = m.groundY + 2 * u;
+        const twitch = Math.sin(state.time * 3.4) * 1.8 * u;
+
+        drawMiniBase(gx, gy, 34 * u, 11 * u, 'rgba(212, 122, 58, 0.38)');
+
+        ctx.save();
+        ctx.translate(gx, gy);
+        const fallAngle = state.goblin.fallen * 1.42 + state.goblin.tilt;
+        ctx.rotate(fallAngle);
+
+        // Hunched legs
+        ctx.fillStyle = '#191d1a';
+        ctx.beginPath();
+        ctx.moveTo(-12 * u, 0);
+        ctx.lineTo(-4 * u, -34 * u);
+        ctx.lineTo(8 * u, -34 * u);
+        ctx.lineTo(14 * u, 0);
+        ctx.lineTo(4 * u, 0);
+        ctx.lineTo(0, -24 * u);
+        ctx.lineTo(-4 * u, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Hunched torso & tattered rags
+        ctx.fillStyle = state.goblin.flash > 0.2 ? '#e8e5dd' : '#2f382e';
+        ctx.beginPath();
+        ctx.ellipse(2 * u, -52 * u + twitch, 20 * u, 24 * u, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sharp goblin head & long ears
+        ctx.fillStyle = state.goblin.flash > 0.2 ? '#ffffff' : '#4a5747';
+        ctx.beginPath();
+        ctx.ellipse(-6 * u, -78 * u + twitch, 13 * u, 11 * u, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        // Long ear
+        ctx.beginPath();
+        ctx.moveTo(4 * u, -80 * u + twitch);
+        ctx.lineTo(24 * u, -88 * u + twitch);
+        ctx.lineTo(8 * u, -73 * u + twitch);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing amber eye
+        ctx.fillStyle = '#e59a4b';
+        ctx.beginPath();
+        ctx.arc(-12 * u, -79 * u + twitch, 2.2 * u, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Jagged rusted cleaver in right hand
+        ctx.fillStyle = '#6f655c';
+        ctx.beginPath();
+        ctx.moveTo(14 * u, -56 * u + twitch);
+        ctx.lineTo(36 * u, -66 * u + twitch);
+        ctx.lineTo(42 * u, -54 * u + twitch);
+        ctx.lineTo(16 * u, -48 * u + twitch);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cracked wooden/iron buckler
+        const shieldLift = state.goblin.shieldRaise * 16 * u;
+        ctx.save();
+        ctx.translate(-20 * u, -54 * u + twitch - shieldLift);
+        ctx.fillStyle = '#332822';
+        ctx.strokeStyle = '#756c62';
+        ctx.lineWidth = 2.2 * u;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 12 * u, 20 * u, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      // Draw painterly sword slash arc during cleave
+      function drawSlashArc(m) {
+        if (state.slashProgress <= 0.01) return;
+        const u = m.unit;
+        const cx = m.branX + m.span * 0.42;
+        const cy = m.groundY - 76 * u;
+        const r = 112 * u;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const alpha = Math.sin(state.slashProgress * Math.PI) * 0.85;
+        ctx.strokeStyle = state.tier === 3
+          ? `rgba(235, 165, 95, ${alpha})`
+          : `rgba(232, 229, 221, ${alpha})`;
+        ctx.lineWidth = (state.tier === 3 ? 14 : 9) * u;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, -1.65, -1.65 + state.slashProgress * 2.35);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw a single weighted carved bone/iron die
+      function drawDie(d, m) {
+        const u = m.unit;
+        const size = 38 * u;
+        const liftScale = 1 + (d.z / 260);
+        const drawY = d.y - d.z;
+
+        // Ground shadow
+        ctx.save();
+        ctx.fillStyle = `rgba(5, 4, 5, ${Math.max(0.15, 0.55 - d.z / 220)})`;
+        ctx.beginPath();
+        ctx.ellipse(d.x + 4, d.y + size * 0.36, size * 0.52 * (1 - d.z / 420), size * 0.24 * (1 - d.z / 420), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(d.x, drawY);
+        ctx.rotate(d.angle);
+        ctx.scale(liftScale, liftScale);
+
+        const half = size * 0.5;
+        // Beveled bone/slate body
+        const grad = ctx.createLinearGradient(-half, -half, half, half);
+        grad.addColorStop(0, '#dcd7cb');
+        grad.addColorStop(0.55, '#b8b1a2');
+        grad.addColorStop(1, '#7c7669');
+        ctx.fillStyle = grad;
+
+        // Rounded bevel square
+        const r = 5 * u;
+        ctx.beginPath();
+        ctx.moveTo(-half + r, -half);
+        ctx.lineTo(half - r, -half);
+        ctx.quadraticCurveTo(half, -half, half, -half + r);
+        ctx.lineTo(half, half - r);
+        ctx.quadraticCurveTo(half, half, half - r, half);
+        ctx.lineTo(-half + r, half);
+        ctx.quadraticCurveTo(-half, half, -half, half - r);
+        ctx.lineTo(-half, -half + r);
+        ctx.quadraticCurveTo(-half, -half, -half + r, -half);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp hairline bevel border
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Carved dark pips
+        const pipR = 3.1 * u;
+        const o = size * 0.24;
+        const pips = {
+          1: [[0, 0]],
+          2: [[-o, -o], [o, o]],
+          3: [[-o, -o], [0, 0], [o, o]],
+          4: [[-o, -o], [o, -o], [-o, o], [o, o]],
+          5: [[-o, -o], [o, -o], [0, 0], [-o, o], [o, o]],
+          6: [[-o, -o], [o, -o], [-o, 0], [o, 0], [-o, o], [o, o]]
+        }[d.displayValue] || [[0, 0]];
+
+        ctx.fillStyle = d.displayValue === 6 ? '#8f391b' : '#161b1e';
+        pips.forEach(([px, py]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, pipR, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      // Drag trajectory guide
+      function drawDragGuide() {
+        if (state.phase !== 'dragging' || !state.dragStart || !state.dragCurrent) return;
+        const dx = state.dragCurrent.x - state.dragStart.x;
+        const dy = state.dragCurrent.y - state.dragStart.y;
+        const m = getBoardMetrics();
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(232, 229, 221, 0.45)';
+        ctx.setLineDash([4, 6]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(m.cx, m.trayY);
+        ctx.lineTo(m.cx + dx * 0.85, Math.min(m.trayY - 24, m.trayY + dy * 0.85 - 40));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        // Ambient ash & embers
+        particles.forEach((p) => {
+          ctx.fillStyle = p.ember
+            ? `rgba(226, 134, 62, ${p.alpha})`
+            : `rgba(210, 214, 212, ${p.alpha * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Impact bursts
+        bursts.forEach((b) => {
+          if (b.type === 'spark') {
+            ctx.fillStyle = `rgba(245, 195, 120, ${Math.max(0, b.life)})`;
+          } else {
+            ctx.fillStyle = `rgba(185, 190, 188, ${Math.max(0, b.life * 0.42)})`;
+          }
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r * (b.type === 'ash' ? (1.4 - b.life * 0.4) : 1), 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function render() {
+        const m = getBoardMetrics();
+        ctx.save();
+        // Camera zoom + shake
+        ctx.translate(W * 0.5 + state.camOffsetX + state.shakeX, H * 0.5 + state.camOffsetY + state.shakeY);
+        ctx.scale(state.camZoom, state.camZoom);
+        ctx.translate(-W * 0.5, -H * 0.5);
+
+        drawBackground(m);
+        drawGoblin(m);
+        drawBran(m);
+        drawSlashArc(m);
+        drawDragGuide();
+
+        // Draw dice sorted by Y for natural depth
+        const sortedDice = [...dice].sort((a, b) => a.y - b.y);
+        sortedDice.forEach((d) => drawDie(d, m));
+
+        drawParticles();
+        ctx.restore();
+      }
+
+      // ---------- Main Loop ----------
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      resize();
+      resetDicePositions();
+      render();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

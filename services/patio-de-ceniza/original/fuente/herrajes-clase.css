@@ -1,0 +1,38 @@
+/* El dibujo de la tabla vive en el lienzo. Los herrajes comparten su transformación. */
+[data-encaje] #player-mat.printed-class{
+  background:transparent;border-color:transparent;box-shadow:none;
+}
+#player-mat.printed-class::before{display:none}
+#player-mat.printed-class>.mat-surface,#player-mat.printed-class>#mat-drawer,#player-mat.printed-class>#mat-grab{opacity:0}
+#player-mat.printed-class>#bag-dock,#player-mat.printed-class>#turn-stone{
+  position:absolute;right:auto;bottom:auto;transform:none;translate:none;min-width:0;margin:0;
+}
+#player-mat.printed-class>#bag-dock{z-index:8}
+#player-mat.printed-class #bag-toggle{
+  display:grid;grid-template:100% / 100%;place-content:stretch;place-items:center;min-height:0;width:100%;height:100%;padding:0;border:0;background:transparent;
+}
+#player-mat.printed-class .belt-bag{
+  width:min(90%,68px);height:auto;max-height:95%;aspect-ratio:1.9;
+  filter:drop-shadow(0 2px 1px #140f0bc2);
+}
+#player-mat.printed-class #loot-inventory{
+  width:min(312px,calc(100vw - 18px));height:auto;aspect-ratio:3.08;
+  max-width:none;bottom:auto;right:auto;transform:none;
+}
+#player-mat.printed-class .bag-rig{
+  translate:0 var(--packed-y,18px);
+  transform:translateX(var(--packed-x,0px)) scale(var(--bag-fold));
+}
+#player-mat.printed-class .bag-open .bag-rig{translate:0 0;transform:translateX(0) scale(1)}
+#player-mat.printed-class #turn-stone{z-index:4;display:grid;place-items:center;pointer-events:none}
+#player-mat.printed-class #turn-stone button{pointer-events:auto}
+#player-mat.printed-class #turn-stone :is(#end-turn,#again){
+  min-width:0;min-height:0;width:100%;height:100%;max-width:none;max-height:none;margin:auto;
+}
+#player-mat.printed-class .belt-bag{visibility:hidden}
+
+/* La acción accesible coincide con el pasador que se dibuja en el paño. */
+#player-mat.printed-class #turn-stone :is(#end-turn,#again){grid-area:1/1;translate:none;opacity:0;touch-action:none;cursor:pointer}
+#player-mat.printed-class #turn-stone :disabled{cursor:default}
+#player-mat #mat-turn-place{flex-grow:1.25}
+#player-mat #mat-purse{min-width:min(44px,46%)}

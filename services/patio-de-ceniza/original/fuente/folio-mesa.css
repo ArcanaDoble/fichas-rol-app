@@ -1,0 +1,45 @@
+#folio-mesa {position:fixed;z-index:14;right:max(8px,env(safe-area-inset-right));top:max(52px,env(safe-area-inset-top));font:15px/1.35 Georgia,Cambria,serif;color:#382e20;pointer-events:none}
+#folio-mesa [hidden],#folio-mesa[hidden],#puesto-personal[hidden],body:not([data-sala="juego"]) :is(#folio-mesa,#puesto-personal){display:none!important}
+#folio-mesa button,#folio-cuerpo button,#puesto-personal button {font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
+#folio-abrir {pointer-events:auto;display:flex;align-items:center;gap:.5em;float:right;min-height:44px;padding:0 .85em;border:1px solid #937b50;border-bottom:3px solid #482e20;border-radius:1px 1px 5px 5px;color:#f1ddad!important;background:repeating-linear-gradient(1deg,#4e3827 0 2px,#503b2a 3px 5px,#493422 6px);font-variant:small-caps!important;font-weight:bold!important;box-shadow:inset 0 0 0 2px #594331,0 3px 4px #100c09aa}
+#folio-abrir i {height:1.15em;width:.65em;background:#b9a076;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+#folio-cuerpo {clear:both;position:relative;display:flex;flex-direction:column;width:min(460px,calc(100vw - 20px));max-height:calc(100dvh - 124px);pointer-events:auto;border:5px solid #50392b;border-radius:3px 7px 6px 2px;background:linear-gradient(95deg,#bba477 0,#d5bf97 2%,#e2d2af 7%,#ddc9a3 89%,#c2ac86);box-shadow:inset -3px 0 #9a815c,2px 2px #a38d66,4px 4px #483829,3px 8px 11px #130d09a8;animation:abrir-folio .17s ease-out both;transform-origin:top right}
+@keyframes abrir-folio {from{opacity:.3;transform:translateY(-6px) rotate(.7deg)}}
+#folio-cuerpo>header {display:flex;align-items:center;justify-content:space-between;padding:.55em .95em .35em;border-bottom:1px solid #967b4c}
+#folio-cuerpo>header small {color:#705635;font-style:italic}
+#folio-titulo {color:#422d20;font:600 1.37em/1.18 "Cinzel de clase",Georgia,serif;margin:.08em 0}
+#folio-cerrar {min-width:44px;min-height:44px;padding:0;color:#523421;background:none;border:0;font:27px/1 Georgia!important}
+#folio-cuerpo>nav {display:flex;border-bottom:1px solid #9e8764;background:#ccb58e}
+#folio-cuerpo>nav button {flex:1;min-height:44px;background:transparent;border:0;border-bottom:3px solid transparent;font-variant:small-caps;font-weight:bold}
+#folio-cuerpo>nav [aria-current="page"] {color:#602e1d;border-color:#814d2b;background:#decca9}
+#folio-contenido {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:.6em .8em .85em;min-height:0}
+#folio-puestos fieldset {padding:0 0 .55em;margin:0 0 .7em;border:0;border-bottom:1px solid #ac956e;min-width:0}
+#folio-puestos legend {font:600 .97em "Cinzel de clase",Georgia;color:#4c3625;margin-bottom:.38em}
+#folio-puestos p {margin:.45em 0;color:#665237}
+#folio-puestos button,#folio-puestos select,#folio-puestos input,.folio-guia {min-height:44px;max-width:100%;border:1px solid #a18a63;border-radius:3px;background:#f3e3be6b;color:#413122;padding:.38em .65em;font:inherit}
+#folio-puestos .folio-reglas,.folio-par,.folio-datos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42em}
+#folio-puestos [aria-pressed="true"] {background:#485240;color:#f5e9c9}
+#folio-puestos label {display:grid;gap:2px;min-width:0;font-size:.9em}
+#folio-puestos select,#folio-puestos input {width:100%;font-size:16px}
+.folio-datos {grid-template-columns:repeat(4,minmax(0,1fr));margin:.55em 0}
+.folio-puesto {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.15em .4em;padding:.3em 0;border-bottom:1px solid #c4ae88}
+.folio-puesto details,.folio-puesto input {grid-column:1/-1}
+.folio-puesto summary {cursor:pointer;padding:.35em 0;font-size:.89em;color:#634d34}
+.folio-puesto details button {margin:3px .25em 3px 0}
+.folio-puesto>b {flex:1}
+.folio-guia {display:inline-flex;align-items:center;text-decoration:underline}
+#puesto-personal {position:fixed;z-index:5;bottom:max(9px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:.55em;align-items:center;max-width:calc(100vw - 14px);padding:.35em .65em;color:#f2e0ba;border:2px solid #846e49;border-bottom:5px solid #463223;background:repeating-linear-gradient(89deg,#283b32 0px,#283b32 4px,#293b32 5px,#293b32 7px);box-shadow:0 4px 7px #1c160e9c}
+#puesto-personal button {min-height:44px;border:0;background:transparent;color:#f1e0b6}
+#puesto-ficha {display:flex;align-items:center;gap:.55em;text-align:left;padding:0 .4em 0 0}
+#puesto-ficha>span {display:grid;white-space:nowrap}
+#puesto-retrato {width:43px;height:53px;object-fit:cover;border:1px solid #9f8354}
+#puesto-ficha b {font:600 1.06em "Cinzel de clase",Georgia}
+#puesto-ficha small,#puesto-vida {font:.73em Georgia;line-height:1.3}
+#puesto-dados {display:flex}
+#puesto-dados button {padding:1px;min-width:42px;font-size:12px;line-height:1;display:grid;justify-items:center}
+#puesto-dados img {width:32px;height:29px;object-fit:contain}
+body[data-mostrador="libre"] :is(#player-mat,#loose-gear,#mat-drawer,#bag-rack) {visibility:hidden!important;pointer-events:none!important}
+#folio-mesa :focus-visible,#puesto-personal :focus-visible {outline:2px solid #986329;outline-offset:1px}
+@media(max-width:620px){#folio-mesa{top:max(40px,env(safe-area-inset-top));right:3px}#folio-cuerpo{width:min(430px,calc(100vw - 8px));max-height:calc(100dvh - 99px)}#folio-contenido{padding:.55em .65em .8em}}
+@media(max-height:520px){#folio-mesa{top:3px}#folio-cuerpo{max-height:calc(100dvh - 57px)}#folio-mesa[data-abierto] #folio-abrir{display:none}#folio-mesa[data-abierto] #folio-cuerpo{max-height:calc(100dvh - 12px)}}
+@media(prefers-reduced-motion:reduce){#folio-cuerpo{animation:none}}

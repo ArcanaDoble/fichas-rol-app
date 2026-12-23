@@ -1,0 +1,26 @@
+<aside id="folio-mesa" hidden data-master-ui aria-label="Partida">
+  <button id="folio-abrir" type="button" aria-controls="folio-cuerpo" aria-expanded="false"><i aria-hidden="true"></i>Partida</button>
+  <section id="folio-cuerpo" hidden aria-labelledby="folio-titulo">
+    <header><div><small id="folio-escena"></small><h2 id="folio-titulo">Roguelike</h2></div><button type="button" id="folio-cerrar" aria-label="Cerrar y volver a la mesa">×</button></header>
+    <nav aria-label="Separadores de la partida"><button type="button" data-pliego="sistema">Encuentro</button><button type="button" data-pliego="material">Material</button><button type="button" data-pliego="magia">Magia</button><button type="button" data-pliego="puestos">Puestos</button></nav>
+    <div id="folio-contenido">
+      <section data-hoja="roguelite">__PLIEGO_ROGUELITE__</section>
+      <section data-hoja="magia">__PLIEGO_MAGIA__</section>
+      <section data-hoja="material">__PLIEGO_MATERIAL__</section>
+      <section data-hoja="puestos" id="folio-puestos">
+        <fieldset><legend id="folio-puestos-titulo">Puestos de jugador</legend><div id="folio-jugadores"></div></fieldset>
+        <form id="folio-sentar" hidden><fieldset><legend>Preparar un puesto</legend>
+          <div class="folio-par"><label>Personaje<input name="name" maxlength="36" required autocomplete="off"></label><label>Retrato<select name="art"><option value="/arte/yerma.webp">Yerma</option><option value="/arte/bran.webp">Bran</option></select></label></div>
+          <div class="folio-datos"><label>Vida<input name="hp" type="number" min="1" max="99" value="8" required></label><label>CD<input name="defense" type="number" min="1" max="99" value="6" required></label><label>Iniciativa<input name="initiative" type="number" min="0" max="99" value="0" required></label><label>Pasos<input name="steps" type="number" min="0" max="99" value="2" required></label></div>
+          <fieldset class="folio-datos"><legend>Dados de la ficha</legend><label>Dado 1<select name="s1"></select></label><label>Dado 2<select name="s2"></select></label><label>Dado 3<select name="s3"></select></label><label>Arma<select name="damage"></select></label></fieldset>
+          <button type="submit">Colocar la peana en una losa</button>
+        </fieldset></form>
+        <a class="folio-guia" href="/Guia.html" target="_blank" rel="noopener">Consultar el cuaderno de diseño ↗</a>
+      </section>
+    </div>
+  </section>
+</aside>
+<section id="puesto-personal" hidden data-master-ui aria-label="Puesto del aventurero">
+  <button id="puesto-ficha" type="button"><img id="puesto-retrato" alt=""><span><small id="puesto-sistema"></small><b id="puesto-nombre"></b><span id="puesto-vida"></span></span></button>
+  <div id="puesto-dados" aria-label="Dados propios"></div>
+</section>

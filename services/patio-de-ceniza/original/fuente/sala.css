@@ -1,0 +1,51 @@
+body{grid-template-columns:minmax(0,1fr);grid-template-rows:52px minmax(165px,1fr) auto}
+footer{display:block;padding:0 max(16px,calc((100vw - 1220px)/2)) max(5px,env(safe-area-inset-bottom))}
+.combat-hud{display:grid;grid-template-columns:minmax(172px,1fr) auto minmax(172px,1fr);align-items:center;gap:18px;padding:10px 8px}
+.command-line{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:59px;padding:8px;border-bottom:1px solid #524b39}
+.command-line .hint{padding:0;margin:0;border:0;text-align:left;gap:12px}
+.command-line .hint strong{display:block;font:normal 16px Georgia,serif;color:#f0ddbc}
+.command-line #hint-detail{display:block;font:12px/1.4 Arial,sans-serif;color:#c4c4b7}
+.choices,.action-tray,.turn-controls,#dice{display:flex;align-items:center;gap:6px}
+.choices{justify-content:flex-end;flex-wrap:wrap}.choices:empty{display:none}
+.choices button,.turn-button,.minor{font:600 12px/1.15 Arial,sans-serif;border:1px solid #74664c;background:#2c2d24;color:#ead9b5;min-height:40px;padding:8px 12px;border-radius:2px}
+.choices button:first-child,.turn-button{background:linear-gradient(130deg,#5a4932,#39352a);border-color:#ac9065;color:#fff0ce}
+.choices button:hover,.turn-button:hover,.minor:hover{border-color:#e3c98f}
+button:disabled{opacity:.43;cursor:default}
+.action-tray{gap:12px}
+.action-tray .label{margin-bottom:4px;font-size:8px}
+.turn-controls{flex-direction:column;align-items:stretch;gap:0}
+.turn-button{min-height:34px}.minor{border:0;background:transparent;min-height:25px;color:#c5ba9e;font-weight:400}
+.die{position:relative;display:grid;align-content:center;justify-items:center;height:46px;width:48px;padding:0;background:#171c1b;border:1px solid #746951;box-shadow:inset 0 0 0 2px #232724;border-radius:3px;color:#e5d8b6}
+.die b{font:700 21px/1 Georgia,serif}.die small{font:9px/1.2 Arial,sans-serif;letter-spacing:.04em;color:#b3ab99}
+.die[aria-pressed=true]{border-color:#ffdc88;box-shadow:inset 0 0 0 1px #bda16d;background:#514733;color:#fff0c6}
+.die.spent{opacity:.4}.die.spent b{text-decoration:line-through}
+.vitals{font:11px/1.4 Arial,sans-serif;color:#cec6b1}.vitals b{color:#f5e8ca}
+.foe-panel #life{margin-top:2px}
+.scene-title{top:clamp(12px,2vh,30px)}
+@media(max-width:720px){
+ body{grid-template-rows:46px minmax(165px,1fr) auto}
+ footer{padding:0 10px max(5px,env(safe-area-inset-bottom))}
+ .combat-hud{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;padding:6px 0 0}
+ .combat-hud .fighter{padding:0;gap:6px}.combat-hud .portrait-button{width:42px;height:44px}
+ .foe-panel{grid-column:2;grid-row:1}.hero-panel{grid-column:1;grid-row:1}
+ .action-tray{grid-column:1/-1;grid-row:2;justify-content:center;gap:14px;padding-top:5px}
+ .action-tray>div:first-child{display:flex;align-items:center;gap:7px}
+ .action-tray .label{max-width:43px;font-size:8px;line-height:1.4}
+ .action-tray .turn-controls{flex-direction:row;align-items:center}
+ .command-line{display:block;padding:6px 0;min-height:46px}
+ .command-line .hint strong{font-size:14px}.command-line #hint-detail{font-size:11px}
+ .choices{justify-content:flex-start;margin-top:5px}.choices button,.turn-button,.minor{min-height:44px;padding:6px 9px}
+ .die{width:40px;height:44px}#dice{gap:4px}
+ .vitals{font-size:10px}.name{font-size:16px}.action-tray{flex-wrap:wrap}.choices{gap:4px}
+}
+@media(max-width:360px){.brand>span{display:none}}
+@media(max-height:500px) and (orientation:landscape){
+ body{grid-template-rows:34px minmax(130px,1fr) auto}.scene-title{top:9px}
+ footer{padding:0 10px}.combat-hud{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+ .command-line{display:flex;min-height:37px;padding:2px 0}.choices{margin:0}
+ .command-line .hint strong{font-size:12px}.command-line #hint-detail{font-size:10px}
+ .action-tray{padding:0;gap:6px}.action-tray>div:first-child{display:flex;align-items:center;gap:5px}.action-tray .label{max-width:48px}
+ .turn-controls{flex-direction:row;align-items:center}.die{width:37px;height:36px}.die b{font-size:16px}
+ .vitals{font-size:9px}.choices button,.turn-button,.minor{min-height:34px}
+}
+

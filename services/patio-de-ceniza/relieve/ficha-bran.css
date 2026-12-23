@@ -1,0 +1,108 @@
+/* Puesto de Bran. Las medidas se definen en el plano del mueble. */
+html[data-ensayo="bran"] body[data-volumen][data-mostrador="bran"] #player-mat .bran-accion {
+  position:absolute;
+  touch-action:none;
+  pointer-events:auto;
+  opacity:0;
+  padding:0;
+  min-height:0;
+  min-width:0;
+  border:0;
+  margin:0;
+  z-index:12;
+  cursor:grab;
+}
+html[data-ensayo="bran"] body[data-volumen] .bran-accion[hidden] {display:none;}
+html[data-ensayo="bran"] body[data-volumen] .bran-accion:disabled {pointer-events:none;}
+@container ficha-bran (max-width:510px) {
+  html[data-ensayo="bran"] [data-ficha-manual] #player-mat > .mat-implements {
+    width:calc(100% - var(--spent-width) - 12%);top:calc(100% + 45px);height:31px;
+  }
+  html[data-ensayo="bran"] [data-ficha-manual] #player-mat #lost-life-caption {display:none}
+}
+html[data-ensayo="bran"] body[data-volumen][data-mostrador="bran"][data-ficha-manual] #player-mat:not([data-horizontal]) > .mat-implements {
+  top:calc(100% + 45px);height:31px;
+}
+html[data-ensayo="bran"][data-bran-cerca] body[data-volumen] #ver-estuche {bottom:auto;top:90px;left:8px;right:auto}
+html[data-ensayo="bran"][data-bran-cerca] body[data-volumen] #marks-open.tirador-zonas:not([data-incrustado]) {bottom:auto;top:94px;left:auto;right:9px}
+html[data-duelo-bran] body[data-volumen] .mast .brand {visibility:hidden;}
+#duelo-bran {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  inset: 0 auto auto 0;
+  pointer-events: auto;
+  z-index: 1;
+}
+#duelo-bran button {
+  display:flex;
+  align-items:center;
+  gap:.35em;
+  min-height:42px;
+  min-width:42px;
+  justify-content:center;
+  touch-action:manipulation;
+  padding:0 10px;
+  font:650 13px 'Cinzel de clase',Georgia,serif;
+  color:#efd9a8;
+  text-shadow:0 2px 3px #140b00;
+  border:none;
+  background:transparent;
+}
+#duelo-bran svg {display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;}
+#duelo-bran button+button {box-shadow:inset 1px 0 #bea66e48;}
+#duelo-bran button:hover,#duelo-bran button:focus-visible {color:#fff3cb;background:#ffe69a12;}
+#duelo-bran button:active {transform:translateY(1px);background:#20100580;}
+body:not([data-volumen]) #duelo-bran,
+body[data-orbita] #duelo-bran {display:none;}
+@media (max-width:570px) {
+  #duelo-bran {left:0;top:-3px}
+  #duelo-bran button {font-size:11.5px;gap:3px;padding:0 4px}
+  #duelo-bran svg {width:17px}
+}
+@media (max-width:740px) { #duelo-bran button:not(:nth-child(2)) span {display:none} }
+@media (max-width:410px) { #duelo-bran button {min-width:36px;} }
+/* Con la pluma y los cinco mandos de vista, dejar separados los blancos
+   de la ficha y de Visión. El nombre accesible de cada tecla se conserva. */
+@media (max-width:425px) {
+  #duelo-bran button span {display:none}
+  html[data-duelo-bran] body[data-volumen] #folio-mesa #folio-abrir {
+    min-width:76px;
+    padding:0 6px;
+    font-size:12px;
+    gap:4px;
+  }
+  html[data-bran-liston] body[data-direccion][data-volumen] #master-kit:not([data-open='true']) #md-spine,
+  html[data-bran-liston] body[data-direccion][data-volumen] #folio-mesa:not([data-abierto]),
+  html[data-bran-liston][data-bran-cerca] body[data-direccion][data-volumen] #ver-estuche {
+    top:max(var(--fin-liston),env(safe-area-inset-top));
+  }
+  html[data-bran-liston][data-bran-cerca] body[data-direccion][data-volumen] #ver-estuche {
+    left:78px;
+  }
+}
+@media (max-width:339px) {
+  html[data-duelo-bran] body[data-volumen] .mast nav > :is(#consultar-vision,#orbitar,#tallas,#audio),
+  html[data-duelo-bran] body[data-volumen] .mast nav #visor-mapa > summary {
+    box-sizing:border-box;
+    width:40px;
+    min-width:40px;
+    padding-inline:2px;
+  }
+}
+@media (max-height:535px) and (min-width:621px) {
+  html[data-ensayo="bran"] body[data-direccion][data-volumen] #master-kit:not([data-open='true']) #md-spine {
+    top:46px;left:max(5px,env(safe-area-inset-left));right:auto;
+  }
+  html[data-ensayo="bran"][data-bran-cerca] body[data-direccion][data-volumen] #ver-estuche {
+    right:max(8px,env(safe-area-inset-right));left:auto;top:51px;bottom:auto;width:auto;
+  }
+  html[data-ensayo="bran"][data-bran-cerca] body[data-direccion][data-volumen] #marks-open:not([data-incrustado]) {top:auto;bottom:8px;left:7px;right:auto;}
+}
+/* Con la ficha al costado, la botonera ya deja sitio para Partida a la
+   derecha. Usar ese hueco también al girar un móvil de más de 911 px. */
+@media (min-width:912px) and (max-height:520px) {
+  html[data-ensayo="bran"] body[data-volumen]:not([data-orbita]) #folio-mesa #folio-abrir {
+    right:max(8px,env(safe-area-inset-right));
+  }
+}

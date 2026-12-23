@@ -1,0 +1,23 @@
+{
+  "engaste": {
+    "group": 0
+  },
+  "estrella": {
+    "group": 1
+  },
+  "luna": {
+    "group": 2
+  },
+  "cartela": {
+    "group": 3
+  },
+  "montura": {
+    "group": 4
+  },
+  "rodillo": {
+    "group": 5
+  },
+  "sello": {
+    "group": 6
+  }
+}

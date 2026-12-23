@@ -1,0 +1,70 @@
+<aside id="master-kit" data-master-ui hidden aria-label="Cuaderno del máster">
+  <button id="md-spine" type="button" aria-label="Abrir el cuaderno del máster" aria-expanded="false" aria-controls="md-book" title="Tira del lomo para abrir el cuaderno del máster"><span class="md-spine-cover" aria-hidden="true"><i></i><b>Máster</b><i></i></span></button>
+  <section id="md-book" hidden inert aria-labelledby="md-heading">
+    <div class="md-cover">
+      <div class="md-paper">
+        <div class="md-bookhead"><div><span id="md-running-title">Cuaderno del máster</span><h2 id="md-heading">Bestiario</h2></div><button type="button" id="md-shut" aria-label="Cerrar el cuaderno" title="Cerrar el cuaderno"><span aria-hidden="true">×</span></button></div>
+        <div class="md-scroll" id="md-leaves">
+          <section id="md-bestiario" class="md-spread" role="tabpanel" aria-labelledby="md-tab-bestiario">
+            <div id="md-specimen" class="md-specimen"><div id="md-plate-art" class="md-plate-art"></div><div class="md-caption"><h3 id="md-species"></h3><p class="md-epithet" id="md-equipment-line"></p><dl id="md-profile" aria-label="Estadísticas de la criatura"></dl></div></div>
+            <div class="md-script md-creatures">
+              <div class="md-catalog-index"><div class="md-index-top"><h3 class="md-index-heading">Índice de criaturas</h3><button type="button" id="md-refresh" aria-label="Actualizar bestiario" title="Actualizar bestiario">↻</button></div><label id="md-filter-label" class="md-field md-filter" hidden>Buscar criatura<input type="search" id="md-filter" autocomplete="off" spellcheck="false"></label><div id="md-catalog" class="md-index-list" aria-label="Criaturas del bestiario"></div></div>
+              <div class="md-deployment">
+                <button type="button" id="md-take-pawn" aria-label="Colocar la criatura en el mapa" disabled><span class="md-token-well"><img id="md-piece-image" class="md-coin" alt="" draggable="false"></span><span class="md-take-label"><b>Colocar en el mapa</b><small>Arrastra la peana o tócala</small></span></button>
+                <details id="md-staging"><summary><span>Entrada</span><span id="md-placement-note"></span></summary><div class="md-options"><label class="md-size-label">Peana <select id="md-size" aria-label="Tamaño de la peana"><option value=".5">½ casilla</option><option value="1" selected>1 × 1</option><option value="2">2 × 2</option><option value="3">3 × 3</option><option value="4">4 × 4</option></select></label><label class="md-check"><input id="md-hidden" type="checkbox" checked> En secreto</label><label class="md-check"><input id="md-reinforcement" type="checkbox"> Como refuerzo</label></div></details>
+              </div>
+            </div>
+          </section>
+          <section id="md-escena" class="md-spread" role="tabpanel" aria-labelledby="md-tab-escena" hidden>
+            <div class="md-script">
+              <h3 class="md-index-heading">Escenario</h3>
+              <button type="button" class="md-stamp" id="md-board-rule">Abrir la regla del tablero</button>
+              <details class="md-fold"><summary>Nombre y cuadrícula</summary><form id="md-map-form"><label class="md-field">Escenario<input id="md-map-name" name="name" required maxlength="70"></label>
+                <fieldset><legend>Cuadrícula</legend><div class="md-dimensions"><label>Columnas<input type="number" name="cols" min="2" max="24" required></label><span aria-hidden="true">×</span><label>Filas<input type="number" name="rows" min="2" max="24" required></label></div></fieldset>
+                <button class="md-stamp" type="submit">Ajustar mapa</button>
+              </form></details>
+              <details class="md-fold"><summary>Ilustración de fondo</summary><div id="md-background-well" class="md-background-well"><button type="button" id="md-background-add">Colocar ilustración</button><button type="button" id="md-background-clear" hidden>Retirar</button></div><input type="file" id="md-image" accept="image/png,image/jpeg,image/webp,image/avif" hidden></details>
+              <fieldset><legend>Instrumentos</legend><div class="md-tools"><button type="button" data-md-map-tool="measure">Medir distancia</button><button type="button" data-md-map-tool="ping">Señalar al grupo</button></div></fieldset>
+              <details id="md-atlas"><summary>Escenarios guardados</summary><div id="md-shelves" class="md-shelves"></div><div id="md-open-scene" hidden><p class="md-note">El escenario se prepara en secreto.</p><button type="button" id="md-scenario-travel" class="md-stamp" hidden>Entrar con el grupo actual</button><button type="button" id="md-scenario-open" class="md-stamp">Empezar con las fichas archivadas</button></div><form id="md-save-scene"><label class="md-field">Nombre del escenario<input name="name" required maxlength="70"></label><button class="md-stamp" type="submit">Archivar una copia</button><button type="button" id="md-scenario-overwrite" hidden>Actualizar el elegido</button></form></details>
+            </div>
+            <div class="md-script">
+              <h3 class="md-index-heading">Sobre las losas</h3>
+              <details class="md-fold"><summary>Niebla de guerra</summary><div class="md-tools" id="md-fog-tools"><button type="button" data-md-fog="hide">Cubrir losas</button><button type="button" data-md-fog="show">Revelar losas</button></div><details><summary>Todo el mapa</summary><div class="md-tools"><button data-md-all="hide" type="button">Cubrir todo</button><button data-md-all="show" type="button">Revelar todo</button></div></details></details>
+              <details class="md-fold"><summary>Muros y puertas</summary><div class="md-tools"><button type="button" data-md-edge="wall">Trazar muro</button><button type="button" data-md-edge="door">Poner puerta</button><button type="button" data-md-edge="toggle">Abrir / cerrar</button><button type="button" data-md-edge="erase">Borrar tramo</button></div></details>
+              <details class="md-fold"><summary>Escenografía</summary><div class="md-props"><select id="md-prop" aria-label="Pieza de escenografía"><option value="light">Antorcha</option><option value="tree">Árbol</option><option value="hazard">Abrojos</option><option value="chest">Cofre</option><option value="erase">Retirar pieza</option></select><button id="md-place-prop" type="button">Elegir losa</button></div></details>
+              <fieldset><legend>Botín</legend><button type="button" id="md-gold" class="md-gold" aria-label="Dejar una moneda de oro en el mapa"><img id="md-coin-art" alt="" draggable="false"><span>Moneda de oro</span></button></fieldset>
+            </div>
+          </section>
+          <section id="md-ronda" class="md-spread" role="tabpanel" aria-labelledby="md-tab-ronda" hidden>
+            <div class="md-script md-roster-page"><div class="md-round-head"><h3 id="md-round">Ronda 1</h3></div><div id="md-roster" class="md-roster" aria-label="Orden y fichas del encuentro"></div>
+              <details class="md-fold"><summary>Ajustar turno y ronda</summary><div class="md-turn-controls"><button id="md-call" type="button">Dar el turno</button><button id="md-next-turn" type="button">Ceder turno</button><button id="md-next-round" type="button">Avanzar una ronda</button></div></details>
+              <details class="md-fold"><summary>Tirada libre</summary><div id="md-dice" class="md-dice-rack"></div><label class="md-check"><input id="md-critical" type="checkbox"> Dado de Crítico</label></details>
+              <details class="md-fold"><summary>Registro de la mesa</summary><ol id="md-log" class="md-log" reversed></ol></details>
+            </div>
+            <div class="md-script md-record">
+              <div class="md-actor-title"><h3 id="md-actor-name">Ficha</h3><span id="md-actor-cd"></span></div>
+              <div class="md-lifetrack" id="md-lifetrack"><button type="button" class="md-lifesocket" data-md-life="-1" aria-label="Quitar una vida"><span class="md-well"><i></i></span><span id="md-life-count">Vida</span></button><span class="md-life-arrow" aria-hidden="true">⇄</span><button type="button" class="md-lifesocket" data-md-life="1" aria-label="Recuperar una vida"><span class="md-well"><i></i></span><span id="md-wounds-count">Heridas</span></button></div>
+              <div id="md-armament"></div><div id="md-skills"></div><div id="md-response"></div>
+              <details id="md-actor-tools"><summary>Preparar ficha</summary><div class="md-tools md-actor-commands"><button type="button" id="md-visibility">Ocultar en mesa</button><button type="button" id="md-participate">Pasar a refuerzos</button></div>
+                <form id="md-actor-form"><label class="md-field">Nombre<input name="name" required maxlength="44"></label><div class="md-ledger-fields"><label>Vida máxima<input name="maxHp" type="number" required min="1" max="99"></label><label>CD<input name="cd" type="number" required min="1" max="99"></label><label>Pasos<input name="steps" type="number" required min="0" max="99"></label><label>Ofensiva<input name="offense" type="number" required min="0" max="99"></label><label>Iniciativa<input name="initiative" type="number" required min="0" max="99"></label><label>Peana<select name="size"><option value=".5">½ casilla</option><option value="1">1 × 1</option><option value="2">2 × 2</option><option value="3">3 × 3</option><option value="4">4 × 4</option></select></label></div><label class="md-check"><input name="blocksVision" type="checkbox"> La peana corta la visión</label><button class="md-stamp" type="submit">Guardar ficha</button></form>
+                <div class="md-tools"><button id="md-undo-move" type="button">Deshacer desplazamiento</button><button id="md-remove" type="button" class="md-remove">Retirar del Patio</button></div>
+              </details>
+            </div>
+          </section>
+          <section id="md-mesa" class="md-spread" role="tabpanel" aria-labelledby="md-tab-mesa" hidden>
+            <div id="md-folio-host"></div>
+            <details id="md-acceso" class="md-fold"><summary>Acceso y visibilidad</summary><div class="md-script"><label class="md-field">Invitación de Bran<input id="md-invitation" type="url" readonly></label><div class="md-links"><button id="md-copy" type="button" class="md-stamp">Copiar invitación</button><a id="md-preview" target="_blank" rel="noopener noreferrer">Ver como jugador ↗</a></div></div>
+            <div class="md-script"><fieldset><legend>Visibilidad</legend><label class="md-check"><input id="md-published" type="checkbox"> Mostrar escenario a los jugadores</label><label class="md-check"><input id="md-vision" type="checkbox"> Visión desde las fichas</label></fieldset>
+              <label class="md-radius">Alcance de visión <input id="md-radius" type="number" min="1" max="32" value="5" aria-label="Alcance de visión en casillas"> casillas</label><label class="md-check"><input id="md-control" type="checkbox"> El jugador controla a Bran</label>
+              <details><summary>Renovar invitación</summary><p class="md-note">El enlace anterior dejará de dar acceso a la mesa.</p><button type="button" class="md-stamp" id="md-rotate">Emitir otro enlace</button></details>
+              </div></details>
+          </section>
+          <div id="md-curl" aria-hidden="true"></div>
+        </div>
+        <div class="md-colophon"><button id="md-prev" type="button" aria-label="Hoja anterior" title="Hoja anterior">‹</button><span id="md-pagination" aria-label="Hoja 1 de 4">I / IV</span><button id="md-next" type="button" aria-label="Hoja siguiente" title="Hoja siguiente">›</button></div>
+      </div>
+    </div>
+    <div class="md-ribbons" role="tablist" aria-label="Secciones del cuaderno"><button id="md-tab-bestiario" type="button" data-md-tab="bestiario" role="tab" aria-controls="md-bestiario" aria-selected="true">Bestiario</button><button id="md-tab-escena" type="button" data-md-tab="escena" role="tab" aria-controls="md-escena" aria-selected="false" tabindex="-1">Mapa</button><button id="md-tab-ronda" type="button" data-md-tab="ronda" role="tab" aria-controls="md-ronda" aria-selected="false" tabindex="-1">Fichas</button><button id="md-tab-mesa" type="button" data-md-tab="mesa" role="tab" aria-controls="md-mesa" aria-selected="false" tabindex="-1">Partida</button></div>
+  </section>
+  <span id="md-table-note" class="md-vocal" role="status"></span>
+</aside>

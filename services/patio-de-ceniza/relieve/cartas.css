@@ -1,0 +1,551 @@
+/* Las cartas del máster. En la mesa son botones; en el aire, dos caras y un canto. */
+#cartas,
+#cartas-en-mano {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  overflow: visible;
+}
+#cartas-en-mano {
+  z-index: 40;
+}
+#cartas[hidden] {
+  display: none;
+}
+:is(.carta, .mazo) {
+  position: absolute;
+  left: -150px;
+  top: -225px;
+  width: 300px;
+  height: 450px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: grab;
+  transform-origin: 50% 50%;
+  touch-action: none;
+  transition:
+    transform 0.34s cubic-bezier(0.2, 0.75, 0.25, 1),
+    translate 0.16s,
+    opacity 0.22s;
+  will-change: transform;
+}
+.carta-pinta,
+.mazo > canvas {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 312px;
+  height: 466.5px;
+}
+.mazo > canvas {
+  height: 490.8px;
+}
+/* Sombra de contacto */
+:is(.carta, .mazo)::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border-radius: 22px;
+  background: #000c;
+  filter: blur(9px);
+  transform: translate(12px, 21px);
+}
+/* La anilla de la ficha: se insinúa al pasar y se cierra al coger la carta */
+.carta-anilla {
+  position: absolute;
+  left: 35px;
+  top: 61px;
+  width: 230px;
+  height: 230px;
+  opacity: 0;
+  pointer-events: none;
+}
+.carta > .carta-anilla {
+  z-index: 2;
+  transition: opacity 0.18s;
+}
+.carta.ausente {
+  opacity: 0;
+  transition: none;
+}
+.carta:focus-visible,
+.mazo:focus-visible {
+  outline: 5px solid #f3d690;
+  outline-offset: 6px;
+}
+.mazo {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .carta:hover {
+    z-index: 2;
+    translate: 0 -5px;
+  }
+  .carta:not([data-fuera='1']):hover > .carta-anilla {
+    opacity: 0.92;
+  }
+  .mazo:hover {
+    translate: 0 -3px;
+  }
+}
+
+/* En el aire */
+.carta-viva {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(300px * var(--k));
+  height: calc(450px * var(--k));
+  margin: calc(-225px * var(--k)) 0 0 calc(-150px * var(--k));
+  transform-origin: 50% 50%;
+  perspective: calc(1500px * var(--k));
+  pointer-events: none;
+  will-change: transform;
+}
+.carta-viva[data-leyendo] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.carta-hoja {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.carta-frente,
+.carta-dorso {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.carta-frente {
+  transform: translateZ(2px);
+}
+.carta-dorso {
+  transform: rotateY(180deg) translateZ(2px);
+}
+.carta-frente > canvas:first-child,
+.carta-dorso > canvas {
+  position: absolute;
+  left: calc(-6px * var(--k));
+  top: calc(-6px * var(--k));
+  width: calc(312px * var(--k));
+  height: calc(462px * var(--k));
+}
+.carta-frente > .carta-anilla {
+  left: calc(35px * var(--k));
+  top: calc(61px * var(--k));
+  width: calc(230px * var(--k));
+  height: calc(230px * var(--k));
+}
+.carta-sombra {
+  position: absolute;
+  inset: calc(6px * var(--k));
+  border-radius: calc(24px * var(--k));
+  background: #000;
+  filter: blur(16px);
+}
+.carta-filo {
+  position: absolute;
+  left: -2px;
+  top: calc(17px * var(--k));
+  bottom: calc(17px * var(--k));
+  width: 4px;
+  background: linear-gradient(#d8bf92, #8d7048);
+  transform: rotateY(90deg);
+}
+.carta-filo.otro {
+  left: auto;
+  right: -2px;
+}
+.carta-luz {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: var(--corte-naipe);
+}
+.carta-brillo {
+  position: absolute;
+  left: 22%;
+  top: -10%;
+  width: 42%;
+  height: 120%;
+  background: linear-gradient(
+    90deg,
+    #fff0,
+    #ffedc433 45%,
+    #ffedc433 55%,
+    #fff0
+  );
+}
+
+/* La ficha en la mano: el mismo canto de latón y pie de madera que en la losa */
+.pieza {
+  position: absolute;
+  left: -106px;
+  top: -106px;
+  width: 212px;
+  height: 212px;
+  will-change: transform;
+}
+.pieza > * {
+  position: absolute;
+  border-radius: 50%;
+}
+.pieza-sombra {
+  inset: -4px;
+  background: #000;
+  filter: blur(12px);
+}
+.pieza-pie {
+  inset: -6px;
+  background: #2b190e;
+  box-shadow:
+    0 4px 0 #6a4527,
+    0 9px 0 #4a2d18,
+    0 14px 0 #33200f,
+    0 18px 0 #1c1008;
+}
+.pieza-rostro {
+  inset: 0;
+  overflow: hidden;
+}
+.pieza-foto {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 640px;
+  height: 640px;
+  transform-origin: 0 0;
+}
+.pieza-tono {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pieza-aro {
+  left: -9px;
+  top: -9px;
+  width: 230px;
+  height: 230px;
+}
+
+/* El reverso de una carta: medidas de 300 × 450, ampliadas con --k para leer nítido */
+.naipe-letra {
+  position: absolute;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: 300px;
+  height: 450px;
+  zoom: var(--k, 1);
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 13px;
+  color: #f0e6cf;
+  text-shadow: 0 1px 2px #0a0402;
+  font:
+    400 12.5px/1.36 'Noto Serif',
+    Georgia,
+    serif;
+}
+.naipe-letra :is(h3, h4, p, b) {
+  margin: 0;
+}
+.naipe-letra section {
+  background: none;
+}
+.naipe-indice {
+  position: absolute;
+  top: 20px;
+  width: 56px;
+  text-align: center;
+}
+.naipe-vida {
+  left: 14px;
+}
+.naipe-cd {
+  right: 14px;
+}
+.naipe-indice b {
+  display: block;
+  font:
+    700 40px/36px 'Cinzel de clase',
+    Georgia,
+    serif;
+  color: #f1d9a8;
+  text-shadow: 0 2px 3px #0a0402;
+}
+.naipe-indice span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+.naipe-indice canvas {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.naipe-indice small {
+  font:
+    italic 400 11.4px/1.1 'Noto Serif',
+    Georgia,
+    serif;
+  color: #cdb58a;
+}
+.naipe-cabeza {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  height: 60px;
+  margin: 18px 70px 0;
+  text-align: center;
+}
+.naipe-letra h3 {
+  font:
+    700 29px/1.02 'Cinzel de clase',
+    Georgia,
+    serif;
+  color: #fbeccb;
+  text-shadow: 0 2px 3px #0a0402;
+}
+.naipe-cabeza p {
+  font-style: italic;
+  font-size: 12.2px;
+  line-height: 1.2;
+  color: #cdb58a;
+}
+.naipe-cifras {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  height: 37px;
+  align-items: baseline;
+  padding-top: 7px;
+  box-sizing: border-box;
+  font-size: 12.4px;
+  color: #cfc0a0;
+}
+.naipe-cifras b {
+  font:
+    700 19px/1 'Cinzel de clase',
+    Georgia,
+    serif;
+  color: #f1d08c;
+  margin-left: 1px;
+}
+.naipe-saber {
+  flex: 1;
+  min-height: 0;
+  margin: 13px 16px 0 25px;
+  padding: 0 9px 0 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8a6234 #0000;
+}
+.naipe-saber section {
+  margin: 0 0 8px;
+}
+.naipe-saber section:last-child {
+  margin: 0;
+}
+.naipe-saber .con-dado {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+.naipe-saber h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font:
+    700 15.4px/1.24 'Cinzel de clase',
+    Georgia,
+    serif;
+  color: #f6e2b6;
+}
+.naipe-saber p {
+  color: #dfd4bb;
+}
+.naipe-saber .naipe-dato {
+  color: #e6c37d;
+  font-size: 12px;
+}
+.naipe-saber .naipe-vacio {
+  margin-top: 26px;
+  text-align: center;
+  font-style: italic;
+  color: #bfae8c;
+}
+.naipe-dado {
+  display: block;
+  width: 46px;
+  height: 46px;
+  margin: -2px 0 0 -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.naipe-dado img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(1px 3px 2px #000a);
+}
+button.naipe-dado {
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.16s;
+}
+button.naipe-dado:is(:hover, :focus-visible) {
+  transform: translateY(-3px) scale(1.1);
+  outline: 0;
+}
+.naipe-usar {
+  flex: none;
+  margin: -9px -6px -9px 0;
+  padding: 9px 6px;
+  border: 0;
+  background: none;
+  color: #e2b566;
+  font:
+    600 12.4px/1 'Cinzel de clase',
+    Georgia,
+    serif;
+  cursor: pointer;
+}
+.naipe-usar:is(:hover, :focus-visible) {
+  color: #fff0c4;
+  outline: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.naipe-pie {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  margin: 0 24px;
+}
+.naipe-pie button {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #ecd5a4;
+  font:
+    600 12.8px/1 'Cinzel de clase',
+    Georgia,
+    serif;
+  cursor: pointer;
+}
+.naipe-pie button:is(:hover, :focus-visible) {
+  color: #fff3cf;
+  outline: 0;
+}
+.naipe-pie button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.naipe-pie .remache {
+  position: relative;
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+.naipe-pie .remache::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 28%,
+    #ffe9b2,
+    #d9a758 38%,
+    #8c5a29 78%,
+    #5d3816
+  );
+  box-shadow:
+    0 0 0 1.5px #1a0d06,
+    0 3px 4px #000b;
+}
+.naipe-pie .remache:is(:hover, :focus-visible):not(:disabled)::before {
+  filter: brightness(1.14);
+}
+.naipe-pie .remache:active::before {
+  transform: translateY(1px);
+}
+.naipe-pie .remache i {
+  position: relative;
+  display: block;
+  font:
+    700 23px/1 'Cinzel de clase',
+    Georgia,
+    serif;
+  color: #35190a;
+  text-shadow: 0 1px #ffe2a088;
+}
+.naipe-pie > canvas {
+  width: 26px;
+  height: 26px;
+  margin: 0 1px;
+}
+.naipe-pie button canvas {
+  width: 24px;
+  height: 24px;
+  margin: -8px 4px -8px 0;
+  vertical-align: middle;
+}
+.naipe-pie > :first-child:not(.remache) {
+  margin-right: auto;
+}
+.naipe-pie > :last-child:not(.remache) {
+  margin-left: auto;
+}
+.naipe-pie > :only-child {
+  margin: 0 auto !important;
+}
+.naipe-copias {
+  display: flex;
+  gap: 3px;
+}
+.naipe-copias button {
+  width: 27px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b79c6c;
+  font:
+    700 15px/1 'Cinzel de clase',
+    Georgia,
+    serif;
+  cursor: pointer;
+}
+.naipe-copias button[aria-pressed='true'] {
+  color: #ffe9b8;
+  box-shadow: inset 0 -1.5px #dcae68;
+}
+.naipe-saber[data-sigue] {
+  -webkit-mask: linear-gradient(#000 calc(100% - 30px), #0000);
+  mask: linear-gradient(#000 calc(100% - 30px), #0000);
+}
+
+/* Con cartas no hace falta el libro */
+body[data-cartas] :is(#md-spine, .cinta-libro, .sitio-abajo) {
+  display: none !important;
+}

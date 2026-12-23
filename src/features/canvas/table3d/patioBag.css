@@ -1,0 +1,651 @@
+/* Leather rig and fold curves from Patio de Ceniza, fuente/mesa.css. */
+.patio-bag-dock {
+  position: absolute;
+  isolation: isolate;
+  z-index: 2;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(66px, calc(env(safe-area-inset-bottom) + 54px));
+  width: 65px;
+  height: 44px;
+  user-select: none;
+}
+.patio-bag-dock[hidden] {
+  display: none;
+}
+.patio-bag-toggle {
+  min-height: 44px;
+  width: 100%;
+  display: grid;
+  place-content: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  touch-action: none;
+  cursor: pointer;
+}
+.patio-bag-dock button:focus-visible {
+  outline: 1px solid #edc98c;
+  outline-offset: 2px;
+}
+.patio-belt-bag {
+  display: block;
+  position: relative;
+  width: 65px;
+  height: 32px;
+  background: var(--patio-bag-body) center 70% / 100% 78% no-repeat;
+  filter: drop-shadow(0 2px 2px #080907);
+  transition:
+    transform 28ms ease-out 475ms,
+    opacity 18ms linear 483ms;
+}
+.patio-belt-bag:after {
+  content: '';
+  position: absolute;
+  inset: 1px 2px 3px;
+  background: var(--patio-bag-lid) center / 100% 100% no-repeat;
+}
+.patio-bag-open .patio-belt-bag {
+  transform: translateY(-1px);
+  opacity: 0;
+  transition:
+    transform 65ms ease-out,
+    opacity 35ms ease-in;
+}
+.patio-bag-inventory {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 50%;
+  width: min(344px, calc(100vw - 20px));
+  height: 109px;
+  --patio-bag-fold: 0.189, 0.294;
+  transform: translateX(-50%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s 540ms;
+}
+/* La primera pose ocupa los 65 × 32 px de la bolsa del cinturón. */
+.patio-bag-rig {
+  position: absolute;
+  inset: 0;
+  perspective: 480px;
+  transform-origin: 50% 100%;
+  translate: 0 36px;
+  transform: translateX(-59px) scale(var(--patio-bag-fold));
+  opacity: 0;
+  /* La bolsa cede al golpe de la tapa antes de bajar hasta que el cinturón la sujeta. */
+  transition:
+    translate 365ms
+      linear(0, 0.09 9%, 0.045 20%, 0.07 33%, 0.45 56%, 0.89 77%, 1.045 90%, 1)
+      145ms,
+    transform 290ms cubic-bezier(0.44, 0.035, 0.29, 1) 215ms,
+    opacity 40ms linear 500ms;
+  filter: drop-shadow(0 5px 5px #080907a8);
+}
+.patio-bag-open .patio-bag-inventory {
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+.patio-bag-open .patio-bag-rig {
+  opacity: 1;
+  translate: 0 0;
+  transform: translateX(0) scale(1);
+  transition:
+    transform 340ms cubic-bezier(0.32, 0.08, 0.18, 1) 12ms,
+    translate 340ms cubic-bezier(0.32, 0.08, 0.18, 1) 12ms,
+    opacity 30ms ease-out;
+}
+.patio-bag-back,
+.patio-bag-lip,
+.patio-bag-flap {
+  position: absolute;
+  pointer-events: none;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.patio-bag-back,
+.patio-bag-lip {
+  inset: 0;
+  background-image: var(--patio-bag-body);
+  transform-origin: 50% 3%;
+  scale: 1 0.78;
+  transition: scale 185ms linear(0, 0.31 18%, 0.18 35%, 0.22 50%, 0.78 81%, 1)
+    150ms;
+}
+.patio-bag-open :is(.patio-bag-back, .patio-bag-lip) {
+  scale: 1 1;
+  transition: scale 285ms cubic-bezier(0.22, 0.1, 0.24, 1) 80ms;
+}
+.patio-bag-back {
+  z-index: 1;
+}
+.patio-bag-lip {
+  z-index: 4;
+  clip-path: polygon(
+    0 3%,
+    5% 11%,
+    10% 28%,
+    22% 38%,
+    39% 43%,
+    58% 44%,
+    79% 39%,
+    92% 27%,
+    97% 9%,
+    100% 2%,
+    100% 100%,
+    0 100%
+  );
+}
+/* La lengüeta llega al broche un instante después de que caiga la tapa. */
+@property --patio-bag-hinge {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 10deg;
+}
+@property --patio-bag-tip {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 10deg;
+}
+.patio-bag-flap {
+  left: 3.4%;
+  right: 3.4%;
+  height: 81%;
+  top: 8.5%;
+  z-index: 5;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--patio-bag-hinge));
+  --patio-bag-open-angle: 132deg;
+  --patio-bag-shade: 1;
+  transition:
+    --patio-bag-hinge 240ms
+      linear(0, 0.025 15%, 0.14 32%, 0.36 49%, 0.7 63%, 1.015 73%, 0.973 86%, 1),
+    --patio-bag-tip 249ms
+      linear(0, 0.035 16%, 0.18 34%, 0.52 53%, 0.9 66%, 1.032 73%, 0.959 84%, 1)
+      13ms,
+    z-index 0s 102ms;
+}
+.patio-flap-root,
+.patio-flap-tip {
+  position: absolute;
+  inset-inline: 0;
+  transform-style: preserve-3d;
+}
+/* Un píxel de solape mantiene el cuero continuo al proyectar ambas piezas. */
+.patio-flap-root {
+  top: 0;
+  height: calc(60% + 1px);
+  --face-position: top;
+  --face-size: 100% calc(166.6667% - 1.6667px);
+}
+.patio-flap-tip {
+  top: 60%;
+  bottom: 0;
+  --face-position: bottom;
+  --face-size: 100% 250%;
+  transform-origin: 50% 0;
+  transform: rotateX(calc(var(--patio-bag-tip) - var(--patio-bag-hinge)));
+}
+.patio-bag-flap span::before,
+.patio-bag-flap span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background-repeat: no-repeat;
+  background-size: var(--face-size);
+  background-position: var(--face-position);
+  filter: brightness(var(--patio-bag-shade));
+  transition: filter 230ms;
+}
+.patio-bag-flap span::before {
+  background-image: var(--patio-bag-lid);
+}
+.patio-bag-flap span::after {
+  background-image: var(--patio-bag-lining);
+  transform: rotateY(180deg) scaleX(-1);
+}
+/* El doblez de badana se cose al labio posterior, detrás de la boca. */
+.patio-bag-fold {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  inset-inline: 3.4%;
+  top: 3.5%;
+  height: 11%;
+  opacity: 0;
+  clip-path: polygon(
+    0 0,
+    5% 12%,
+    16% 23%,
+    32% 39%,
+    50% 45%,
+    68% 39%,
+    84% 23%,
+    95% 12%,
+    100% 0,
+    98% 56%,
+    91% 60%,
+    74% 75%,
+    50% 91%,
+    26% 75%,
+    9% 60%,
+    2% 56%
+  );
+  background:
+    linear-gradient(
+      90deg,
+      #210e0a88,
+      transparent 18%,
+      #210c0c35 52%,
+      transparent 78%,
+      #230e0a99
+    ),
+    linear-gradient(180deg, #29130f66 8%, #57322245 38%, #210b09cb 93%),
+    var(--patio-bag-lining) 50% 24% / 100% 950%;
+  transition: opacity 65ms ease-in 52ms;
+}
+.patio-bag-open .patio-bag-fold {
+  opacity: 1;
+  transition: opacity 75ms ease-out 157ms;
+}
+.patio-bag-open .patio-bag-flap {
+  --patio-bag-hinge: var(--patio-bag-open-angle);
+  --patio-bag-tip: var(--patio-bag-open-angle);
+  --patio-bag-shade: 0.72;
+  z-index: 2;
+  transition:
+    --patio-bag-hinge 375ms
+      linear(
+        0,
+        0.045 13%,
+        0.24 27%,
+        0.65 45%,
+        0.91 60%,
+        1.038 77%,
+        1.017 88%,
+        1
+      )
+      28ms,
+    --patio-bag-tip 390ms
+      linear(0, 0.02 11%, 0.19 25%, 0.62 43%, 0.96 60%, 1.067 73%, 1.026 86%, 1)
+      53ms,
+    z-index 0s 198ms;
+}
+.patio-bag-open .patio-bag-flap span::before,
+.patio-bag-open .patio-bag-flap span::after {
+  transition: filter 175ms ease-out 150ms;
+}
+.patio-bag-contents {
+  position: absolute;
+  top: 0;
+  left: 11%;
+  right: 10%;
+  height: 49%;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  opacity: 0;
+  transition: opacity 64ms ease-in 95ms;
+}
+.patio-bag-open .patio-bag-contents {
+  opacity: 1;
+  transition: opacity 105ms ease-out 165ms;
+}
+.patio-bag-supplies {
+  display: flex;
+  height: 100%;
+  min-height: 44px;
+}
+.patio-inventory-slot {
+  position: relative;
+  width: 46px;
+  height: 100%;
+  --mouth: 35%;
+  --lean: 0deg;
+  --grain: 28%;
+}
+.patio-inventory-slot:first-child {
+  --mouth: 28%;
+  --lean: 4deg;
+  --grain: 21%;
+}
+.patio-inventory-slot:last-child {
+  --mouth: 38%;
+  --lean: -2deg;
+  --grain: 69%;
+}
+.patio-inventory-slot::before {
+  content: '';
+  position: absolute;
+  inset: 15% 1% 0;
+  border-radius: 48% 49% 9% 8% / 15% 15% 6% 6%;
+  background:
+    linear-gradient(180deg, #190a08ae, #1c0b08e6 58%),
+    var(--patio-bag-lining) var(--grain) 45% / 320% 255%;
+  box-shadow:
+    inset 0 1px 1px #a9734e8c,
+    inset 2px 3px 4px #210c08;
+  transform: rotate(var(--lean));
+}
+.patio-inventory-slot > .patio-pocket-leather {
+  z-index: 2;
+  inset: var(--mouth) -1px -7%;
+  pointer-events: none;
+  transform: rotate(var(--lean));
+  transform-origin: 50% 0;
+  --pocket-cut: polygon(
+    0 3%,
+    4% 1%,
+    11% 7%,
+    20% 14%,
+    30% 19%,
+    42% 22%,
+    55% 23%,
+    68% 20%,
+    80% 14%,
+    93% 4%,
+    98% 1%,
+    100% 3%,
+    99% 100%,
+    1% 100%
+  );
+  transition:
+    translate 110ms ease-out,
+    filter 110ms ease-out;
+}
+.patio-inventory-slot > .patio-pocket-leather::after {
+  background-position:
+    center,
+    var(--grain) 82%;
+}
+.patio-inventory-slot > .patio-pocket-leather::before {
+  inset: 3px 5% -3px;
+  border-color: #ba8556a6;
+}
+.patio-inventory-slot:is(.patio-drop-target, :focus-within)
+  > .patio-pocket-leather {
+  translate: 0 2px;
+  filter: brightness(1.23);
+}
+.patio-inventory-slot:is(.patio-drop-target, :focus-within)
+  > .patio-pocket-leather::before {
+  border-color: #f0c78a;
+}
+.patio-bag-inventory .patio-bag-purse {
+  position: relative;
+  flex: 0 1 103px;
+  min-width: 76px;
+  height: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.patio-bag-purse:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.patio-coin-pocket {
+  position: absolute;
+  inset: 17% 2% -4%;
+  pointer-events: none;
+  transform: rotate(-3deg) skewX(-3deg);
+  border-radius: 8% 7% 16% 10%;
+  background:
+    linear-gradient(172deg, #17090988, #260d0aab 55%),
+    var(--patio-bag-lining) 40% 60% / 180% 270%;
+  box-shadow:
+    inset 0 1px 1px #91604666,
+    -1px 1px 2px #100504aa;
+}
+.patio-pocket-coins img {
+  position: absolute;
+  left: 12%;
+  top: -5%;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  transform: rotate(-16deg);
+  filter: brightness(0.82) drop-shadow(0 1px 1px #240d07);
+  visibility: hidden;
+}
+.patio-pocket-coins img:last-child {
+  left: 27%;
+  top: -2%;
+  transform: rotate(13deg);
+}
+.patio-bag-purse:enabled .patio-pocket-coins img:first-child,
+.patio-bag-purse.stacked .patio-pocket-coins img:last-child {
+  visibility: visible;
+}
+.patio-pocket-leather {
+  position: absolute;
+  inset: 6% 0 -3%;
+  display: block;
+  --pocket-cut: polygon(
+    0 1%,
+    4% 0,
+    10% 8%,
+    17% 15%,
+    25% 19%,
+    34% 18%,
+    45% 12%,
+    58% 7%,
+    76% 4%,
+    97% 1%,
+    100% 4%,
+    98% 99%,
+    2% 100%
+  );
+  clip-path: var(--pocket-cut);
+  background: linear-gradient(
+    96deg,
+    #4a2a1b,
+    #946242 19%,
+    #69452e 48%,
+    #52301e 89%,
+    #7b4e31
+  );
+}
+.patio-pocket-leather::after {
+  content: '';
+  position: absolute;
+  inset: 1.2px 0 -1.2px;
+  z-index: -1;
+  clip-path: var(--pocket-cut);
+  background:
+    linear-gradient(107deg, #240b0694, #37120825 30%, #2b0d0870 87%),
+    var(--patio-bag-body) 26% 85% / 360% 300%;
+  box-shadow:
+    inset 2px 0 2px #2a100a,
+    inset -2px 0 2px #260c08;
+}
+.patio-pocket-leather::before {
+  content: '';
+  position: absolute;
+  inset: 0 4% -3px;
+  border-inline: 1px dashed #ba855690;
+  transform: skewX(-2deg);
+}
+.patio-pocket-stamp {
+  position: absolute;
+  top: 24%;
+  left: 5%;
+  right: 5%;
+  white-space: nowrap;
+  text-align: center;
+  color: #d6b183;
+  font:
+    500 11.5px/1 Georgia,
+    serif;
+  font-variant: small-caps;
+  letter-spacing: 0.025em;
+  background:
+    linear-gradient(106deg, #b88f64, #d0aa7b 48%, #bd9165),
+    var(--patio-bag-lining) 30% 55% / 160% 360%;
+  background-blend-mode: screen;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 -0.65px 0.15px #1c0905)
+    drop-shadow(0 0.45px 0.15px #915d3780);
+}
+.patio-pocket-stamp strong {
+  font:
+    600 15px/1 Georgia,
+    serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.patio-bag-inventory .patio-bag-purse.patio-drop-target {
+  outline: 0;
+}
+.patio-bag-purse.patio-drop-target .patio-pocket-leather {
+  filter: brightness(1.22);
+}
+.patio-bag-purse.patio-drop-target .patio-pocket-leather::before {
+  border-color: #efbe79;
+}
+.patio-packed-item {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  touch-action: none;
+  cursor: grab;
+  padding: 0;
+}
+.patio-packed-item img {
+  position: absolute;
+  left: calc(50% - 23px);
+  top: var(--seat, 8%);
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(1px 1px 1px #1b090aaa);
+}
+.patio-packed-item[data-kind='pergamino'] {
+  --seat: 0%;
+}
+.patio-packed-item[data-kind='vendaje'] {
+  --seat: 6%;
+}
+.patio-packed-item.outside img {
+  visibility: hidden;
+}
+.patio-bag-deposit {
+  position: absolute;
+  z-index: 3;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+}
+.patio-bag-dock-hit .patio-bag-lip {
+  animation: patio-bag-catch 215ms ease-out;
+}
+@keyframes patio-bag-catch {
+  25% {
+    transform: translateY(3px) scaleY(0.95);
+  }
+  65% {
+    transform: translateY(-1px);
+  }
+}
+@media (max-width: 380px) {
+  .patio-bag-inventory {
+    width: 286px;
+    height: 100px;
+    --patio-bag-fold: 0.227, 0.32;
+  }
+  .patio-bag-contents {
+    left: 7%;
+    right: 7%;
+    gap: 3px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .patio-bag-inventory {
+    width: 290px;
+    height: 82px;
+    --patio-bag-fold: 0.224, 0.39;
+  }
+  .patio-bag-contents {
+    left: 6%;
+    right: 6%;
+  }
+  .patio-pocket-stamp {
+    top: 18%;
+  }
+  .patio-bag-flap {
+    --patio-bag-open-angle: 118deg;
+  }
+}
+@media (forced-colors: active) {
+  .patio-pocket-stamp {
+    background: none;
+    color: ButtonText;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patio-bag-inventory,
+  .patio-bag-rig,
+  .patio-bag-flap,
+  .patio-bag-flap span::before,
+  .patio-bag-flap span::after,
+  .patio-bag-fold,
+  .patio-bag-contents,
+  .patio-bag-back,
+  .patio-bag-lip,
+  .patio-belt-bag,
+  .patio-inventory-slot > .patio-pocket-leather {
+    transition: none !important;
+  }
+  .patio-bag-dock-hit .patio-bag-lip {
+    animation: none;
+  }
+}
+
+.patio-bag-dock .patio-bag-inventory {
+  max-width: calc(100vw - 32px);
+  left: auto;
+  right: var(--patio-bag-inset, 0px);
+  translate: none;
+  transform: none;
+}
+.patio-bag-dock .patio-bag-rig {
+  transform: translateX(calc(50% - 32px + var(--patio-bag-inset, 0px)))
+    scale(var(--patio-bag-fold));
+}
+.patio-bag-dock.patio-bag-open .patio-bag-rig {
+  transform: translateX(0) scale(1);
+}
+.patio-bag-purse.patio-drop-target .patio-pocket-leather {
+  filter: brightness(1.23);
+}
+.patio-bag-dock [hidden] {
+  display: none;
+}
+.patio-withdrawn img {
+  visibility: hidden !important;
+}
+.patio-bag-quantity {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 3px;
+  font:
+    12px Georgia,
+    serif;
+  color: #ebca93;
+}

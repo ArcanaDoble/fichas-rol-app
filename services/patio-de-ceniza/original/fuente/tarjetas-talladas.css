@@ -1,0 +1,26 @@
+/* El lienzo muestra la misma madera y geometría que se mueve por el patio. */
+[data-encaje] #player-mat .tool-tile,
+[data-encaje] #loose-gear .tool-tile{
+  border:0;background:none;box-shadow:none;filter:none;padding:0;border-radius:0;
+}
+[data-encaje] .tool-tile .tool-skin,[data-encaje] .tool-tile .tool-letter{display:none}
+.carved-face{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+[data-encaje] .tool-tile[data-in-flight=true],[data-encaje] .tool-tile[data-lifted=true],[data-encaje] .tool-tile[data-seating=true],
+[data-encaje] .life-stone[data-lifted=true],[data-encaje] .life-stone[data-seating=true]{opacity:0!important}
+[data-encaje] .tool-tile[data-thrown=true] .carved-face{outline:1px solid #e1a06a;outline-offset:-1px}
+[data-encaje] .tool-tile[data-chosen=true] .card-handle{outline:1px solid #d7ba87;outline-offset:-2px}
+[data-encaje] .tool-tile .die-bunks{position:absolute;inset:0;transform:none;display:block;pointer-events:none}
+[data-encaje] .tool-tile .die-bunk{position:absolute;transform:translate(-50%,-50%);inset:auto;min-width:0;min-height:0;display:block;border:0;background:none;box-shadow:none;border-radius:0;clip-path:none;pointer-events:auto}
+[data-encaje] .tool-tile .die-bunk::before,[data-encaje] .tool-tile .die-bunk canvas{display:none}
+[data-encaje] .tool-tile .die-bunk:focus-visible{outline:2px solid #ffe3a7;outline-offset:1px}
+[data-encaje] .grip-measure{position:fixed;left:0;top:0;visibility:hidden!important;pointer-events:none;transform-origin:0 0}
+[data-encaje] #player-mat,[data-encaje] #scene{user-select:none;-moz-user-select:none;-webkit-user-select:none}
+[data-encaje] .life-stone>i{background:#6b2e20 var(--life-seal) center / 100% 100% no-repeat;border:0;box-shadow:0 2px #603322,0 3px #39241c,1px 4px 2px #18181377}
+[data-encaje] .life-stone>i::after{display:none}
+[data-encaje] .mat-identity{border:0;background:transparent;box-shadow:none}
+[data-encaje] #mat-portrait{background:transparent;overflow:visible}
+[data-encaje] #mat-portrait img{mask-image:linear-gradient(90deg,#0000 0%,#000 12%,#000 70%,#0000 100%),linear-gradient(180deg,#0000 0%,#000 12%,#000 52%,#000b 77%,#0000 100%);mask-composite:intersect;object-position:50% 25%}
+[data-encaje] #mat-portrait::after{background:linear-gradient(0deg,#253027bb,transparent 40%);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 75%,transparent)}
+[data-encaje] #mat-portrait span{letter-spacing:.04em;text-shadow:0 1px 2px #201c15}
+[data-encaje] #mat-stance{border:0;background:transparent;color:#ead0a1}
+[data-encaje] #mat-stance[aria-pressed=true]{color:#ffbf9a;text-decoration:underline;text-underline-offset:3px}

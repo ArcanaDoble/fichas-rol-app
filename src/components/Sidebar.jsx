@@ -13,6 +13,27 @@ const menuItems = [
     { id: 'store', label: 'CARTAS', sub: 'Constructor', icon: <Layers className="w-5 h-5" />, mobileLabel: 'Cartas' },
 ];
 
+const resolveMenuItems = (isPlayerMode, isRogueliteClass) => menuItems.map((item) => {
+    if (item.id !== 'progression') return item;
+    if (isRogueliteClass) {
+        return {
+            ...item,
+            label: 'PROGRESIÓN',
+            sub: 'Nivel',
+            mobileLabel: 'Nivel'
+        };
+    }
+    if (isPlayerMode) {
+        return {
+            ...item,
+            label: 'COLECCIÓN',
+            sub: 'Baraja',
+            mobileLabel: 'Colección'
+        };
+    }
+    return item;
+});
+
 // Componente de navegación móvil (barra inferior)
 export const MobileNav = ({
     activeTab,
@@ -20,19 +41,10 @@ export const MobileNav = ({
     onSave,
     hasUnsavedChanges = false,
     saveButtonState = 'idle',
-    isPlayerMode = false
+    isPlayerMode = false,
+    isRogueliteClass = false
 }) => {
-    const resolvedMenuItems = menuItems.map(item => {
-        if (item.id === 'progression' && isPlayerMode) {
-            return {
-                ...item,
-                label: 'COLECCIÓN',
-                sub: 'Baraja',
-                mobileLabel: 'Colección'
-            };
-        }
-        return item;
-    });
+    const resolvedMenuItems = resolveMenuItems(isPlayerMode, isRogueliteClass);
 
     return (
         <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0b1120]/98 border-t border-[#c8aa6e]/30 backdrop-blur-xl" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
@@ -100,7 +112,8 @@ MobileNav.propTypes = {
     onSave: PropTypes.func,
     hasUnsavedChanges: PropTypes.bool,
     saveButtonState: PropTypes.oneOf(['idle', 'saving', 'success', 'error']),
-    isPlayerMode: PropTypes.bool
+    isPlayerMode: PropTypes.bool,
+    isRogueliteClass: PropTypes.bool
 };
 
 // Sidebar Desktop (oculto en móvil)
@@ -114,19 +127,10 @@ const Sidebar = ({
     onSave,
     hasUnsavedChanges = false,
     saveButtonState = 'idle',
-    isPlayerMode = false
+    isPlayerMode = false,
+    isRogueliteClass = false
 }) => {
-    const resolvedMenuItems = menuItems.map(item => {
-        if (item.id === 'progression' && isPlayerMode) {
-            return {
-                ...item,
-                label: 'COLECCIÓN',
-                sub: 'Baraja',
-                mobileLabel: 'Colección'
-            };
-        }
-        return item;
-    });
+    const resolvedMenuItems = resolveMenuItems(isPlayerMode, isRogueliteClass);
 
     return (
         <div className="hidden md:flex w-20 lg:w-72 xl:w-80 h-full flex-col bg-[#0b1120]/95 border-r border-[#c8aa6e]/20 relative z-30 backdrop-blur-xl shadow-[4px_0_24px_rgba(0,0,0,0.4)] transition-all duration-300">
@@ -139,7 +143,7 @@ const Sidebar = ({
                 <div className="relative mb-4">
                     {/* Animated Level Progress Ring (Visual only) */}
                     <div className="w-24 h-24 rounded-full p-[2px] bg-gradient-to-tr from-[#c8aa6e] to-[#785a28]">
-                        <div className="w-full h-full rounded-full bg-[#0b1120] p-1 overflow-hidden">
+                        <div className="relative w-full h-full rounded-full bg-[#0b1120] p-1 overflow-hidden">
                             {characterAvatar || characterImage ? (
                                 <LoadingImage
                                     src={characterAvatar || characterImage}
@@ -163,7 +167,7 @@ const Sidebar = ({
 
                 <div className="text-center hidden lg:block">
                     <h2 className="text-xl font-['Cinzel'] font-bold text-[#f0e6d2] uppercase tracking-wider drop-shadow-md">{characterName}</h2>
-                    <p className="text-[#c8aa6e] text-[10px] font-bold tracking-[0.2em] uppercase mt-1 opacity-70">Clase de Héroe</p>
+                    <p className="text-[#c8aa6e] text-[10px] font-bold tracking-[0.2em] uppercase mt-1 opacity-70">{isPlayerMode && !isRogueliteClass ? 'Ficha de personaje' : 'Clase de Héroe'}</p>
 
                     <div className="flex justify-center gap-1 mt-3">
                         {Array.from({ length: 5 }).map((_, i) => (
@@ -277,7 +281,8 @@ Sidebar.propTypes = {
     onSave: PropTypes.func,
     hasUnsavedChanges: PropTypes.bool,
     saveButtonState: PropTypes.oneOf(['idle', 'saving', 'success', 'error']),
-    isPlayerMode: PropTypes.bool
+    isPlayerMode: PropTypes.bool,
+    isRogueliteClass: PropTypes.bool
 };
 
 export default Sidebar;

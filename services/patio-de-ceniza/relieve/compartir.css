@@ -1,0 +1,268 @@
+@font-face {
+  font-family: Cinzel;
+  src: url('/arte/cinzel.woff2') format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --gold: #d3b479;
+  --ivory: #fff0cb;
+  --edge: #947445;
+  --felt:
+    linear-gradient(90deg, #0a1a18ef, #16322cec 50%, #0a1a18ef),
+    url('/velada/pano-del-estuche.webp') center / 380px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  color: var(--ivory);
+  background: #1c120d;
+  font:
+    16px Georgia,
+    serif;
+}
+header,
+footer {
+  background: var(--felt);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: max(16px, env(safe-area-inset-left))
+    max(16px, env(safe-area-inset-right));
+}
+header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  border-bottom: 3px double var(--edge);
+  padding-top: env(safe-area-inset-top);
+}
+h1,
+button,
+#stage {
+  font:
+    600 15px Cinzel,
+    Georgia,
+    serif;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(15px, 1.2vw, 21px);
+}
+h1,
+nav,
+button,
+.tools {
+  display: flex;
+  align-items: center;
+}
+h1,
+button {
+  gap: 9px;
+}
+h1 svg {
+  width: 31px;
+  fill: var(--ivory);
+  stroke: var(--gold);
+}
+.tools {
+  justify-self: end;
+  gap: 8px;
+}
+button {
+  background: transparent;
+  color: var(--gold);
+  border: 0;
+  padding: 0 10px;
+  min-height: 46px;
+  cursor: pointer;
+  justify-content: center;
+  touch-action: manipulation;
+}
+button svg {
+  width: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.tools button {
+  font-size: 13px;
+}
+button:focus-visible {
+  outline: 2px solid var(--ivory);
+  outline-offset: -3px;
+}
+button:hover,
+button:focus-visible {
+  color: #fff5d5;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+nav button {
+  position: relative;
+  min-height: 50px;
+  min-width: clamp(85px, 8vw, 132px);
+  border-inline-start: 1px solid #967c5359;
+}
+nav button:last-child {
+  border-inline-end: 1px solid #967c5359;
+}
+nav button[aria-pressed='true'] {
+  color: var(--ivory);
+  background: linear-gradient(transparent 8%, #cca56821);
+  box-shadow: inset 0 -2px var(--gold);
+}
+nav button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  height: 8px;
+  width: 8px;
+  background: var(--ivory);
+  transform: rotate(45deg);
+  border: 1px solid #947445;
+  bottom: -4px;
+  z-index: 1;
+}
+main {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+section {
+  position: relative;
+  flex: 1;
+  background:
+    linear-gradient(#1b1009bd, #1b1009bd),
+    url('/velada/nogal-de-mesa.webp') center/cover;
+  min-width: 0;
+}
+section p {
+  position: absolute;
+  text-align: center;
+  inset: 45% 0 auto;
+  pointer-events: none;
+}
+section[data-ready] p,
+[hidden] {
+  display: none;
+}
+iframe {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border: 0;
+  height: 100%;
+  width: 100%;
+}
+section:not([data-ready]) iframe {
+  visibility: hidden;
+}
+body[data-view='both'] #gm {
+  border-right: 3px double #977449;
+}
+/* Mantener el otro puesto montado, con sus medidas y su cámara. */
+body[data-view='hero'] #gm,
+body[data-view='gm'] #hero {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+footer {
+  justify-content: center;
+  border-top: 3px double var(--edge);
+  min-height: 58px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+#guide {
+  margin: 9px 0;
+  line-height: 1.35;
+  text-align: center;
+}
+#stage {
+  color: var(--gold);
+  margin-right: 12px;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+#hint {
+  font-size: clamp(16px, 1.22vw, 20px);
+}
+#follow {
+  border-left: 1px solid var(--edge);
+  white-space: nowrap;
+  font-size: 14px;
+}
+@media (max-width: 1140px) {
+  .tools span {
+    display: none;
+  }
+  .tools button {
+    width: 44px;
+  }
+}
+@media (max-width: 930px) {
+  header {
+    gap: 3px;
+  }
+  h1 span,
+  nav button[data-mode='both'] {
+    display: none;
+  }
+  nav button {
+    min-width: 95px;
+  }
+  .tools {
+    gap: 0;
+  }
+}
+@media (max-width: 580px), (max-height: 500px) {
+  h1 {
+    display: none;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+  }
+  footer,
+  header {
+    padding-inline: 5px;
+  }
+  footer {
+    gap: 3px;
+    min-height: 44px;
+  }
+  nav button {
+    min-height: 44px;
+    min-width: 0;
+    padding: 0 13px;
+    font-size: 14px;
+  }
+  #guide {
+    margin: 6px;
+    text-align: left;
+    line-height: 1.17;
+  }
+  #stage,
+  #follow {
+    font-size: 12px;
+  }
+  #stage {
+    margin-right: 6px;
+  }
+  #hint {
+    font-size: 15px;
+  }
+  #follow {
+    padding: 0 6px;
+  }
+}

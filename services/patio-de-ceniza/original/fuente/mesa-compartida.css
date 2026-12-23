@@ -1,0 +1,454 @@
+/* El cajón sale del tablero sin desplazar su marco ni el patio. */
+html:has(>body[data-encaje]),body[data-encaje]{overflow:clip;overscroll-behavior:none}
+[data-encaje] #scene{-webkit-user-select:none;user-select:none;touch-action:none}
+[data-encaje] #board{touch-action:none}
+[data-encaje] #player-mat{
+  top:var(--frame-top,auto);left:var(--frame-left,50%);right:auto;bottom:auto;
+  transform:scale(var(--desk-scale,1));transform-origin:top left;touch-action:none;
+  box-shadow:0 2px 0 #755438,0 4px 0 #513a28,0 6px 0 #382719,1px 9px 9px #0e0d0abb;
+}
+[data-encaje] #player-mat[data-relocated],[data-encaje] #player-mat[data-lifting]{z-index:7}
+[data-encaje] #player-mat[data-lifting]{box-shadow:0 2px 0 #795738,0 4px 0 #513a28,0 6px 0 #382719,3px 13px 12px #0e0d0a99;cursor:grabbing}
+[data-encaje] #player-mat .mat-surface{z-index:1}
+#mat-grab{
+  position:absolute;z-index:3;left:clamp(9px,1vw,16px);top:-26px;width:clamp(78px,7.2vw,102px);height:38px;
+  margin:0;padding:0;border:0;border-radius:3px;background:transparent;box-shadow:none;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;
+}
+#mat-grab svg{position:absolute;left:3px;bottom:2px;width:calc(100% - 6px);height:clamp(18px,1.8vw,24px);overflow:visible;pointer-events:none}
+#mat-grab .asa-cuero{transform-origin:50px 20px;transition:transform 130ms ease-out}
+#mat-grab .asa-grano{
+  width:100%;height:100%;background:#543323;
+  background-image:linear-gradient(180deg,#8b604530,transparent 54%,#22140e75),url("data:image/webp;base64,UklGRlYBAABXRUJQVlA4IEoBAADQCQCdASqEACAAPnk0l0mkoqGhJXVbMJAPCWVo/FUFaZASKHTYMaH94iqLWbuok90jjmtxQdWETE/R77mOXXoLEw/CH+cOyU6tDtR3bHBXDaJzaW6xGLAA/vaeyQ47o34d3Nr7l/1d9j/nqd9lL/f9NhEMsIgJ5lCz2Qd+Q02dos6njBNZwIqKJTO/Q0yTZ5xvBFsmd4G4by0cA5T2zoI0UFbmzKSSWMv2L43xEPMPaOdu8dviW66FdaOO/gTSfX221wNRwbgfSUSqm5vBmwwUPrYjR25UQ05CqCOxH0ztTchLIMk7gGuluYeKErpwoyvMisZ6pklJmrqDsbF4GiJIqhxfA8i+WvPamPU6eKDk0919gguExU7Fmfu/0SyqfY8tMbTqRyAZStZ6iEtoo5dCylHGO//n+px/p9HuTD4J71pzIBY/JNUgAAA=");
+  background-position:center;background-size:cover;background-repeat:no-repeat;
+}
+#mat-grab .asa-sombra{opacity:.74;transition:opacity 130ms ease-out}
+#mat-grab:active,#player-mat[data-lifting] #mat-grab{cursor:grabbing}
+@media(hover:hover){
+  #mat-grab:hover .asa-cuero{transform:scaleY(1.10)}
+  #mat-grab:hover .asa-sombra{opacity:.85}
+}
+[data-encaje] #mat-grab:focus-visible{outline:0}
+#mat-grab .asa-al-foco{opacity:0}
+#mat-grab:focus-visible .asa-al-foco{opacity:.98}
+#mat-grab:focus-visible .asa-cuero{transform:scaleY(1.13)}
+#mat-grab:active .asa-al-foco,#player-mat[data-lifting] #mat-grab .asa-al-foco{opacity:0}
+#mat-grab:active .asa-cuero,#player-mat[data-lifting] #mat-grab .asa-cuero{transform:scaleY(1.32)}
+#mat-grab:active .asa-sombra,#player-mat[data-lifting] #mat-grab .asa-sombra{opacity:1}
+@media(pointer:coarse){#mat-grab{top:-34px;height:44px}}
+@media(max-width:620px){
+  /* El asa de transporte queda anclada junto al retrato. */
+  #mat-grab{left:0;width:clamp(44px,calc(16% - 8px),78px)}
+  #mat-grab svg{left:1px;bottom:3px;width:calc(100% - 3px);height:clamp(12px,3.4vw,17px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #mat-grab .asa-cuero,#mat-grab .asa-sombra{transition:none}
+}
+
+#mat-drawer{
+  --drawer-front:36px;--drawer-border:2px;--drawer-progress:0;--drawer-load:0;
+  --bail:url("__BRASS_BAIL__");--wool:url("__DRAWER_WOOL__");
+  position:absolute;z-index:0;box-sizing:border-box;overflow:hidden;isolation:isolate;pointer-events:none;--handle-span:146px;
+  border:1px solid #765839;border-radius:3px;background:#38281b var(--tablet-wood) center/cover;
+  box-shadow:0 1px 0 #b09165,0 3px #513923,1px 5px #30251c,2px 7px 5px #0c0d0988;
+}
+#mat-drawer[data-axis=up]{
+  width:clamp(235px,78%,460px);left:var(--drawer-cross,0px);bottom:calc(100% - 6px);
+}
+#mat-drawer:is([data-axis=right],[data-axis=left]){top:var(--drawer-cross,7px);height:var(--drawer-side-height);bottom:auto}
+#mat-drawer[data-axis=right]{left:calc(100% - 5px);--pull-turn:-90deg}
+#mat-drawer[data-axis=left]{right:calc(100% - 5px);--pull-turn:90deg}
+/* El frente sobresale junto a la anilla y adelgaza en los extremos donde entra en las guías. */
+#mat-drawer{--rebate:calc(var(--drawer-front) * .38);--riser:calc(var(--rebate) * .5);clip-path:var(--drawer-outline)}
+#mat-drawer[data-axis=up]{
+  --drawer-outline:polygon(0 var(--rebate),calc(50% - 74px) var(--rebate),calc(50% - 66px) var(--riser),calc(50% - 61px) 1px,calc(50% + 61px) 1px,calc(50% + 66px) var(--riser),calc(50% + 74px) var(--rebate),100% var(--rebate),100% 100%,0 100%);
+}
+#mat-drawer[data-axis=right]{
+  --drawer-outline:polygon(0 0,calc(100% - var(--rebate)) 0,calc(100% - var(--rebate)) calc(50% - 74px),calc(100% - var(--riser)) calc(50% - 66px),100% calc(50% - 61px),100% calc(50% + 61px),calc(100% - var(--riser)) calc(50% + 66px),calc(100% - var(--rebate)) calc(50% + 74px),calc(100% - var(--rebate)) 100%,0 100%);
+}
+#mat-drawer[data-axis=left]{
+  --drawer-outline:polygon(var(--rebate) 0,100% 0,100% 100%,var(--rebate) 100%,var(--rebate) calc(50% + 74px),var(--riser) calc(50% + 66px),0 calc(50% + 61px),0 calc(50% - 61px),var(--riser) calc(50% - 66px),var(--rebate) calc(50% - 74px));
+}
+#mat-drawer:has(#equipment-leaf:not([hidden])){z-index:4}
+/* La sombra de la boca del cajón permanece junto a la ranura al extraerlo. */
+#mat-drawer::after{
+  content:"";position:absolute;pointer-events:none;z-index:1;inset:0;
+  background:linear-gradient(var(--mouth-angle,0deg),#21190fd9,transparent 10px);
+  opacity:var(--drawer-progress);
+}
+#mat-drawer[data-axis=right]{--mouth-angle:90deg}
+#mat-drawer[data-axis=left]{--mouth-angle:270deg}
+#mat-drawer .drawer-timber{
+  position:absolute;z-index:2;box-sizing:border-box;background-color:#66492f;
+  background-image:linear-gradient(165deg,#bb97634a,transparent 26%,#563c2333 72%,#2b1e148a),var(--tablet-wood);
+  background-size:100% 100%,240px 91px;
+  box-shadow:inset 0 1px #dfc18d,inset 0 -2px #3c2a1c,0 2px 2px #17110dc4;
+}
+#mat-drawer[data-axis=up] .drawer-timber{inset:0 0 auto;height:var(--drawer-front)}
+#mat-drawer:is([data-axis=left],[data-axis=right]) .drawer-timber{
+  top:0;bottom:0;width:var(--drawer-front);background-size:100% 100%,165px 270px;
+}
+#mat-drawer[data-axis=right] .drawer-timber{right:0;box-shadow:inset -1px 0 #ceb688,inset 3px 0 #493221,-2px 0 3px #21190fcc}
+#mat-drawer[data-axis=left] .drawer-timber{left:0;box-shadow:inset 1px 0 #ceb688,inset -3px 0 #493221,2px 0 3px #21190fcc}
+#mat-drawer .drawer-timber::before{
+  content:"";position:absolute;pointer-events:none;inset:3px;border:1px solid #3f2d1d;border-radius:2px;
+  box-shadow:0 1px #ba986565,inset 0 1px #c9aa7645;
+}
+#mat-drawer .drawer-timber::after{
+  content:"";position:absolute;inset:1px;clip-path:var(--drawer-outline);background:linear-gradient(153deg,#f3d49c2e,transparent 30%,#22191333);pointer-events:none;
+}
+#mat-drawer #mat-lip{
+  position:relative;display:grid;place-items:center;inset:auto;width:100%;height:100%;padding:0;margin:0;
+  min-width:0;border:0;border-radius:2px;transform:none;background:transparent;box-shadow:none;cursor:grab;touch-action:none;pointer-events:auto;
+}
+#mat-drawer[data-axis=up] #mat-lip{width:min(100%,var(--handle-span));margin-inline:auto}
+#mat-drawer:is([data-axis=left],[data-axis=right]) #mat-lip{height:min(100%,var(--handle-span));margin-block:auto}
+#mat-drawer:is([data-axis=left],[data-axis=right]) .drawer-timber{display:grid;align-items:center}
+#mat-drawer #mat-lip::before{content:none}
+#mat-drawer #mat-lip:focus-visible{outline:2px solid #f0d295;outline-offset:-3px}
+#mat-drawer[data-motion=held] #mat-lip,#mat-drawer #mat-lip:active{cursor:grabbing}
+.drawer-fitting{
+  position:absolute;display:flex;align-items:center;justify-content:center;gap:9px;
+  width:max-content;transform:rotate(var(--pull-turn,0deg));pointer-events:none;
+}
+.drawer-escutcheon{
+  width:62px;height:23px;position:relative;display:block;border-radius:38% 38% 33% 33%/45% 45% 52% 52%;
+  background:radial-gradient(ellipse at 52% 45%,#211810 38%,#432b19 68%,#6d4b2d 73%,#342315 79%);
+  box-shadow:0 1px #b596655e,inset 0 2px 2px #20160f;
+}
+#mat-drawer #mat-lip .drawer-bail{
+  display:block;position:absolute;inset:1px 0 auto;margin:auto;width:45px;height:19px;border:0;border-radius:0;
+  background:var(--bail) center / contain no-repeat;box-shadow:none;
+  transform-origin:50% 13%;transform:perspective(70px) rotateX(calc(18deg - var(--drawer-load) * 40deg));
+  filter:drop-shadow(0 calc(1px + 2px * var(--drawer-load)) 1px #23190e);
+}
+#mat-lip .drawer-bail::before,#mat-lip .drawer-bail::after{content:none}
+.drawer-name{
+  color:#f1daaf;font:600 12px/1 "Cinzel de clase",Georgia,serif;font-variant:small-caps;
+  text-shadow:0 1px #261d11;letter-spacing:.035em;
+}
+@media(hover:hover){#mat-lip:hover .drawer-name{color:#fff0cf}}
+#mat-drawer #equipment-leaf{
+  position:absolute;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+  grid-template-rows:repeat(2,minmax(0,1fr));align-content:stretch;gap:6px 8px;margin:0;
+  padding:7px 8px 8px;isolation:isolate;border:3px solid #765337;border-left-color:#98754e;border-top-color:#ac8961;border-radius:0;
+  background:linear-gradient(128deg,#43352312,#151b1799),var(--lining) center/216px 136px,#313b30;
+  box-shadow:inset 0 0 0 1px #231d16,inset 0 3px 5px #1515108c;transform:none;animation:none;
+}
+#mat-drawer #equipment-leaf[hidden]{display:none}
+#mat-drawer #equipment-leaf:not([inert]){pointer-events:auto}
+#mat-drawer #equipment-leaf::before,#mat-drawer #equipment-leaf::after{content:none}
+#mat-drawer[data-axis=up] #equipment-leaf{top:var(--drawer-front);width:100%}
+#mat-drawer:is([data-axis=left],[data-axis=right]) #equipment-leaf{top:0;bottom:0;width:var(--drawer-run)}
+#mat-drawer[data-axis=right] #equipment-leaf{right:var(--drawer-front)}
+#mat-drawer[data-axis=left] #equipment-leaf{left:var(--drawer-front)}
+#mat-drawer .leaf-group{display:flex;flex-direction:column;min-width:0;min-height:0}
+#mat-drawer .inventory-well{grid-column:1/-1}
+#mat-drawer .leaf-group h3{
+  flex:none;display:flex;align-items:center;gap:5px;margin:0 0 4px;white-space:nowrap;
+  color:#efd9b2;font:600 12px/1.1 "Cinzel de clase",Georgia,serif;font-variant:small-caps;text-shadow:0 1px #1d211b;
+}
+#mat-drawer .leaf-group h3::after{
+  content:"";flex:1;min-width:0;height:1px;background:linear-gradient(90deg,#a58d5d85,transparent);
+}
+#mat-drawer .leaf-wells{display:flex;align-items:stretch;flex:1;min-height:0;gap:5px}
+#mat-drawer .leaf-socket,#mat-drawer .inventory-well .leaf-socket{
+  position:relative;min-width:0;height:auto;min-height:0;flex:1;
+  /* El labio de nogal queda a la vista alrededor de la tablilla, llena o vacía. */
+  background:#332719;border-radius:3px;box-shadow:0 1px #b69a6a91,0 -1px #191b15;
+}
+#mat-drawer .leaf-socket>button:first-child{
+  padding:0;border:1px solid #473023;border-top-color:#2e2119;border-bottom-color:#936b45;border-radius:3px;
+  background:linear-gradient(158deg,#23191399,transparent 44%,#2b201b36),var(--wool) 55% center/148px 148px,#4b332a;
+  color:#d5b68e;box-shadow:inset 1px 2px 4px #18130fd4,inset -1px -1px 1px #b58f5d4a;
+}
+#mat-drawer .leaf-socket>.tool-tile{inset:2px;width:calc(100% - 4px);height:calc(100% - 4px)}
+/* Las hendiduras sólo son visibles cuando se levanta la tablilla. */
+#mat-drawer .leaf-socket>button:first-child::after{
+  content:"";position:absolute;inset:4px;border:1px dashed #af846045;border-radius:2px;box-shadow:none;pointer-events:none;
+}
+#mat-drawer .leaf-socket[data-slot^=acc]>button:first-child::before{
+  content:"";position:absolute;width:clamp(11px,1vw,16px);aspect-ratio:1;border:2px solid #241d17;border-radius:50%;
+  left:50%;top:50%;transform:translate(-50%,-46%);box-shadow:0 1px #a8805c80,inset 0 1px #a8805c55;
+}
+#mat-drawer .leaf-socket[data-slot=body]>button:first-child::before{
+  content:"";position:absolute;left:50%;top:50%;height:57%;aspect-ratio:.98;transform:translate(-50%,-50%);
+  background:#281f1866;clip-path:polygon(29% 6%,40% 0,43% 13%,57% 13%,60% 0,72% 6%,97% 23%,83% 42%,70% 33%,75% 94%,25% 94%,30% 33%,16% 42%,3% 23%);
+}
+#mat-drawer .leaf-socket.fits-piece>button:first-child{outline:2px solid #dfba80;outline-offset:-2px}
+#mat-drawer .leaf-socket.bench-hover>button:first-child{outline:2px solid #ffdfa4;outline-offset:-2px}
+#mat-drawer[data-axis=up] .leaf-wells{min-height:clamp(50px,6.5vh,64px)}
+/* En el cajón lateral las piezas se sacan por el lado largo de la tablilla. */
+#mat-drawer:is([data-axis=left],[data-axis=right]) #equipment-leaf{
+  grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);
+  grid-template-rows:minmax(0,1fr) minmax(0,1.72fr);gap:7px 9px;
+}
+#mat-drawer:is([data-axis=left],[data-axis=right]) .body-well{grid-area:1 / 1}
+#mat-drawer:is([data-axis=left],[data-axis=right]) .trinket-well{grid-area:2 / 1}
+#mat-drawer:is([data-axis=left],[data-axis=right]) .inventory-well{grid-area:1 / 2 / 3 / 3}
+#mat-drawer:is([data-axis=left],[data-axis=right]) .leaf-wells{flex-direction:column}
+@media(pointer:coarse){#mat-drawer{--drawer-front:44px}}
+@media(max-width:620px){
+  #mat-drawer{--handle-span:126px}
+  #mat-drawer .drawer-escutcheon{width:52px;height:20px}
+  #mat-drawer #equipment-leaf{padding:6px;gap:5px 7px}
+  #mat-drawer .leaf-group h3{font-size:11px;margin-bottom:3px}
+  #mat-drawer[data-axis=up] .leaf-wells{min-height:47px}
+}
+@media(max-width:620px) and (max-height:650px){
+  #mat-drawer #equipment-leaf{padding:5px 6px;gap:4px 6px}
+  #mat-drawer[data-axis=up] .leaf-wells{min-height:40px}
+}
+@media(max-height:535px) and (min-width:621px){
+  #mat-drawer .leaf-group h3{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#mat-drawer #mat-lip .drawer-bail{transform:none}}
+[data-encaje] #hint{left:var(--arena-middle,50%);z-index:4}
+[data-encaje] #turn-stone{left:var(--gear-margin)}
+[data-encaje] #bag-dock{right:calc(var(--arena-right) + var(--gear-margin))}
+@media(max-width:620px){
+  [data-encaje] .mat-identity{display:grid;width:61px;height:51px;grid-template-rows:minmax(0,1fr) 18px}
+  [data-encaje] .mat-identity #mat-portrait{min-height:0;height:100%}
+  [data-encaje] .mat-identity #mat-stance{position:relative;display:block;min-height:0;height:18px;padding:0;font:italic 10px/1.1 Georgia,serif;touch-action:manipulation}
+}
+
+/* Herrajes y rótulos enteramente legibles en una mesa de resolución nativa alta. */
+.large-table .mast .brand{transform:scale(var(--desk-scale));transform-origin:left top}
+.large-table .mast nav{transform:scale(var(--desk-scale));transform-origin:right top}
+.large-table #scene #hint{width:min(var(--arena-width),calc(650px * var(--desk-scale)))}
+.large-table #scene #hint-title{font-size:calc(16px * var(--desk-scale))}
+.large-table #turn-stone{transform:translateY(-50%) scale(var(--desk-scale));transform-origin:left center}
+.large-table #bag-dock{transform:translateY(-50%) scale(var(--desk-scale));transform-origin:right center}
+
+/* Calibres del armero. Todos los tamaños proceden de la huella del mismo cuerpo
+   sobre el patio. El paño sobrante alrededor de los alojamientos queda libre. */
+#player-mat{
+  --hand-width:var(--slab-axe-w);
+  --hand-height:var(--slab-axe-h);
+  --pair-gap:calc(var(--slab-greatsword-w) - 2 * var(--hand-width));
+}
+[data-encaje] #player-mat{height:clamp(204px,calc(28vh + 45px),345px)}
+[data-encaje] #player-mat .mat-surface{
+  height:100%;box-sizing:border-box;align-content:center;
+}
+[data-encaje] .mat-gear{
+  grid-template-columns:minmax(0,1fr) clamp(18px,2.1vw,32px) minmax(0,1fr);
+}
+#player-mat .gear-bay{display:grid;align-content:start;justify-items:center}
+#player-mat .gear-bay .bay-legend{width:min(100%,calc(2 * var(--hand-width) + 12px))}
+#player-mat .mould{
+  width:calc(var(--slab-greatsword-w) + 4px);
+  height:calc(var(--hand-height) + 4px);
+  gap:var(--pair-gap);grid-template-columns:repeat(2,var(--hand-width));justify-content:center;place-items:center;
+}
+#player-mat .mould>.empty-hand{width:calc(100% + min(3px,var(--pair-gap)));height:100%;box-sizing:border-box}
+#player-mat [data-gear=axe],#player-mat [data-gear=axe2]{--item-w:var(--slab-axe-w);--item-h:var(--slab-axe-h)}
+#player-mat [data-gear=shield]{--item-w:var(--slab-shield-w);--item-h:var(--slab-shield-h)}
+#player-mat [data-gear=greatsword]{--item-w:var(--slab-greatsword-w);--item-h:var(--slab-greatsword-h)}
+#player-mat [data-gear=armor]{--item-w:var(--slab-armor-w);--item-h:var(--slab-armor-h)}
+#player-mat [data-gear=glove]{--item-w:var(--slab-glove-w);--item-h:var(--slab-glove-h)}
+#player-mat [data-gear=potion]{--item-w:var(--slab-potion-w);--item-h:var(--slab-potion-h)}
+#player-mat [data-gear=bandage]{--item-w:var(--slab-bandage-w);--item-h:var(--slab-bandage-h)}
+#player-mat [data-gear=scroll]{--item-w:var(--slab-scroll-w);--item-h:var(--slab-scroll-h)}
+#player-mat .mould>.tool-tile,#player-mat #mat-drawer .leaf-socket>.tool-tile{
+  width:var(--item-w);height:var(--item-h);place-self:center;
+  margin:0;box-sizing:border-box;
+}
+#player-mat #mat-drawer .leaf-socket>.tool-tile{inset:0;margin:auto}
+#player-mat #life-stones{gap:1px}
+#player-mat .stone-seat{
+  box-sizing:border-box;width:var(--slab-vida-w);height:var(--slab-vida-h);
+  flex:0 0 auto;border:0;box-shadow:inset 1px 2px 3px #171a12,0 1px #8c795766;
+}
+#player-mat .life-stone{width:var(--slab-vida-w);height:var(--slab-vida-h)}
+#player-mat #stone-cup{
+  flex:0 0 auto;box-sizing:border-box;width:calc(var(--slab-vida-w) + 6px);height:calc(var(--slab-vida-h) + 4px);
+}
+#player-mat #stone-cup .life-stone{
+  width:var(--slab-vida-w);height:var(--slab-vida-h);top:50%;
+  transform:translate(calc(-50% + var(--fan,0) * 1.5px),-50%);
+}
+#player-mat #mat-drawer[data-axis=up]{width:var(--drawer-body-width)}
+#player-mat #mat-drawer #equipment-leaf{
+  display:grid;
+  --drawer-slot-width:calc(var(--slab-armor-w) + 4px);
+  grid-template-columns:calc(var(--drawer-slot-width) + var(--drawer-legend-extra,0px)) repeat(2,var(--drawer-slot-width));
+  grid-template-rows:max-content max-content;
+  align-content:center;justify-content:center;
+  column-gap:var(--drawer-slot-gap,6px);row-gap:5px;
+  box-sizing:border-box;height:var(--drawer-body-height);
+  padding:6px 8px;
+}
+#player-mat #mat-drawer #equipment-leaf[hidden]{display:none}
+#player-mat #mat-drawer .body-well{grid-area:1 / 1}
+#player-mat #mat-drawer .trinket-well{grid-area:1 / 2 / 2 / 4}
+#player-mat #mat-drawer .inventory-well{grid-area:2 / 1 / 3 / 4}
+#player-mat #mat-drawer .leaf-group h3{
+  width:max-content;font:600 var(--mat-heading-size,12px)/1.1 "Cinzel de clase",Georgia,serif;letter-spacing:0;
+}
+#player-mat #mat-drawer .leaf-group h3::after{content:none}
+#player-mat #mat-drawer .leaf-wells{
+  display:flex;flex-flow:row nowrap;justify-content:space-between;align-items:center;
+  gap:var(--drawer-slot-gap,6px);flex:0 0 auto;min-height:0;
+}
+#player-mat #mat-drawer .leaf-socket{
+  flex:0 0 auto;width:calc(var(--well-w) + 4px);height:calc(var(--well-h) + 4px);box-sizing:border-box;
+}
+#player-mat .body-well{--well-w:var(--slab-armor-w);--well-h:var(--slab-armor-h)}
+#player-mat .trinket-well{--well-w:var(--slab-glove-w);--well-h:var(--slab-glove-h)}
+#player-mat .inventory-well{--well-w:var(--slab-potion-w);--well-h:var(--slab-potion-h)}
+#player-mat .leaf-socket:has(> [data-gear=bandage]){--well-h:var(--slab-bandage-h)}
+#player-mat .leaf-socket:has(> [data-gear=scroll]){--well-h:var(--slab-scroll-h)}
+#player-mat #mat-drawer:is([data-axis=left],[data-axis=right]) #equipment-leaf{
+  height:100%;width:var(--drawer-run);
+}
+
+/* La mesa de clase se corta al ancho de sus alojamientos. Retrato, armas y
+   útiles comparten el mismo paño y la franja de vida forma su borde inferior. */
+#player-mat .mat-implements{
+  grid-area:implements;display:flex;justify-content:space-evenly;align-items:center;gap:4px;
+  min-width:0;align-self:stretch;
+}
+#player-mat #mat-purse,#player-mat #mat-turn-place{
+  flex:1 1 0;align-self:stretch;position:relative;min-width:0;min-height:0;
+}
+#player-mat #mat-action-cradle{grid-area:action;align-self:start;justify-self:center}
+[data-encaje] #player-mat,[data-encaje] #player-mat.close-up{
+  --mat-heading-size:clamp(11px,calc(var(--hand-width) * .15),14px);
+  --mat-heading-height:21px;
+  --bay-width:calc(var(--slab-greatsword-w) + 4px);
+  --joint-span:23px;
+  --gear-span:calc(2 * var(--bay-width) + var(--joint-span));
+  box-sizing:border-box;
+  width:min(96%,calc(8.3 * var(--hand-width) + 115px));
+  height:var(--frame-cut-height,clamp(167px,calc(16.7vh + 75px),275px));padding:5px 6px 5px;
+}
+[data-encaje] #player-mat .mat-surface{
+  grid-template-columns:minmax(75px,1fr) var(--gear-span) max(var(--action-pool-w,98px),calc(var(--hand-width) * 2.22));
+  grid-template-areas:'identity gear action' 'identity gear implements' 'identity resources resources';
+  grid-template-rows:auto minmax(34px,1fr) auto;align-content:stretch;
+  gap:3px 9px;padding:6px 8px 4px 1px;
+}
+#player-mat .mat-identity{display:grid;align-self:stretch;height:100%;width:auto;grid-template-rows:subgrid;row-gap:inherit;--portrait-compact:0}
+#player-mat .mat-identity #mat-portrait{height:100%;min-height:0}
+#player-mat .mat-identity #mat-portrait span{bottom:0;font-size:clamp(21px,2.15vw,31px)}
+#player-mat .mat-identity #mat-stance{display:block;position:relative;height:19px;min-height:0;font:500 11px/1 "Cinzel de clase",Georgia,serif}
+#player-mat .mat-identity #mat-portrait{grid-row:1 / 3}
+#player-mat .mat-identity #mat-stance{grid-row:3;align-self:center}
+#player-mat .mat-gear{align-self:start;grid-template-columns:var(--bay-width) var(--joint-span) var(--bay-width);grid-template-rows:1fr;gap:0}
+#player-mat .gear-bay{grid-row:1;grid-template-columns:minmax(0,1fr);align-content:start;justify-items:center;min-width:0}
+#player-mat .gear-bay[data-bay=active]{grid-column:1}
+#player-mat .gear-bay[data-bay=spare]{grid-column:3}
+#player-mat .gear-bay .bay-legend,
+#player-mat #mat-action-cradle .bay-legend{
+  box-sizing:border-box;width:100%;min-width:0;height:var(--mat-heading-height);min-height:0;
+  margin:0;padding:0 2px;gap:4px;align-items:center;white-space:nowrap;
+  color:#f0d9ae;font:600 var(--mat-heading-size)/1 "Cinzel de clase",Georgia,serif;letter-spacing:0;
+}
+#player-mat .gear-bay{row-gap:2px}
+#player-mat .gear-bay #mat-cd{font:inherit;color:#e9dbc3;letter-spacing:0}
+#player-mat #mat-action-cradle{
+  width:100%;grid-template-rows:var(--mat-heading-height) var(--action-pool-h);
+  align-content:start;gap:4px;
+}
+#player-mat #mat-action-cradle #tray-engraving{font:inherit;letter-spacing:0;color:inherit;width:auto}
+#player-mat #mat-action-cradle .bay-legend::after{display:none}
+#player-mat .mat-joint{grid-area:1 / 2;align-self:stretch;margin:calc(var(--mat-heading-height) + 4px) 0 2px;padding:0}
+#player-mat .mat-resources{
+  --rack-gap:clamp(3px,.32vw,5px);
+  --spent-width:clamp(48px,calc(2.65 * var(--slab-vida-w)),76px);
+  --cup-height:max(17px,calc(var(--slab-vida-h) + 4px));
+  display:grid;grid-template-areas:none;grid-template-columns:max-content minmax(0,1fr) max-content;
+  align-items:center;column-gap:var(--rack-gap);padding:3px 0 0;
+}
+#player-mat .mat-resources :is(.engraved-name,#life-count){
+  font:600 12px/1 "Cinzel de clase",Georgia,serif;white-space:nowrap;
+}
+#player-mat #life-count{min-width:2em;text-align:center;font-variant-numeric:tabular-nums}
+#player-mat #vital-rack,#player-mat #spent-rail,#player-mat #anger-rack{grid-area:auto;gap:var(--rack-gap);min-height:17px}
+#player-mat #spent-rail{justify-self:stretch;justify-content:center}
+#player-mat #anger-rack{justify-self:end}
+#player-mat #rail-dice{
+  width:var(--spent-width);min-width:0;height:var(--cup-height);
+}
+#player-mat #stone-cup{height:var(--cup-height)}
+#player-mat #rail-dice button{
+  flex:0 1 33.333%;min-width:0;max-width:22px;height:100%;
+}
+#player-mat #anger-marks .anger-stud{min-width:20px}
+#player-mat .body-well,#player-mat .trinket-well,#player-mat .inventory-well{
+  --well-w:var(--slab-armor-w);--well-h:var(--slab-armor-h);
+}
+
+@media(max-width:840px),(max-height:535px){
+  [data-encaje] #player-mat:not([data-horizontal]),[data-encaje] #player-mat.close-up:not([data-horizontal]){
+    --joint-span:12px;
+    --mat-heading-size:clamp(8.5px,calc(var(--hand-width) * .195),11px);
+    --mat-heading-height:clamp(13px,calc(var(--mat-heading-size) * 1.5),17px);
+    width:min(97%,calc(7.1 * var(--hand-width) + 35px));height:clamp(155px,calc(90px + 9.8vh + (100vw - 320px) * .25),217px);padding:3px 4px;
+  }
+}
+[data-encaje] #player-mat{container:ficha-bran / inline-size}
+#player-mat[data-horizontal] .mat-identity #mat-portrait span{font-size:clamp(21px,3.4cqi,31px)}
+#player-mat[data-horizontal] #mat-portrait .class-name{bottom:clamp(22px,3.8cqi,33px);font-size:10px}
+@container ficha-bran (max-width:510px){
+  [data-encaje] #player-mat .mat-surface{
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:none;
+    grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;padding:4px 5px 3px 2px;gap:2px;
+  }
+  #player-mat .mat-identity,#player-mat .mat-gear{grid-area:1 / 1 / 2 / -1}
+  #player-mat .mat-identity{
+    justify-self:start;width:calc(100% - var(--gear-span) - 4px);grid-template-rows:minmax(0,1fr) 14px;--portrait-compact:1;
+  }
+  #player-mat .mat-identity :is(#mat-portrait,#mat-stance){grid-row:auto}
+  #player-mat .mat-identity #mat-portrait span{font-size:clamp(14px,3.8vw,21px);bottom:0}
+  #player-mat .mat-identity #mat-stance{height:14px;font-size:10px}
+  #player-mat .mat-gear{justify-self:end;width:var(--gear-span)}
+  #player-mat .mould{margin:0}
+  #player-mat #mat-action-cradle{grid-area:2 / 1 / 3 / 6;align-self:stretch;justify-self:start;width:min(100%,var(--action-pool-w));gap:2px}
+  #player-mat .mat-implements{grid-area:2 / 6 / 3 / 10;gap:3px}
+  #player-mat .mat-resources{display:contents}
+  #player-mat #vital-rack{grid-area:3 / 1 / 4 / 10;justify-self:start;gap:2px}
+  #player-mat #anger-rack{grid-area:3 / 10 / 4 / -1;justify-self:end;gap:2px}
+  #player-mat #spent-rail{
+    grid-area:2 / 10 / 3 / -1;display:grid;align-self:stretch;
+    grid-template-rows:var(--mat-heading-height,18px) var(--action-pool-h,29px);
+    align-content:start;justify-items:center;align-items:center;gap:2px;
+  }
+  #player-mat #spent-rail #rail-name{font-size:var(--mat-heading-size,10px)}
+  #player-mat #anger-marks .anger-stud{min-width:16px;min-height:17px}
+  #player-mat .mat-resources :is(.engraved-name,#life-count){font-size:10px}
+}
+@media(min-width:621px) and (max-height:535px){
+  [data-encaje] #player-mat,[data-encaje] #player-mat.close-up{width:clamp(250px,38vw,440px);height:clamp(143px,43vh,195px)}
+}
+
+#mat-portrait .class-name{
+  position:absolute;bottom:clamp(22px,2.45vw,33px);left:0;right:0;
+  color:#f1d7ac;font:600 10px/1 "Cinzel de clase",Georgia,serif;letter-spacing:.075em;
+}
+@media(max-width:840px),(max-height:535px){
+  #mat-portrait .class-name{bottom:clamp(17px,4.1vw,24px);font-size:8px}
+}
+@media(max-width:359px){#mat-portrait .class-name{display:none}}
+
+#player-mat #mat-drawer[data-single-row] #equipment-leaf{
+  grid-template-columns:calc(var(--drawer-slot-width) + var(--drawer-legend-extra,0px)) repeat(5,var(--drawer-slot-width));grid-template-rows:auto;
+}
+#player-mat #mat-drawer[data-single-row][data-axis=up]{width:var(--drawer-row-width)}
+#player-mat #mat-drawer[data-single-row][data-axis=up] #equipment-leaf{height:var(--drawer-row-height)}
+#player-mat #mat-drawer[data-single-row] .trinket-well{grid-area:1 / 2 / 2 / 4}
+#player-mat #mat-drawer[data-single-row] .inventory-well{grid-area:1 / 4 / 2 / 7}
+#player-mat #mat-drawer[data-single-row] .leaf-wells{flex-direction:row}
+
+/* En una ficha de sobremesa corta, los tres recursos comparten un travesaño
+   hasta el borde del retrato. Su ancho queda fijado antes de gastar dados. */
+@container ficha-bran (510px < width <= 675px){
+  [data-encaje] #player-mat .mat-surface{
+    grid-template-areas:'identity gear action' 'identity gear implements' 'resources resources resources';
+  }
+  #player-mat .mat-identity{grid-template-rows:minmax(0,1fr) 19px}
+  #player-mat .mat-identity :is(#mat-portrait,#mat-stance){grid-row:auto}
+  #player-mat .mat-resources{padding-left:5px}
+}
+#dirigir:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;color:#d8c29a;font:600 13px Cinzel,Georgia,serif;text-decoration:none}
+#dirigir:hover,#dirigir:focus-visible{color:#fff0ce;text-decoration:underline}

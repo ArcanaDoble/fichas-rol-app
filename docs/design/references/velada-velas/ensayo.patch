@@ -1,0 +1,142 @@
+--- a/services/patio-de-ceniza/original/fuente/paso_del_fresno.py
++++ b/services/patio-de-ceniza/original/fuente/paso_del_fresno.py
+@@ -12,7 +12,7 @@
+         systems.command(db, room_id, room, {"op": op, **fields}, True, "bran", catalog)
+ 
+     with punto_de_vista(room, "bran"):
+-        put("scene", name="El paso del Fresno", cols=8, rows=6, published=True, vision=True, radius=8)
++        put("scene", name="El paso del Fresno", cols=8, rows=6, published=True, vision=True, radius=2)
+         put("move", actor="bran", x=3, y=4, relocate=True)
+         if len(room["actors"]) > 1:
+             put("move", actor=room["actors"][1]["id"], x=3, y=0, relocate=True)
+--- a/services/patio-de-ceniza/original/Mesa dirigida.html
++++ b/services/patio-de-ceniza/original/Mesa dirigida.html
+@@ -26450 +26450 @@
+-        g.fillStyle=master?'#191b23aa':'#20232a';g.fillRect(x,y,1.004,1.004);
++        g.fillStyle=master?'#191b23aa':'#20232a00';g.fillRect(x,y,1.004,1.004);
+@@ -26453 +26453 @@
+-          if(!fog.has((x+dx)+','+(y+dy)))line(g,x+x1,y+y1,x+x2,y+y2,'#aaa08c88',.028);
++          if(master&&!fog.has((x+dx)+','+(y+dy)))line(g,x+x1,y+y1,x+x2,y+y2,'#aaa08c88',.028);
+--- a/services/patio-de-ceniza/relieve/camara-gl.js
++++ b/services/patio-de-ceniza/relieve/camara-gl.js
+@@ -687,6 +687,7 @@
+       const { p, k } = anchor;
+       gl.uniform4f(u.lamp, p.x, p.y, p.z + 0.609 * k, k);
+     } else gl.uniform4f(u.lamp, 0, 0, 0, 0);
++    gl.uniform4fv(u['velas[0]'], farolDeMesa.velas);
+     const span = c.light.span;
+     projection(c, dx, dy);
+     const stand = camaraLibre.pliego();
+--- a/services/patio-de-ceniza/relieve/farol.js
++++ b/services/patio-de-ceniza/relieve/farol.js
+@@ -336,8 +336,34 @@
+       }
+   }
+   let lighting = null;
++  const velas = new Float32Array(16);
++  function vela(alta) {
++    return (poly) => {
++      lathe(poly, [[0, 0.004], [0.2, 0.004], [0.262, 0.03], [0.27, 0.05], [0.25, 0.052], [0.19, 0.026], [0.12, 0.022]], 19, 44);
++      lathe(poly, [[0.13, 0.02], [0.134, 0.075], [0.118, 0.08], [0.112, 0.06]], 19, 36);
++      lathe(poly, [[0.108, 0.03], [0.106, alta * 0.6], [0.1, alta * 0.93], [0.086, alta], [0.06, alta - 0.014], [0, alta - 0.026]], 73, 30);
++      lathe(poly, [[0.006, alta - 0.03], [0.006, alta + 0.05]], 20, 8);
++      lathe(poly, [[0, alta + 0.02], [0.026, alta + 0.055], [0.037, alta + 0.1], [0.027, alta + 0.17], [0.011, alta + 0.245], [0, alta + 0.29]], 41, 20);
++    };
++  }
++  function encender(t, shape) {
++    velas.fill(0);
++    const f = shape.ficha, c = view.cols, r = view.rows;
++    const sitios = [
++      [f ? f.x - 0.62 : -1.2, f ? f.y + f.h * 0.42 : r + 1.4, 0.62, 1.75],
++      [-1.15, r * 0.3, 0.44, 1.2],
++      [c * 0.5, -1.02, 0.52, 1.1],
++      [c + 1.05, r * 0.86, 0.34, 1.1],
++    ];
++    sitios.forEach(([x, y, alta, w], i) => {
++      const p = vec(x, y, shape.tapa.z + 0.002);
++      hardware(t, 'vela-' + alta, p, vela(alta), { basis: spin(i, 1.02) });
++      velas.set([p.x, p.y, p.z + alta + 0.42, w], i * 4);
++    });
++  }
+   function build(t, shape, hit) {
+     lighting = sample();
++    encender(t, shape);
+     home = locate(shape);
+     if (!home) return;
+     const { p, k } = home;
+@@ -388,6 +414,7 @@
+     position,
+     turn,
+     lathe,
++    velas,
+     get lighting() {
+       return lighting;
+     },
+--- a/services/patio-de-ceniza/relieve/materiales.js
++++ b/services/patio-de-ceniza/relieve/materiales.js
+@@ -193,6 +193,7 @@
+           if(kind==16&&relief.y==3.)local.z+=(.065+layer.r/255.)*p;
+         }
+         local.z+=cell.r*liftTiles;
++        if(mod(floor(layer.b/64.),2.)>.5)local.z-=.085;
+         vec3 data=floor(cell.gba*255.+.5);
+         float side=max(1.,mod(data.z,32.));
+         moon=vec4((fract(point.xy)+data.xy)/side-.5,cell.r,step(32.,data.z));
+@@ -309,6 +310,7 @@
+     uniform vec2 sunSlope;
+     uniform vec2 hour;
+     uniform vec4 lamp;
++    uniform vec4 velas[4];
+     uniform highp sampler2DShadow shadows;
+     uniform highp sampler2D blockers;
+     uniform float convergence;
+@@ -445,6 +447,15 @@
+         col+=hot*gain*(direct+.3)*(albedo*.87+vec3(.153,.098,.039))*focus;
+         col+=hot*gain*glare*(.38+shine*.62)*(1.+micro*.18);
+       }
++      for(int i=0;i<4;i++){
++        if(velas[i].w<=0.)continue;
++        vec3 v=velas[i].xyz-p; float r2=dot(v,v)/(velas[i].w*velas[i].w);
++        vec3 d=normalize(v);
++        float g=(.05+.42*dusk+.98*night)/(1.+1.35*r2+.35*r2*r2);
++        vec3 h=vec3(1.,.56,.21);
++        col+=h*g*(max(0.,dot(n,d))+.22)*(albedo*1.02+vec3(.09,.055,.022));
++        col+=h*g*pow(max(0.,dot(n,normalize(sight+d))),40.)*(.2+shine*.5);
++      }
+       if(hasFire&&all(greaterThanEqual(p.xy,vec2(0.)))&&all(lessThan(p.xy,tableSpan))){
+         vec4 field=texture(fire,p.xy/tableSpan);
+         if(field.r>.001){
+@@ -650,6 +661,14 @@
+         t=mix(t,lines.rgb,lines.a);
+       }
+       ${pigmentosVelada}
++      if(hall&&(kind==8||kind==11||kind==12)&&mod(floor(layer.b/64.),2.)>.5){
++        // El reverso de la losa. Pizarra fría con una estrella grabada.
++        vec2 q=abs(fract(tablePoint)-.5);
++        float rayo=min(q.x*(1.+q.y*30.)+q.y*.16,q.y*(1.+q.x*30.)+q.x*.16);
++        float estrella=1.-smoothstep(.014,.020,rayo+.0);
++        estrella*=1.-smoothstep(.10,.12,max(q.x,q.y));
++        t=t*vec3(.30,.34,.43)+vec3(.34,.265,.15)*estrella;
++      }
+       ${roomView ? 'if(kind>=51 || (relief.x>0.&&(kind==8||kind==11||kind==12))){if(landscape(t,n,L))return;}' : 'if(kind>=80){float shine; pixel=vec4(noble(n,L,normalize(eye),shine),1.);return;}'}
+       // La veta se corta en el propio sólido, antes de trazar los signos.
+       // La misma muestra cruza cara, cuarto de vuelta y cara vecina sin costura.
+@@ -1052,6 +1071,7 @@
+       'sunSlope',
+       'hour',
+       'lamp',
++      'velas[0]',
+       'hasFire',
+       'rocks',
+       'ripple',
+--- a/services/patio-de-ceniza/relieve/terrenos.js
++++ b/services/patio-de-ceniza/relieve/terrenos.js
+@@ -428,7 +428,7 @@
+       // hay debajo, pero conserva una referencia para entrar o salir.
+       const haze =
+           breaks(k, flags[k] & 3) |
+-          (rim ? 16 : guest && flags[k] & 3 && veiled ? 32 : 0),
++          (rim ? 16 : guest && flags[k] & 3 && veiled ? 32 : 0) | (guest && fog.has(k) ? 64 : 0),
+         tar = breaks(k, 64);
+       if (details[idx + 2] !== haze || details[idx + 3] !== tar) {
+         details[idx + 2] = haze;

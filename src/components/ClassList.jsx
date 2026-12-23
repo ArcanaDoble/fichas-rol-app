@@ -1,6 +1,8 @@
+import { refreshForgeEquipment } from '../utils/forgeEquipmentSync';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FreeParryEntry } from '../features/parry-free/FreeParryProvider';
 import PropTypes from 'prop-types';
-import { collection, doc, getDocs, setDoc, addDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import {
   FiChevronDown,
   FiArrowLeft,
@@ -36,8 +38,14 @@ import {
   Upload,
   ImageIcon,
   Dices,
+  Footprints,
+  Gauge,
+  Heart,
+  Brain,
   Zap,
   Map,
+  Shield,
+  Sparkles,
   Star,
   Lock,
 } from 'lucide-react';
@@ -55,14 +63,95 @@ import { uploadDataUrl } from '../utils/storage';
 import Sidebar, { MobileNav } from './Sidebar';
 import ProgressionView from './ProgressionView';
 import LoadoutView from './LoadoutView';
+import { sheetWeaponFormsChanged, transformSheetWeapon } from '../features/roguelite/ownedWeaponForms';
+import { useSheetWeaponTrick } from '../features/roguelite/useSheetWeaponTrick';
+import { commitCampaignWeaponFormSave } from '../features/roguelite/sheetWeaponTrickPersistence';
 import DeckBuilderView from './DeckBuilderView';
 import CardBuilder from './CardBuilder';
 import HexIcon from './HexIcon';
 import { RelicsView } from './RelicsView';
 import KarmaBar from './KarmaBar';
+import { LibraryCharacterCard } from './LibraryCharacterCard';
+import LoadingImage from './LoadingImage';
+import ActionDieSvg from './ActionDieSvg';
+import DiceSelector from './ActionDiceSelector';
+import { useCustomEquipmentImages, getCustomImage } from '../hooks/useCustomEquipmentImages';
+import { resolveEquipmentImage } from '../utils/equipmentImages';
+import './CampaignStats.css';
 import { isYuuzuName, KARMA_MIN, KARMA_MAX } from '../utils/karma';
+import {
+  createRogueliteProfileClass,
+  normalizeRogueliteProfileLevel,
+} from '../features/roguelite/profileClass';
+import {
+  activateWeaponSet,
+  createEquipmentTemplateId,
+  equipItemInSlot,
+  equipItemInWeaponSet,
+  materializeEquipmentInstances,
+  normalizeEquippedHandSlots,
+  normalizeRogueliteEquipmentPool,
+  reconcileEquippedItemsWithInventory,
+  resolveEquipmentHandsRequired,
+} from '../features/roguelite/equipmentPool';
+import { resolveRogueliteClassLevels } from '../features/roguelite/progression';
+import { resolveRogueliteTalentCatalog } from '../features/roguelite/talents';
+import {
+  CAMPAIGN_CHARACTER_SHEET_COLLECTION,
+  CAMPAIGN_SYSTEM_ID,
+  normalizeCampaignSheet,
+  switchCampaignPersonality,
+  validateCampaignSheet,
+} from '../features/campaign/characterSheet';
+import { CAMPAIGN_PERSONALITIES, resolveCampaignPersonality } from '../features/campaign/personalities';
+import { CampaignTokenArtwork } from '../features/campaign/CampaignTokenArtwork';
+import { getCampaignArtKey } from '../features/campaign/tokenAppearance';
+import { isCampaignCharacter } from '../features/campaign/roster';
+import CampaignTalentsView from '../features/campaign/CampaignTalentsView';
+import CampaignYermo from '../features/campaign/CampaignYermo';
+import {
+  applyCampaignProtectionRdChange,
+  equipCampaignProtection,
+  getCampaignEquipmentState,
+  removeCampaignEquipment,
+} from '../features/campaign/campaignEquipment';
+import {
+  getCampaignLoadoutTalentCatalog,
+  getCampaignTalentSlots,
+  setCampaignLoadoutTalentCatalog,
+  setCampaignLoadoutTalentSlots,
+} from '../features/campaign/campaignTalents';
+import {
+  createRogueliteActiveRun,
+  rebaseRogueliteActiveRun,
+  resolveRogueliteTemplateRevision,
+  updateRogueliteActiveRunFromProfile,
+} from '../features/roguelite/activeRun';
+import EditableTag from './EditableTag';
+import {
+  parseTag,
+  resolveClassAuthorTags,
+  resolvePersonalStatusTags,
+  serializeTag,
+} from '../utils/tags';
 
 const deepClone = (value) => JSON.parse(JSON.stringify(value));
+
+const releasePreparationEquipmentInstances = (value) => {
+  if (Array.isArray(value)) return value.map(releasePreparationEquipmentInstances);
+  if (!value || typeof value !== 'object') return value;
+
+  const released = Object.fromEntries(Object.entries(value).map(([key, entry]) => [
+    key,
+    releasePreparationEquipmentInstances(entry),
+  ]));
+  if (released.templateId || released.itemType || released._category) {
+    delete released.instanceId;
+    delete released.runItemId;
+    delete released.inventoryInstanceId;
+  }
+  return released;
+};
 
 // Utility to convert common tailwind colors to hex
 const TAILWIND_COLOR_MAP = {
@@ -301,24 +390,14 @@ const buildWeaponEntry = (weapon) => {
   const description = weapon.descripcion || weapon.description || '';
   const traits = joinTraits(weapon.rasgos || weapon.traits || '');
   const category = extractCategory(
-    [weapon.category, weapon.tipo, weapon.clase, weapon.origen, weapon.tipoDano],
+    [weapon.competence, weapon.competencia, weapon.category, weapon.tipo, weapon.clase],
     'Arma',
   );
 
   const consumption = convertNumericStringToIcons(
-    weapon.consumo || weapon.cost || '',
+    String(weapon.actionCost ?? weapon.consumo ?? weapon.cost ?? ''),
     '🟡',
     ['Consumo', 'Velocidad'],
-  );
-  const physicalLoad = convertNumericStringToIcons(
-    weapon.cargaFisica || weapon.carga || '',
-    '🔲',
-    ['Carga física', 'Carga fisica'],
-  );
-  const mentalLoad = convertNumericStringToIcons(
-    weapon.cargaMental || '',
-    '🧠',
-    ['Carga mental'],
   );
   const rarity = (weapon.rareza || weapon.rarity || '').toString().trim();
 
@@ -329,16 +408,18 @@ const buildWeaponEntry = (weapon) => {
     preview: description || traits || `${weapon.dano || ''} ${weapon.alcance || ''}`.trim(),
     origin: formatOrigin(weapon.fuente || weapon.source),
     payload: {
+      templateId: String(weapon.id || slugifyId(name) || name),
       name,
       category,
       damage: weapon.dano || weapon.damage || weapon.Dano || weapon.Damage || '',
       range: weapon.alcance || weapon.range || weapon.Alcance || weapon.Range || '',
       consumption,
-      physicalLoad,
-      mentalLoad,
       traits,
       rareza: rarity,
       description,
+      value: weapon.valor ?? weapon.value ?? '',
+      competence: weapon.competence ?? weapon.competencia ?? '',
+      handsRequired: resolveEquipmentHandsRequired(weapon),
     },
   };
 
@@ -360,37 +441,57 @@ const buildArmorEntry = (armor) => {
   const description = armor.descripcion || armor.description || '';
   const traits = joinTraits(armor.rasgos || armor.traits || '');
   const category = extractCategory(
-    [armor.tipo, armor.categoria, armor.category, armor.clase],
+    [armor.competence, armor.competencia, armor.tipo, armor.categoria, armor.category],
     'Armadura',
   );
-
-  const physicalLoad = convertNumericStringToIcons(
-    armor.cargaFisica || armor.carga || armor.peso || '',
-    '🔲',
-    ['Carga física', 'Carga fisica'],
-  );
-  const mentalLoad = convertNumericStringToIcons(
-    armor.cargaMental || '',
-    '🧠',
-    ['Carga mental'],
-  );
   const rarity = (armor.rareza || armor.rarity || '').toString().trim();
+  const defenseClass = armor.defenseClass ?? armor.cd ?? armor.defensa ?? armor.defense ?? '';
 
   return {
     id: armor.id || name,
     name,
     category,
-    preview: description || traits || `${armor.defensa || ''} ${armor.carga || ''}`.trim(),
+    preview: description || traits || (defenseClass ? `CD ${defenseClass}` : ''),
     origin: formatOrigin(armor.fuente || armor.source),
     payload: {
+      templateId: String(armor.id || slugifyId(name) || name),
       name,
       category,
-      defense: armor.defensa || armor.defense || armor.Defensa || armor.Defense || '',
-      physicalLoad,
-      mentalLoad,
+      defense: defenseClass,
+      defenseClass,
       traits,
       rareza: rarity,
       description,
+      value: armor.valor ?? armor.value ?? '',
+      competence: armor.competence ?? armor.competencia ?? '',
+    },
+  };
+};
+
+const buildAccessoryEntry = (accessory) => {
+  if (!accessory) return null;
+
+  const name = accessory.nombre || accessory.name || '';
+  if (!name) return null;
+
+  const description = accessory.descripcion || accessory.description || '';
+  const traits = joinTraits(accessory.rasgos || accessory.traits || '');
+  const rarity = (accessory.rareza || accessory.rarity || '').toString().trim();
+
+  return {
+    id: accessory.id || name,
+    name,
+    category: 'Accesorio',
+    preview: description || traits,
+    origin: formatOrigin(accessory.fuente || accessory.source),
+    payload: {
+      templateId: String(accessory.id || slugifyId(name) || name),
+      name,
+      category: 'Accesorio',
+      traits,
+      rareza: rarity,
+      description,
+      value: accessory.valor ?? accessory.value ?? '',
     },
   };
 };
@@ -417,12 +518,10 @@ const buildAbilityEntry = (ability) => {
   }
 
   const consumption = convertNumericStringToIcons(
-    ability.consumo || ability.cost || '',
+    String(ability.actionCost ?? ability.consumo ?? ability.cost ?? ''),
     '🟡',
     ['Consumo', 'Velocidad'],
   );
-  const body = convertNumericStringToIcons(ability.cuerpo || '', '🔲', ['Cuerpo']);
-  const mind = convertNumericStringToIcons(ability.mente || '', '🧠', ['Mente']);
   const trait = joinTraits(ability.rasgo || ability.etiqueta || ability.keyword || '');
   const rarity = (ability.rareza || ability.rarity || '').toString().trim();
 
@@ -435,16 +534,15 @@ const buildAbilityEntry = (ability) => {
     preview: description || meta,
     origin: formatOrigin(ability.fuente || ability.source),
     payload: {
+      templateId: String(ability.id || slugifyId(name) || name),
       name,
       category,
       damage: ability.dano || ability.damage || ability.Dano || ability.Damage || ability.daño || ability.Daño || ability.poder || ability.Poder || '',
       range: ability.alcance || ability.range || ability.Alcance || ability.Range || '',
       consumption,
-      body,
-      mind,
       trait: trait || traits,
       rareza: rarity,
-      description: meta ? `${description}${description ? '\n' : ''}${meta}` : description,
+      description,
     },
   };
 
@@ -470,6 +568,10 @@ const EditableField = ({
   textClassName = '',
   type = 'text',
   autoSelect = true,
+  onFocus = null,
+  onBlur = null,
+  style = {},
+  inputStyle = {},
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const inputRef = useRef(null);
@@ -486,24 +588,33 @@ const EditableField = ({
   const handleBlur = () => {
     setIsEditing(false);
     if (onCommit) onCommit();
+    if (onBlur) onBlur();
+  };
+
+  const handleFocus = () => {
+    setIsEditing(true);
+    if (onFocus) onFocus();
   };
 
   const handleKeyDown = (event) => {
     if (event.key === 'Enter' && !multiline) {
       event.preventDefault();
       setIsEditing(false);
+      if (onCommit) onCommit();
+      if (onBlur) onBlur();
     }
     if (event.key === 'Escape') {
       event.preventDefault();
       setIsEditing(false);
+      if (onBlur) onBlur();
     }
   };
 
   const baseInputClasses =
     'w-full bg-black/60 border border-slate-700/50 rounded px-2 py-1 text-sm text-slate-100 focus:outline-none focus:border-[#c8aa6e]/80 transition-all';
 
-  const displayValue = value && value.length > 0 ? value : placeholder;
-  const isPlaceholder = !value || value.length === 0;
+  const displayValue = value && value.toString().length > 0 ? value : placeholder;
+  const isPlaceholder = !value || value.toString().length === 0;
 
   return (
     <div className={`relative ${buttonClassName}`}>
@@ -517,6 +628,7 @@ const EditableField = ({
             onKeyDown={handleKeyDown}
             className={`${baseInputClasses} min-h-[120px] resize-y ${inputClassName}`}
             placeholder={placeholder}
+            style={inputStyle}
           />
         ) : (
           <input
@@ -528,13 +640,15 @@ const EditableField = ({
             onKeyDown={handleKeyDown}
             className={`${baseInputClasses} ${inputClassName}`}
             placeholder={placeholder}
+            style={inputStyle}
           />
         )
       ) : (
         <button
           type="button"
-          onClick={() => setIsEditing(true)}
+          onClick={handleFocus}
           className={`group inline-flex items-center gap-2 text-left transition hover:text-slate-100/90 ${displayClassName || 'w-full'}`}
+          style={style}
         >
           <span
             className={`${textClassName || ''
@@ -585,25 +699,7 @@ const ensureClassDefaults = (classItem) => {
     ...entry,
   }));
 
-  merged.classLevels = (merged.classLevels || []).map((level, index) => {
-    if (level && typeof level === 'object') {
-      return {
-        title: level.title || `Nivel ${index + 1} — Nuevo avance`,
-        description: level.description || '',
-        completed: Boolean(level.completed),
-        acquired: Boolean(level.acquired),
-        additionalFeatures: level.additionalFeatures || [],
-      };
-    }
-
-    return {
-      title: `Nivel ${index + 1} — Nuevo avance`,
-      description: typeof level === 'string' ? level : '',
-      completed: false,
-      acquired: false,
-      additionalFeatures: [],
-    };
-  });
+  merged.classLevels = resolveRogueliteClassLevels(merged);
   merged.rules = merged.rules || [];
 
   merged.equipment = {
@@ -813,6 +909,9 @@ const ensureClassDefaults = (classItem) => {
   });
 
   merged.tags = merged.tags || [];
+  merged.equippedItems = normalizeEquippedHandSlots(
+    merged.equippedItems || { mainHand: null, offHand: null, body: null },
+  );
 
   return merged;
 };
@@ -1401,76 +1500,10 @@ const EditableText = ({ value, onChange, className = '', multiline = false, plac
   );
 };
 
-const DiceSelector = ({ value, onChange }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const diceOptions = ['d4', 'd6', 'd8', 'd10', 'd12'];
-
-  return (
-    <div className="relative" ref={containerRef}>
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-center w-[60px] h-[60px] transition-transform hover:scale-110 focus:outline-none"
-      >
-        <img
-          src={`/dados/${value.toUpperCase()}.webp`}
-          alt={value}
-          className="w-full h-full object-contain drop-shadow-[0_0_5px_rgba(200,170,110,0.5)]"
-        />
-      </button>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-[#0f172a] border border-[#c8aa6e]/40 rounded-xl shadow-[0_0_15px_rgba(0,0,0,0.5)] z-50 p-2 grid grid-cols-5 gap-x-1 gap-y-0 w-[210px] backdrop-blur-md"
-          >
-            {diceOptions.map((dice) => {
-              const gridPos = {
-                'd4': 'col-start-1 row-start-1',
-                'd10': 'col-start-2 row-start-2',
-                'd6': 'col-start-3 row-start-1',
-                'd12': 'col-start-4 row-start-2',
-                'd8': 'col-start-5 row-start-1',
-              }[dice];
-
-              return (
-                <button
-                  key={dice}
-                  onClick={() => {
-                    onChange(dice);
-                    setIsOpen(false);
-                  }}
-                  className={`flex flex-col items-center justify-center p-1 rounded-lg transition-all duration-200 group ${gridPos} ${value === dice ? 'bg-[#c8aa6e]/20 border border-[#c8aa6e]/50' : 'hover:bg-[#c8aa6e]/10 border border-transparent'}`}
-                >
-                  <div className="w-8 h-8 mb-0.5 transition-transform group-hover:scale-110">
-                    <img src={`/dados/${dice.toUpperCase()}.webp`} alt={dice} className="w-full h-full object-contain" />
-                  </div>
-                  <span className={`text-[9px] font-bold uppercase tracking-tighter ${value === dice ? 'text-[#c8aa6e]' : 'text-slate-400 group-hover:text-[#c8aa6e]'}`}>
-                    {dice.toUpperCase()}
-                  </span>
-                </button>
-              );
-            })}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
+const parseCampaignSheetNumber = (value) => {
+  if (value === '') return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number >= 0 ? number : null;
 };
 
 const ClassList = ({
@@ -1478,15 +1511,16 @@ const ClassList = ({
   armas = [],
   armaduras = [],
   habilidades = [],
+  accesorios = [],
   glossary = [],
   rarityColorMap = {},
   readOnly = false,
   backButtonLabel = "Volver al menú",
   onLaunchMinigame,
   onLaunchDiceCalculator,
-  onLaunchSpeedSystem,
   onLaunchMinimap,
   onLaunchCanvas,
+  onLaunchCanvas3D,
   onLaunchBoard,
   title = "Lista de Clases",
   subtitle = "Gestiona el archivo de héroes. Personaliza los retratos y estados para tu próxima sesión.",
@@ -1498,14 +1532,27 @@ const ClassList = ({
   initialCharacterName = null,
   currentUserId = null,
   knownPlayers = [],
+  additionalLibrarySection = null,
+  primaryLibraryEnabled = true,
+  allowCreation = true,
 }) => {
   const [classes, setClasses] = useState([]);
+  const [isClassesLoading, setIsClassesLoading] = useState(true);
   const [isAutoOpening, setIsAutoOpening] = useState(!!initialCharacterName);
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('alphaAsc');
   const [selectedClass, setSelectedClass] = useState(null);
+  const [detailPersistence, setDetailPersistence] = useState(null);
+  const [campaignSheetState, setCampaignSheetState] = useState({
+    status: 'idle', characterId: null, saved: null, draft: null, error: null,
+  });
+  const [campaignSaveError, setCampaignSaveError] = useState('');
+  const [campaignSheetRetry, setCampaignSheetRetry] = useState(0);
+  const [isCampaignStatsEditing, setIsCampaignStatsEditing] = useState(false);
+  const isCampaignDetail = isPlayerMode
+    && isCampaignCharacter(selectedClass, { collectionPath, persistenceMode: detailPersistence?.mode });
   const [isMobile, setIsMobile] = useState(false);
   const [mobileActiveView, setMobileActiveView] = useState('list');
   const [activeDetailTab, setActiveDetailTab] = useState('overview');
@@ -1518,6 +1565,15 @@ const ClassList = ({
     avatar: { crop: { x: 0, y: 0 }, zoom: 1, refWidth: 300 },
   });
   const [isCropping, setIsCropping] = useState(false);
+  const portraitTabRef = useRef(null);
+  const portraitTriggerRef = useRef(null);
+  useEffect(() => {
+    if (!isCropping || !isCampaignDetail) return;
+    portraitTabRef.current?.focus({ preventScroll: true });
+    if (window.matchMedia?.('(max-width: 1023px)').matches) {
+      portraitTabRef.current?.scrollIntoView?.({ block: 'center' });
+    }
+  }, [isCropping, isCampaignDetail]);
 
   // Custom Cropper State
   const [isDragging, setIsDragging] = useState(false);
@@ -1528,6 +1584,15 @@ const ClassList = ({
   const imageRef = useRef(null);
 
   const [editingClass, setEditingClass] = useState(null);
+  const campaignParryTagIndex = isCampaignDetail
+    ? (editingClass?.tags || []).findIndex(tag => ['velocidad', 'parry', 'parry libre'].includes(parseTag(tag).name.toLowerCase().trim()))
+    : -1;
+  const campaignParryActor = {
+    name:editingClass?.name,
+    image:editingClass?.avatar || editingClass?.image || '',
+    characterId:String(editingClass?.id || selectedClass?.id || ''),
+  };
+  const hasLocalClassDraftRef = useRef(false);
   const [levelSliderLimit, setLevelSliderLimit] = useState(12);
   const [equipmentSearchTerms, setEquipmentSearchTerms] = useState({
     weapons: '',
@@ -1536,6 +1601,7 @@ const ClassList = ({
   });
   const [saveButtonState, setSaveButtonState] = useState('idle'); // 'idle', 'saving', 'success', 'error'
   const [isCreating, setIsCreating] = useState(false);
+  const isCreatingCharacter = isCreating && collectionPath === 'characters';
   const [statusEffectsConfig, setStatusEffectsConfig] = useState(DEFAULT_STATUS_EFFECTS);
   const [showStatusSelector, setShowStatusSelector] = useState(false);
   const [viewingStatusEffect, setViewingStatusEffect] = useState(null);
@@ -1564,14 +1630,75 @@ const ClassList = ({
     return JSON.stringify(editingClass) !== JSON.stringify(selectedClass);
   }, [editingClass, selectedClass]);
 
-  const equipmentCatalog = useMemo(
-    () => ({
-      weapons: (armas || []).map(buildWeaponEntry).filter(Boolean),
-      armor: (armaduras || []).map(buildArmorEntry).filter(Boolean),
-      abilities: (habilidades || []).map(buildAbilityEntry).filter(Boolean),
-    }),
-    [armas, armaduras, habilidades],
-  );
+  const hasCampaignUnsavedChanges = useMemo(() => (
+    isCampaignDetail
+    && campaignSheetState.status === 'ready'
+    && campaignSheetState.characterId === selectedClass?.id
+    && JSON.stringify(campaignSheetState.draft) !== JSON.stringify(campaignSheetState.saved)
+  ), [isCampaignDetail, campaignSheetState, selectedClass?.id]);
+
+  useEffect(() => {
+    if (!isCampaignDetail || !selectedClass?.id) {
+      setCampaignSheetState({ status: 'idle', characterId: null, saved: null, draft: null, error: null });
+      return undefined;
+    }
+
+    let active = true;
+    const characterId = String(selectedClass.id);
+    const identity = {
+      characterId,
+      owner: selectedClass.owner || currentUserId || '',
+      personalityId: resolveCampaignPersonality(selectedClass.name)?.id,
+    };
+    setCampaignSheetState({ status: 'loading', characterId, saved: null, draft: null, error: null });
+    getDoc(doc(db, CAMPAIGN_CHARACTER_SHEET_COLLECTION, characterId))
+      .then((snapshot) => {
+        if (!active) return;
+        const sheet = normalizeCampaignSheet(snapshot.exists() ? snapshot.data() : null, identity);
+        setCampaignSheetState({ status: 'ready', characterId, saved: sheet, draft: sheet, error: null });
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.error('Error loading campaign character sheet:', error);
+        setCampaignSheetState({ status: 'error', characterId, saved: null, draft: null, error });
+      });
+    return () => { active = false; };
+  }, [isCampaignDetail, selectedClass?.id, selectedClass?.owner, currentUserId, campaignSheetRetry]);
+
+  const [forgeCatalog, setForgeCatalog] = useState({});
+  useEffect(() => {
+    const stops = Object.entries({ weapons: 'weapons', armor: 'armors', abilities: 'abilities', accessories: 'accessories', objects: 'customItems' })
+      .map(([category, path]) => onSnapshot(collection(db, path), snapshot => {
+        const items = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.data().id || doc.id }));
+        setForgeCatalog(previous => ({ ...previous, [category]: items }));
+      }, error => console.error(`Error loading Forge ${category}:`, error)));
+    return () => stops.forEach(stop => stop?.());
+  }, []);
+  const equipmentCatalog = useMemo(() => {
+    const merge = (base, updates = []) => {
+      const map = new globalThis.Map((base || []).map(item => [String(item.id || item.name || item.nombre), item]));
+      updates.forEach(item => map.set(String(item.id || item.name || item.nombre), item));
+      return [...map.values()].filter(item => !item.deleted);
+    };
+    const build = (items, builder) => items.map(item => {
+      const entry = builder(item);
+      return entry ? { ...entry, payload: { ...item, ...entry.payload } } : null;
+    }).filter(Boolean);
+    return {
+      weapons: build(merge(armas, forgeCatalog.weapons), buildWeaponEntry),
+      armor: build(merge(armaduras, forgeCatalog.armor), buildArmorEntry),
+      abilities: build(merge(habilidades, forgeCatalog.abilities), buildAbilityEntry),
+      accessories: build(merge(accesorios, forgeCatalog.accessories), buildAccessoryEntry),
+      objects: (forgeCatalog.objects || []).filter(item => !item.deleted).map(item => ({
+        id: item.id, name: item.name || item.nombre, payload: { ...item, templateId: item.id, itemType: 'object', category: 'objects' },
+      })),
+    };
+  }, [armas, armaduras, habilidades, accesorios, forgeCatalog]);
+
+  useEffect(() => {
+    if (!isPlayerMode || detailPersistence?.mode === 'roguelite') return;
+    setEditingClass(previous => refreshForgeEquipment(previous, equipmentCatalog));
+  }, [equipmentCatalog, isPlayerMode, detailPersistence?.mode, selectedClass?.id, editingClass?.id]);
 
   const totalPhysicalLoad = useMemo(() => {
     if (!editingClass || !editingClass.equippedItems) return 0;
@@ -1612,6 +1739,7 @@ const ClassList = ({
     let isMounted = true;
 
     const fetchClasses = async () => {
+      setIsClassesLoading(true);
       try {
         let q;
         if (ownerFilter) {
@@ -1635,6 +1763,8 @@ const ClassList = ({
         }
       } catch (error) {
         console.error('Error al cargar las clases desde Firebase', error);
+      } finally {
+        if (isMounted) setIsClassesLoading(false);
       }
     };
 
@@ -1645,10 +1775,16 @@ const ClassList = ({
     };
   }, [collectionPath, ownerFilter]); // Added dependencies to refetch if props change
 
+  useEffect(() => {
+    if (!allowCreation || !primaryLibraryEnabled) {
+      setIsCreating(false);
+    }
+  }, [allowCreation, primaryLibraryEnabled]);
+
   // Auto-open a specific character when initialCharacterName is provided
   const hasAutoOpened = useRef(false);
   useEffect(() => {
-    if (!initialCharacterName || hasAutoOpened.current || classes.length === 0) return;
+    if (!initialCharacterName || hasAutoOpened.current || isClassesLoading) return;
 
     const targetClass = classes.find(c => c.name === initialCharacterName);
     if (targetClass) {
@@ -1660,7 +1796,7 @@ const ClassList = ({
       // If we finished loading but didn't find the character, just show the list
       setIsAutoOpening(false);
     }
-  }, [initialCharacterName, classes]);
+  }, [initialCharacterName, classes, isClassesLoading]);
 
   const highlightText = useCallback(
     (rawValue) => {
@@ -1819,6 +1955,10 @@ const ClassList = ({
 
   useEffect(() => {
     if (selectedClass) {
+      // La sincronización de una plantilla en preparación ya fusiona el
+      // borrador personal de forma explícita. No lo sustituyas después con el
+      // efecto genérico que inicializa una ficha recién abierta.
+      if (hasLocalClassDraftRef.current) return;
       const sanitized = ensureClassDefaults(selectedClass);
       setEditingClass(deepClone(sanitized));
       const targetLimit = Math.max(12, (sanitized.classLevels?.length || 0) + 2);
@@ -1828,11 +1968,15 @@ const ClassList = ({
     }
   }, [selectedClass]);
 
-  const openClassDetails = (classItem) => {
+  const openClassDetails = (classItem, persistence = null) => {
     setSaveStatus(null);
+    setCampaignSaveError('');
+    setIsCampaignStatsEditing(false);
+    setDetailPersistence(persistence);
     const sanitized = ensureClassDefaults(classItem);
     setSelectedClass(sanitized);
     setEditingClass(deepClone(sanitized));
+    hasLocalClassDraftRef.current = false;
     const targetLimit = Math.max(12, (sanitized.classLevels?.length || 0) + 2);
     setLevelSliderLimit(targetLimit);
     setActiveDetailTab('overview');
@@ -1843,27 +1987,110 @@ const ClassList = ({
 
   const closeClassDetails = () => {
     setSaveStatus(null);
+    setCampaignSaveError('');
+    setIsCampaignStatsEditing(false);
     setSelectedClass(null);
+    setDetailPersistence(null);
     setActiveDetailTab('overview');
     setEditingClass(null);
+    hasLocalClassDraftRef.current = false;
     if (isMobile) {
       setMobileActiveView('list');
     }
   };
 
-  const updateEditingClass = (mutator) => {
+  const getDetailDocumentRef = (classId) => {
+    if (Array.isArray(detailPersistence?.collectionPathSegments)) {
+      return doc(db, ...detailPersistence.collectionPathSegments, classId);
+    }
+    return doc(db, collectionPath, classId);
+  };
+
+  const getDetailCollectionLabel = () => (
+    detailPersistence?.collectionLabel || collectionPath
+  );
+
+  const updateEditingClass = (mutator, options = {}) => {
+    hasLocalClassDraftRef.current = true;
     setEditingClass((prev) => {
       if (!prev) return prev;
       const draft = deepClone(prev);
       mutator(draft);
+      if (options.notify && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('playerSheetSaved', {
+          detail: {
+            name: draft.name,
+            sheet: draft,
+            collection: getDetailCollectionLabel()
+          }
+        }));
+      }
       return draft;
     });
   };
+
+  const sheetWeaponTrick = useSheetWeaponTrick({
+    sheet: editingClass, enabled: !readOnly,
+    onPrepare: (weapon, formId) => {
+      const source = isCampaignDetail ? { ...editingClass, ...getCampaignEquipmentState(editingClass) } : editingClass;
+      const next = transformSheetWeapon(source, weapon, formId);
+      hasLocalClassDraftRef.current = true;
+      setEditingClass(next);
+    },
+  });
 
   // Funciones de actualización para campos editables
   const handleUpdateClassField = (field, value) => {
     updateEditingClass((draft) => {
       draft[field] = value;
+    });
+  };
+
+  const handleUpdateCampaignSheet = (nextSheet) => {
+    if (!isCampaignDetail || !selectedClass?.id) return;
+    setCampaignSaveError('');
+    setCampaignSheetState((previous) => {
+      if (previous.status !== 'ready' || previous.characterId !== String(selectedClass.id)) return previous;
+      return {
+        ...previous,
+        draft: normalizeCampaignSheet(nextSheet, {
+          characterId: selectedClass.id,
+          owner: selectedClass.owner || currentUserId || '',
+        }),
+      };
+    });
+  };
+
+  const handleSelectPersonality = (personality) => {
+    if (isCampaignDetail) {
+      if (campaignSheetState.status !== 'ready' || saveButtonState === 'saving' || readOnly) return;
+      if (campaignSheetState.draft.activePersonality === personality.id) return;
+      setCampaignSaveError('');
+      setCampaignSheetState((previous) => ({
+        ...previous,
+        draft: switchCampaignPersonality(previous.draft, personality.id, {
+          characterId: selectedClass.id,
+          owner: selectedClass.owner || currentUserId || '',
+        }),
+      }));
+    }
+    updateEditingClass((draft) => {
+      if (isCampaignDetail) {
+        const currentId = campaignSheetState.draft.activePersonality;
+        draft.personalityPortraits = {
+          ...draft.personalityPortraits,
+          [currentId]: {
+            image: draft.image || '',
+            avatar: draft.avatar || '',
+            portraitSource: draft.portraitSource || '',
+          },
+        };
+      }
+      const portrait = isCampaignDetail ? draft.personalityPortraits?.[personality.id] : null;
+      draft.image = portrait?.image || personality.src;
+      draft.avatar = portrait?.avatar || portrait?.image || personality.src;
+      draft.portraitSource = portrait?.portraitSource || portrait?.image || personality.src;
+      draft.name = personality.name;
     });
   };
 
@@ -1873,6 +2100,7 @@ const ClassList = ({
       if (!levels[levelIndex]) return;
       levels[levelIndex][field] = value;
       draft.classLevels = levels;
+      draft.rogueliteProgressionConfigured = true;
     });
   };
 
@@ -1923,23 +2151,37 @@ const ClassList = ({
     else if (category === 'objects') itemType = 'object';
     else if (category === 'accessories') itemType = 'accessory';
 
+    const supportsActionCost = category === 'weapons' || category === 'abilities';
+
     // Normalizar el item para asegurar que tiene todas las propiedades necesarias
     const normalized = {
+      ...(isCampaignDetail ? payload : {}),
+      templateId: createEquipmentTemplateId(payload, category),
       name: payload.name || payload.nombre || 'Item sin nombre',
       category: payload.category || 'General',
       itemType: itemType, // Campo nuevo para identificar el tipo de ítem
       damage: payload.damage || payload.dano || '',
       range: payload.range || payload.alcance || '',
-      consumption: payload.consumption || payload.consumo || '',
+      ...(supportsActionCost
+        ? {
+          actionCost: payload.actionCost ?? payload.consumption ?? payload.consumo ?? '',
+          consumption: payload.consumption || payload.consumo || '',
+        }
+        : {}),
       physicalLoad: payload.physicalLoad || payload.cargaFisica || '',
       mentalLoad: payload.mentalLoad || payload.cargaMental || '',
-      defense: payload.defense || payload.defensa || '',
+      defense: payload.defense ?? payload.defensa ?? '',
       traits: payload.traits || payload.rasgos || payload.trait || '',
       rareza: payload.rareza || payload.rarity || '',
       description: payload.description || payload.descripcion || '',
+      lore: payload.lore || payload.descripcionLore || payload.flavorText || payload.flavourText || '',
+      descripcionLore: payload.lore || payload.descripcionLore || payload.flavorText || payload.flavourText || '',
       body: payload.body || '',
       mind: payload.mind || '',
       icon: payload.icon || '',
+      ...(category === 'weapons' || payload.itemType === 'weapon'
+        ? { handsRequired: resolveEquipmentHandsRequired(payload) }
+        : {}),
     };
 
     updateEditingClass((draft) => {
@@ -1955,18 +2197,62 @@ const ClassList = ({
         draft.equipment[targetCategory] = [];
       }
 
-      draft.equipment[targetCategory].push(normalized);
+      // Cada alta representa una copia física. Dos dagas comparten plantilla,
+      // pero reciben identidades de instancia diferentes y pueden ocupar dos manos.
+      draft.equipment[targetCategory] = materializeEquipmentInstances([
+        ...draft.equipment[targetCategory],
+        normalized,
+      ], targetCategory);
+    });
+  };
+
+  const syncCampaignProtectionRd = (previousItems, nextItems) => {
+    if (!isCampaignDetail) return;
+    setCampaignSheetState((previous) => {
+      if (previous.status !== 'ready' || previous.characterId !== String(selectedClass?.id)) return previous;
+      const draft = applyCampaignProtectionRdChange(previous.draft, previousItems, nextItems);
+      return draft === previous.draft ? previous : { ...previous, draft };
     });
   };
 
   const handleRemoveEquipment = (index, category) => {
+    if (isCampaignDetail) {
+      const previous = getCampaignEquipmentState(editingClass);
+      const next = removeCampaignEquipment(editingClass, category, index);
+      syncCampaignProtectionRd(previous.equippedItems, next.equippedItems);
+    }
     updateEditingClass((draft) => {
+      if (isCampaignDetail) {
+        Object.assign(draft, removeCampaignEquipment(draft, category, index));
+        return;
+      }
       if (!draft.equipment || Array.isArray(draft.equipment)) return;
 
       if (category && draft.equipment[category]) {
         draft.equipment[category].splice(index, 1);
       }
     });
+  };
+
+  const handleReorderEquipment = (orderedEntries = []) => {
+    updateEditingClass((draft) => {
+      if (!draft.equipment || orderedEntries.length === 0) return;
+
+      if (Array.isArray(draft.equipment)) {
+        const reordered = orderedEntries
+          .map((entry) => draft.equipment[entry.index])
+          .filter(Boolean);
+        if (reordered.length === draft.equipment.length) {
+          draft.equipment = reordered;
+        }
+        return;
+      }
+
+      orderedEntries.forEach((entry, order) => {
+        const item = draft.equipment?.[entry.category]?.[entry.index];
+        if (item) item._inventoryOrder = order;
+      });
+    }, { notify: true });
   };
 
   const handleDeleteClass = async (classId) => {
@@ -1977,6 +2263,9 @@ const ClassList = ({
     }
 
     try {
+      if (collectionPath === 'characters') {
+        await deleteDoc(doc(db, CAMPAIGN_CHARACTER_SHEET_COLLECTION, classId));
+      }
       await deleteDoc(doc(db, collectionPath, classId));
       setClasses((prev) => prev.filter((c) => c.id !== classId));
 
@@ -2003,6 +2292,48 @@ const ClassList = ({
     });
   };
 
+  const handleUpdateTalentCatalog = (talentCatalog) => {
+    updateEditingClass((draft) => {
+      if (isCampaignDetail) {
+        const next = setCampaignLoadoutTalentCatalog(draft, talentCatalog);
+        draft.actionData = next.actionData;
+        draft.talents = next.talents;
+        return;
+      }
+      draft.talentCatalog = talentCatalog;
+      draft.roguelite = {
+        ...(draft.roguelite || {}),
+        talentCatalog: deepClone(talentCatalog),
+      };
+    });
+  };
+
+  const handleUpdateEquippedTalentIds = (equippedTalentIds) => {
+    updateEditingClass((draft) => {
+      if (isCampaignDetail) {
+        const next = setCampaignLoadoutTalentSlots(draft, equippedTalentIds);
+        draft.actionData = next.actionData;
+        draft.talents = next.talents;
+        return;
+      }
+      draft.equippedTalentIds = equippedTalentIds;
+      draft.talents = {
+        ...(draft.talents || {}),
+        slots: [...equippedTalentIds],
+      };
+    }, { notify: true });
+  };
+
+  const handleUpdateEquippedSkillIds = (equippedSkillIds) => {
+    updateEditingClass((draft) => {
+      draft.equippedSkillIds = equippedSkillIds;
+      draft.skills = {
+        ...(draft.skills || {}),
+        slots: [...equippedSkillIds],
+      };
+    }, { notify: true });
+  };
+
   const handleEquipmentSearchChange = (category, value) => {
     setEquipmentSearchTerms((prev) => ({ ...prev, [category]: value }));
   };
@@ -2024,17 +2355,19 @@ const ClassList = ({
             traits: payload.traits || payload.properties || '',
             rareza: payload.rareza || '',
             description: payload.description || '',
+            lore: payload.lore || payload.descripcionLore || payload.flavorText || payload.flavourText || '',
           };
         case 'armor':
           return {
             name: payload.name || 'Armadura sin nombre',
             category: payload.category || 'Armadura',
-            defense: payload.defense || '',
+            defense: payload.defense ?? '',
             physicalLoad: payload.physicalLoad || payload.weight || '',
             mentalLoad: payload.mentalLoad || '',
             traits: payload.traits || '',
             rareza: payload.rareza || '',
             description: payload.description || '',
+            lore: payload.lore || payload.descripcionLore || payload.flavorText || payload.flavourText || '',
           };
         case 'abilities':
         default:
@@ -2049,6 +2382,7 @@ const ClassList = ({
             trait: payload.trait || payload.traits || '',
             rareza: payload.rareza || '',
             description: payload.description || '',
+            lore: payload.lore || payload.descripcionLore || payload.flavorText || payload.flavourText || '',
           };
       }
     })();
@@ -2085,10 +2419,36 @@ const ClassList = ({
     });
   };
 
-  const handleUpdateEquipped = (slot, item) => {
+  const handleUpdateEquipped = (slot, item, options = {}) => {
+    if (isCampaignDetail && ['body', 'reinforcement'].includes(slot)) {
+      const previous = getCampaignEquipmentState(editingClass).equippedItems;
+      const next = equipCampaignProtection(previous, slot, item);
+      if (next === previous) return;
+      syncCampaignProtectionRd(previous, next);
+    }
     updateEditingClass((draft) => {
-      draft.equippedItems = draft.equippedItems || { mainHand: null, offHand: null, body: null };
-      draft.equippedItems[slot] = item;
+      if (isCampaignDetail) Object.assign(draft, getCampaignEquipmentState(draft));
+      const equippedItems = draft.equippedItems || { mainHand: null, offHand: null, body: null };
+
+      if (slot === 'activeWeaponSet') {
+        draft.equippedItems = activateWeaponSet(equippedItems, item);
+        return;
+      } else if (
+        (slot === 'mainHand' || slot === 'offHand')
+        && Number.isInteger(options.weaponSetIndex)
+      ) {
+        draft.equippedItems = equipItemInWeaponSet(
+          equippedItems,
+          options.weaponSetIndex,
+          slot,
+          item,
+        );
+        return;
+      }
+
+      draft.equippedItems = isCampaignDetail && ['body', 'reinforcement'].includes(slot)
+        ? equipCampaignProtection(equippedItems, slot, item)
+        : equipItemInSlot(equippedItems, slot, item);
     });
   };
 
@@ -2179,7 +2539,7 @@ const ClassList = ({
     });
   };
 
-  const handleSaveNewClass = async (newClass) => {
+  const handleSaveNewClass = async (newClass, initialCampaignSheet = null) => {
     try {
       let imageUrl = newClass.image;
       let avatarUrl = newClass.avatar;
@@ -2209,9 +2569,24 @@ const ClassList = ({
         owner: ownerFilter || newClass.owner || 'master',
       };
 
-      await setDoc(doc(db, collectionPath, newClass.id), classToSave);
+      if (collectionPath === 'characters') {
+        classToSave.systemId = CAMPAIGN_SYSTEM_ID;
+        const sheet = normalizeCampaignSheet(initialCampaignSheet, {
+          characterId: newClass.id,
+          owner: classToSave.owner,
+        });
+        const errors = validateCampaignSheet(sheet);
+        if (errors.length) throw new Error(errors[0]);
+        const batch = writeBatch(db);
+        batch.set(doc(db, collectionPath, newClass.id), pruneUndefined(classToSave));
+        batch.set(doc(db, CAMPAIGN_CHARACTER_SHEET_COLLECTION, newClass.id), sheet);
+        await batch.commit();
+      } else {
+        await setDoc(doc(db, collectionPath, newClass.id), classToSave);
+      }
       setClasses((prev) => [...prev, classToSave]);
       setIsCreating(false);
+      if (collectionPath === 'characters') openClassDetails(classToSave);
     } catch (error) {
       console.error("Error creating class:", error);
       throw error;
@@ -2254,6 +2629,7 @@ const ClassList = ({
       if (!levels[index]) return;
       levels[index][field] = value;
       draft.classLevels = levels;
+      draft.rogueliteProgressionConfigured = true;
     });
   };
 
@@ -2282,7 +2658,9 @@ const ClassList = ({
 
       // Contar cuántos niveles están marcados como acquired y actualizar el nivel actual
       const acquiredCount = levels.filter(l => l.acquired).length;
-      draft.level = acquiredCount;
+      draft.level = detailPersistence?.mode === 'roguelite'
+        ? normalizeRogueliteProfileLevel(acquiredCount)
+        : acquiredCount;
 
       draft.classLevels = levels;
     });
@@ -2294,16 +2672,26 @@ const ClassList = ({
       const levels = draft.classLevels || [];
       if (target > levels.length) {
         for (let i = levels.length; i < target; i += 1) {
+          const previousLevel = levels[i - 1] || {};
           levels.push({
             title: `Nivel ${i + 1} — Nuevo avance`,
             description: 'Describe el beneficio de este nivel.',
+            effects: [],
+            maxLife: previousLevel.maxLife ?? draft.maxLife ?? draft.roguelite?.maxLife ?? null,
+            movement: previousLevel.movement ?? draft.movement ?? draft.roguelite?.movement ?? null,
+            resourceMaximum: previousLevel.resourceMaximum
+              ?? draft.resource?.maximum
+              ?? draft.roguelite?.resource?.maximum
+              ?? null,
             completed: false,
+            acquired: false,
           });
         }
       } else if (target < levels.length) {
         levels.length = target;
       }
       draft.classLevels = levels;
+      draft.rogueliteProgressionConfigured = true;
     });
   };
 
@@ -2321,6 +2709,7 @@ const ClassList = ({
       const levels = draft.classLevels || [];
       levels.splice(index, 1);
       draft.classLevels = levels;
+      draft.rogueliteProgressionConfigured = true;
     });
   };
 
@@ -2389,12 +2778,172 @@ const ClassList = ({
     });
   };
 
+  const synchronizeMasterClassProfiles = async (classDefinition) => {
+    const classId = classDefinition?.id;
+    if (!classId) return;
+
+    const playersSnapshot = await getDocs(collection(db, 'players'));
+    const results = await Promise.allSettled(playersSnapshot.docs.map(async (playerDoc) => {
+      const playerId = playerDoc.id;
+      const profilesSnapshot = await getDocs(collection(
+        db,
+        'players',
+        playerId,
+        'rogueliteClasses',
+      ));
+      const matchingProfile = profilesSnapshot.docs.find((profileDoc) => profileDoc.id === classId);
+      if (!matchingProfile) return;
+
+      const storedProfile = matchingProfile.data() || {};
+      if (storedProfile.activeRun?.status !== 'active') return;
+
+      const baseProfile = createRogueliteProfileClass(
+        classDefinition,
+        { ...storedProfile, activeRun: null },
+        playerId,
+      );
+      const nextActiveRun = rebaseRogueliteActiveRun(storedProfile.activeRun, baseProfile);
+      await setDoc(doc(db, 'players', playerId, 'rogueliteClasses', classId), {
+        appliedTemplateRevision: resolveRogueliteTemplateRevision(classDefinition),
+        activeRun: nextActiveRun,
+      }, { merge: true });
+    }));
+
+    const failures = results.filter((result) => result.status === 'rejected');
+    if (failures.length > 0) {
+      console.error('No se pudieron actualizar todos los perfiles de la clase:', failures);
+      throw new Error(`No se pudieron actualizar ${failures.length} perfiles personales.`);
+    }
+  };
+
+  const syncOpenClassDetails = useCallback((nextClasses = []) => {
+    if (detailPersistence?.mode !== 'roguelite' || !selectedClass?.id) return;
+
+    const nextClass = nextClasses.find((classItem) => classItem.id === selectedClass.id);
+    if (!nextClass) return;
+
+    const sanitized = ensureClassDefaults(nextClass);
+    if (JSON.stringify(sanitized) === JSON.stringify(selectedClass)) return;
+
+    // Antes de iniciar una aventura, la pool maestra sigue siendo viva. Si el
+    // jugador ya estaba preparando su equipo no descartamos ese borrador:
+    // incorporamos la nueva plantilla y conservamos únicamente su estado
+    // personal, reconciliando las manos contra la pool recién recibida.
+    if (hasLocalClassDraftRef.current && editingClass?.activeRun?.status !== 'active') {
+      setSelectedClass(sanitized);
+      setEditingClass((currentDraft) => {
+        if (!currentDraft || currentDraft.activeRun?.status === 'active') return currentDraft;
+        return ensureClassDefaults({
+          ...sanitized,
+          level: currentDraft.level,
+          rating: currentDraft.rating,
+          attributes: deepClone(currentDraft.attributes),
+          stats: deepClone(currentDraft.stats),
+          equippedItems: reconcileEquippedItemsWithInventory(
+            releasePreparationEquipmentInstances(currentDraft.equippedItems || {}),
+            sanitized.equipment || {},
+          ),
+          equippedTalentIds: deepClone(currentDraft.equippedTalentIds || []),
+          equippedSkillIds: deepClone(currentDraft.equippedSkillIds || []),
+          storeItems: deepClone(currentDraft.storeItems || []),
+          money: currentDraft.money,
+          personalStatusTags: deepClone(currentDraft.personalStatusTags || []),
+          inspiration: deepClone(currentDraft.inspiration || sanitized.inspiration || []),
+        });
+      });
+      const targetLimit = Math.max(12, (sanitized.classLevels?.length || 0) + 2);
+      setLevelSliderLimit(targetLimit);
+      return;
+    }
+
+    // Una run activa o un borrador ajeno a la preparación nunca se sobrescribe
+    // con la plantilla: sus cambios llegan por el documento personal de la run.
+    if (hasLocalClassDraftRef.current) return;
+
+    setSelectedClass(sanitized);
+    setEditingClass(deepClone(sanitized));
+    hasLocalClassDraftRef.current = false;
+    const targetLimit = Math.max(12, (sanitized.classLevels?.length || 0) + 2);
+    setLevelSliderLimit(targetLimit);
+  }, [detailPersistence?.mode, editingClass, selectedClass]);
+
   const handleSaveChanges = async () => {
     if (!editingClass) return;
 
     setSaveButtonState('saving');
+    setCampaignSaveError('');
 
     try {
+      if (isCampaignDetail) {
+        if (campaignSheetState.status !== 'ready' || campaignSheetState.characterId !== String(selectedClass?.id)) {
+          throw new Error('La ficha de Campaña aún no está disponible. Vuelve a abrirla e inténtalo de nuevo.');
+        }
+
+        const identity = {
+          characterId: selectedClass.id,
+          owner: selectedClass.owner || currentUserId || '',
+        };
+        const campaignSheet = normalizeCampaignSheet(campaignSheetState.draft, identity);
+        const sheetErrors = validateCampaignSheet(campaignSheet);
+        if (sheetErrors.length > 0) throw new Error(sheetErrors[0]);
+
+        const legacyChanged = hasUnsavedChanges;
+        const campaignChanged = hasCampaignUnsavedChanges;
+        if (!legacyChanged && !campaignChanged) {
+          setSaveButtonState('idle');
+          return;
+        }
+
+        const batch = writeBatch(db);
+        const writes = [];
+        let savedCharacter = null;
+        if (legacyChanged) {
+          savedCharacter = ensureClassDefaults(editingClass);
+          savedCharacter.systemId = CAMPAIGN_SYSTEM_ID;
+          savedCharacter.id = String(selectedClass.id);
+          savedCharacter.image = normalizeImageValue(savedCharacter.image);
+          batch.set(getDetailDocumentRef(savedCharacter.id), pruneUndefined(savedCharacter), { merge: true });
+          writes.push({ ref: getDetailDocumentRef(savedCharacter.id), value: pruneUndefined(savedCharacter) });
+        }
+        if (campaignChanged) {
+          writes.push({ ref: doc(db, CAMPAIGN_CHARACTER_SHEET_COLLECTION, String(selectedClass.id)), value: campaignSheet });
+          batch.set(
+            doc(db, CAMPAIGN_CHARACTER_SHEET_COLLECTION, String(selectedClass.id)),
+            campaignSheet,
+            { merge: true },
+          );
+        }
+        if (sheetWeaponFormsChanged(selectedClass, editingClass)) {
+          await commitCampaignWeaponFormSave({ character: { ...savedCharacter, campaignSheet }, writes,
+            catalogs: { armas, armaduras, habilidades, accesorios } });
+        } else await batch.commit();
+
+        if (savedCharacter) {
+          setClasses((previous) => previous.map((entry) => (
+            entry.id === savedCharacter.id ? savedCharacter : entry
+          )));
+          setSelectedClass(savedCharacter);
+          setEditingClass(deepClone(savedCharacter));
+          hasLocalClassDraftRef.current = false;
+          window.dispatchEvent(new CustomEvent('playerSheetSaved', {
+            detail: { name: savedCharacter.name, sheet: { ...savedCharacter, profileType: 'campaignCharacter', campaignSheet }, collection: collectionPath, preserveTokenState: !campaignChanged },
+          }));
+        }
+        if (campaignChanged) {
+          if (!savedCharacter) window.dispatchEvent(new CustomEvent('playerSheetSaved', {
+            detail: { name: editingClass.name, sheet: { ...editingClass, profileType: 'campaignCharacter', campaignSheet }, collection: collectionPath },
+          }));
+          setCampaignSheetState((previous) => ({
+            ...previous,
+            saved: campaignSheet,
+            draft: campaignSheet,
+          }));
+        }
+        setSaveButtonState('success');
+        setTimeout(() => setSaveButtonState('idle'), 2000);
+        return;
+      }
+
       // Preparar datos para Firebase
       const sanitized = ensureClassDefaults(editingClass);
       let classId = sanitized.id?.toString().trim();
@@ -2416,10 +2965,58 @@ const ClassList = ({
 
       // Asegurar que cleanedData tenga el id
       cleanedData.id = classId;
+      if (detailPersistence?.mode === 'roguelite') {
+        cleanedData.templateId = selectedClass?.templateId || classId;
+        cleanedData.owner = currentUserId || cleanedData.owner || '';
+        cleanedData.profileType = 'rogueliteClass';
+        cleanedData.level = normalizeRogueliteProfileLevel(cleanedData.level);
+        cleanedData.personalStatusTags = resolvePersonalStatusTags(
+          cleanedData.tags,
+          statusEffectsConfig,
+        );
+        if (cleanedData.activeRun?.status === 'active') {
+          cleanedData.activeRun = updateRogueliteActiveRunFromProfile(cleanedData);
+        }
+      } else if (!isPlayerMode) {
+        const previousTemplateRevision = Math.max(
+          1,
+          Math.trunc(Number(selectedClass?.templateRevision || cleanedData.templateRevision) || 1),
+        );
+        cleanedData.templateRevision = selectedClass?.id
+          ? previousTemplateRevision + 1
+          : previousTemplateRevision;
+        cleanedData.templateUpdatedAt = Date.now();
+        cleanedData.classTags = resolveClassAuthorTags(
+          cleanedData.tags,
+          statusEffectsConfig,
+        );
+        cleanedData.talentCatalog = resolveRogueliteTalentCatalog(cleanedData);
+        cleanedData.roguelite = {
+          ...(cleanedData.roguelite || {}),
+          talentCatalog: deepClone(cleanedData.talentCatalog),
+        };
+      }
 
       // Guardar en Firebase con timeout extendido para evitar espera indefinida
       // Si Firebase está saturado (resource-exhausted), esto fallará después de 20s
-      const savePromise = setDoc(doc(db, collectionPath, classId), cleanedData, { merge: true });
+      const persistenceData = detailPersistence?.mode === 'roguelite'
+        ? (() => {
+          const personalData = { ...cleanedData };
+          delete personalData.talentCatalog;
+          delete personalData.classEquipmentPool;
+          delete personalData.equipment;
+          delete personalData.startingEquipmentPool;
+          delete personalData.templateUpdateAvailable;
+          delete personalData.templateSyncStatus;
+          delete personalData.hasActiveRun;
+          if (personalData.roguelite) {
+            personalData.roguelite = { ...personalData.roguelite };
+            delete personalData.roguelite.talentCatalog;
+          }
+          return personalData;
+        })()
+        : cleanedData;
+      const savePromise = setDoc(getDetailDocumentRef(classId), persistenceData, { merge: true });
       const timeoutPromise = new Promise((_, reject) =>
         setTimeout(() => reject(new Error('Firebase está saturado o la conexión es lenta (Timeout 20s)')), 20000)
       );
@@ -2435,22 +3032,29 @@ const ClassList = ({
         throw saveError;
       }
 
+      if (detailPersistence?.mode !== 'roguelite' && !isPlayerMode) {
+        await synchronizeMasterClassProfiles(cleanedData);
+      }
+
       // Usar cleanedData para el estado local para que coincida exactamente con lo guardado
       const savedData = ensureClassDefaults(cleanedData);
 
       // Actualizar el estado principal de clases
-      setClasses((prevClasses) => {
-        const exists = prevClasses.some((c) => c.id === classId);
-        if (exists) {
-          return prevClasses.map((c) => (c.id === classId ? savedData : c));
-        }
-        return [...prevClasses, savedData];
-      });
+      if (detailPersistence?.updateMainLibrary !== false) {
+        setClasses((prevClasses) => {
+          const exists = prevClasses.some((c) => c.id === classId);
+          if (exists) {
+            return prevClasses.map((c) => (c.id === classId ? savedData : c));
+          }
+          return [...prevClasses, savedData];
+        });
+      }
 
       // Actualizar selectedClass y editingClass con los mismos datos
       // para que hasUnsavedChanges sea false
       setSelectedClass(savedData);
       setEditingClass(deepClone(savedData));
+      hasLocalClassDraftRef.current = false;
 
       // Notificar a toda la aplicación que se ha guardado una ficha
       // Esto permite que el Canvas se sincronice en tiempo real
@@ -2458,7 +3062,7 @@ const ClassList = ({
         detail: {
           name: savedData.name,
           sheet: savedData,
-          collection: collectionPath
+          collection: getDetailCollectionLabel()
         }
       }));
 
@@ -2467,6 +3071,7 @@ const ClassList = ({
       setTimeout(() => setSaveButtonState('idle'), 2000);
     } catch (error) {
       console.error('Error final en handleSaveChanges:', error);
+      if (isCampaignDetail) setCampaignSaveError(error.message || 'No se pudo guardar la ficha de Campaña.');
       setSaveButtonState('error');
       // No reseteamos a idle inmediatamente para que el usuario vea el error
       setTimeout(() => setSaveButtonState('idle'), 4000);
@@ -2478,6 +3083,7 @@ const ClassList = ({
     if (selectedClass) {
       const reset = ensureClassDefaults(selectedClass);
       setEditingClass(deepClone(reset));
+      hasLocalClassDraftRef.current = false;
       const targetLimit = Math.max(levelSliderLimit, (reset.classLevels?.length || 0) + 2);
       setLevelSliderLimit(targetLimit);
     }
@@ -3376,6 +3982,9 @@ const ClassList = ({
   }, [classes, searchTerm, sortBy]);
 
   const handleStartPortraitEdit = (dndClass) => {
+    if (selectedClass?.id !== dndClass.id) {
+      openClassDetails(dndClass);
+    }
     setCropperState({
       classId: dndClass.id,
       imageSrc: dndClass.portraitSource || dndClass.image || dndClass.avatar || '',
@@ -3520,6 +4129,7 @@ const ClassList = ({
 
   const handleCropCancel = () => {
     setIsCropping(false);
+    if (isCampaignDetail) portraitTriggerRef.current?.focus();
     setCropperState({
       classId: null,
       imageSrc: '',
@@ -3539,11 +4149,14 @@ const ClassList = ({
     try {
       setSaveStatus(null);
 
-      const storagePrefix = collectionPath === 'classes' ? 'class' : 'character';
+      const storagePrefix = detailPersistence?.storagePrefix
+        || (collectionPath === 'classes' ? 'class' : 'character');
+      const personalityId = isCampaignDetail ? campaignSheetState.draft?.activePersonality : null;
+      const portraitId = personalityId ? `${classId}-${personalityId}` : classId;
 
       // 0. If it's a new upload, save the RAW source first
       if (cropperState.isNewUpload && cropperState.imageSrc.startsWith('data:')) {
-        const sourcePath = `${storagePrefix}-sources/${classId}`;
+        const sourcePath = `${storagePrefix}-sources/${portraitId}`;
         const sourceUrl = await uploadDataUrl(cropperState.imageSrc, sourcePath);
         updates.portraitSource = sourceUrl;
         hasUpdates = true;
@@ -3552,7 +4165,7 @@ const ClassList = ({
       // 1. Process Main Card Image
       const cardDataUrl = await generateCustomImage('CARD');
       if (cardDataUrl) {
-        const filePath = `${storagePrefix}-images/${classId}`;
+        const filePath = `${storagePrefix}-images/${portraitId}`;
         const url = await uploadDataUrl(cardDataUrl, filePath);
         updates.image = normalizeImageValue(url);
         hasUpdates = true;
@@ -3561,19 +4174,37 @@ const ClassList = ({
       // 2. Process Avatar Image
       const avatarDataUrl = await generateCustomImage('AVATAR');
       if (avatarDataUrl) {
-        const filePath = `${storagePrefix}-avatars/${classId}`;
+        const filePath = `${storagePrefix}-avatars/${portraitId}`;
         const url = await uploadDataUrl(avatarDataUrl, filePath);
         updates.avatar = normalizeImageValue(url);
         hasUpdates = true;
       }
 
       if (hasUpdates) {
-        await setDoc(doc(db, collectionPath, classId), updates, { merge: true });
+        let persistedUpdates = updates;
+        if (personalityId) {
+          updates.personalityPortraits = {
+            ...editingClass.personalityPortraits,
+            [personalityId]: {
+              image: updates.image || editingClass.image || '',
+              avatar: updates.avatar || editingClass.avatar || '',
+              portraitSource: updates.portraitSource || editingClass.portraitSource || '',
+            },
+          };
+          // A portrait edit must not change the saved active personality when
+          // the user has only switched to another profile in the local draft.
+          if (campaignSheetState.saved?.activePersonality !== personalityId) {
+            persistedUpdates = { personalityPortraits: updates.personalityPortraits };
+          }
+        }
+        await setDoc(getDetailDocumentRef(classId), persistedUpdates, { merge: true });
 
-        setClasses((prev) => prev.map((c) => c.id === classId ? { ...c, ...updates } : c));
+        if (detailPersistence?.updateMainLibrary !== false) {
+          setClasses((prev) => prev.map((c) => c.id === classId ? { ...c, ...persistedUpdates } : c));
+        }
 
         if (selectedClass?.id === classId) {
-          setSelectedClass((prev) => ({ ...prev, ...updates }));
+          setSelectedClass((prev) => ({ ...prev, ...persistedUpdates }));
         }
         if (editingClass?.id === classId) {
           setEditingClass((prev) => ({ ...prev, ...updates }));
@@ -3600,6 +4231,34 @@ const ClassList = ({
       return null;
     }
 
+    const isRoguelitePlayerClass = detailPersistence?.mode === 'roguelite';
+    const isRogueliteClassSummary = isRoguelitePlayerClass || !isPlayerMode;
+    const campaignSheetReady = isCampaignDetail
+      && campaignSheetState.status === 'ready'
+      && campaignSheetState.characterId === String(editingClass.id);
+    const campaignSheet = campaignSheetReady ? campaignSheetState.draft : null;
+    const tokenArtKey = getCampaignArtKey(campaignSheet?.activePersonality, editingClass.name);
+
+    const updateMasterRogueliteField = (field, value) => {
+      updateEditingClass((draft) => {
+        draft[field] = value;
+        draft.roguelite = { ...(draft.roguelite || {}), [field]: value };
+      });
+    };
+
+    const updateMasterRogueliteResource = (field, value) => {
+      updateEditingClass((draft) => {
+        if (isCampaignDetail) {
+          draft.talents = { ...(draft.talents || {}), [field === 'name' ? 'title' : field]: value };
+          return;
+        }
+        const resource = { ...(draft.roguelite?.resource || {}), ...(draft.resource || {}) };
+        resource[field] = value;
+        draft.resource = resource;
+        draft.roguelite = { ...(draft.roguelite || {}), resource: { ...resource } };
+      });
+    };
+
     // Mapping editingClass to the structure expected by the new design
     const dndClass = {
       name: editingClass.name,
@@ -3623,7 +4282,18 @@ const ClassList = ({
       })) : []),
       actionData: editingClass.actionData,
       equipment: editingClass.equipment || [],
+      classEquipmentPool: editingClass.classEquipmentPool || null,
       talents: editingClass.talents || {},
+      resource: isCampaignDetail ? {
+        ...editingClass.talents,
+        name: editingClass.talents?.title || '',
+      } : editingClass.resource || editingClass.roguelite?.resource || {},
+      talentCatalog: isCampaignDetail ? getCampaignLoadoutTalentCatalog(editingClass) : resolveRogueliteTalentCatalog(editingClass),
+      equippedTalentIds: isCampaignDetail ? getCampaignTalentSlots(editingClass).map((talent) => talent?.id || null) : editingClass.equippedTalentIds || [],
+      equippedSkillIds: editingClass.equippedSkillIds || (isCampaignDetail ? editingClass.skills?.slots : null) || [],
+      activeRun: editingClass.activeRun || null,
+      hasActiveRun: Boolean(editingClass.hasActiveRun || (editingClass.activeRun && editingClass.activeRun.status === 'active')),
+      owner: editingClass.owner || currentUserId || '',
       summary: editingClass.summary || {},
       equippedItems: editingClass.equippedItems || { mainHand: null, offHand: null, body: null },
       storeItems: editingClass.storeItems || [],
@@ -3646,7 +4316,13 @@ const ClassList = ({
 
                 {/* Capa 2: Imagen del campeón desenfocada */}
                 {dndClass.image && (
-                  <img src={dndClass.image} className="w-full h-full object-cover opacity-40 blur-sm" alt="" />
+                  <LoadingImage
+                    src={dndClass.image}
+                    alt=""
+                    imageClassName="h-full w-full object-cover opacity-40 blur-sm"
+                    skeletonClassName="bg-[#09090b]"
+                    showFailureFallback={false}
+                  />
                 )}
 
                 {/* Capa 3: Gradiente lateral para que el texto se lea mejor */}
@@ -3659,27 +4335,29 @@ const ClassList = ({
               <div className="relative z-20 flex flex-col lg:flex-row min-h-full items-center justify-start lg:justify-center p-4 pt-16 md:p-8 lg:p-16 gap-6 md:gap-12 lg:gap-24 pb-20 md:pb-8">
                 {/* Left: Character Card Presentation / Portrait Editor */}
                 <div className="relative w-full max-w-[280px] md:max-w-sm lg:max-w-md shrink-0 flex flex-col gap-0">
-                  <div className={`relative group w-full perspective-1000 ${!isCropping ? 'aspect-[2/3]' : ''}`}>
+                  <div className={`relative group w-full perspective-1000 ${!(isCropping && !isRoguelitePlayerClass) ? 'aspect-[2/3]' : ''}`}>
                     <div className="relative w-full h-full transition-transform duration-700">
 
-                      {isCropping ? (
+                      {isCropping && !isRoguelitePlayerClass ? (
                         <div className="space-y-6 h-full flex flex-col">
                           {/* MODE TABS */}
                           <div className="flex gap-2">
-                            <button
-                              onClick={() => setCropperState(prev => ({ ...prev, activeMode: 'CARD' }))}
-                              className={`flex-1 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded border transition-colors ${cropperState.activeMode === 'CARD' ? 'bg-[#c8aa6e] text-[#0b1120] border-[#c8aa6e]' : 'bg-[#0b1120] text-slate-500 border-slate-800 hover:border-slate-600'}`}
-                            >
-                              <LayoutTemplate className="w-3 h-3" /> Portada
-                            </button>
-                            <button
-                              onClick={() => setCropperState(prev => ({ ...prev, activeMode: 'AVATAR' }))}
-                              className={`flex-1 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded border transition-colors ${cropperState.activeMode === 'AVATAR' ? 'bg-[#c8aa6e] text-[#0b1120] border-[#c8aa6e]' : 'bg-[#0b1120] text-slate-500 border-slate-800 hover:border-slate-600'}`}
-                            >
-                              <CircleUser className="w-3 h-3" /> Avatar
-                            </button>
+                            {[
+                              ['CARD', 'Portada', LayoutTemplate], ['AVATAR', 'Avatar', CircleUser],
+                              ...(isCampaignDetail ? [['TOKEN', 'Token', Footprints]] : []),
+                            ].map(([mode, label, Icon]) => (
+                              <button type="button" key={mode} ref={mode === 'CARD' ? portraitTabRef : undefined} aria-pressed={cropperState.activeMode === mode}
+                                disabled={mode === 'TOKEN' && (!campaignSheetReady || readOnly)}
+                                onClick={() => setCropperState(prev => ({ ...prev, activeMode: mode }))}
+                                className={`flex-1 py-1 text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded border transition-colors disabled:opacity-50 ${isCampaignDetail ? 'min-h-[44px]' : ''} ${cropperState.activeMode === mode ? 'bg-[#c8aa6e] text-[#0b1120] border-[#c8aa6e]' : 'bg-[#0b1120] text-slate-400 border-slate-800 hover:border-slate-600'}`}>
+                                <Icon className="w-3 h-3" aria-hidden="true" /> {label}
+                              </button>
+                            ))}
                           </div>
-
+                          {isCampaignDetail && cropperState.activeMode === 'TOKEN' ? (
+                            <CampaignTokenArtwork key={`${editingClass.id}/${tokenArtKey}`}
+                              character={editingClass} artKey={tokenArtKey} onClose={handleCropCancel} />
+                          ) : <>
                           {/* EDITOR CONTAINER */}
                           <div
                             className={`relative w-full bg-[#0b1120] rounded-sm border border-slate-800 overflow-hidden shadow-2xl group ring-1 ring-slate-700 transition-all duration-300 ${cropperState.activeMode === 'CARD' ? 'aspect-[2/3]' : 'aspect-square max-w-[300px] mx-auto flex-1'}`}
@@ -3773,7 +4451,26 @@ const ClassList = ({
                                   </button>
                                 </div>
                               </div>
-                            ) : null}
+                            ) : (
+                              <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[#0b1120] px-6 text-center">
+                                <FiImage className="h-12 w-12 text-slate-700" />
+                                <div>
+                                  <p className="font-['Cinzel'] text-xs font-bold uppercase tracking-[0.16em] text-slate-300">
+                                    Sin imagen de origen
+                                  </p>
+                                  <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+                                    Selecciona una imagen para ajustar por separado la portada y el avatar.
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => fileInputRef.current?.click()}
+                                  className="border border-[#c8aa6e]/45 bg-[#c8aa6e]/10 px-4 py-2 font-['Cinzel'] text-[10px] font-bold uppercase tracking-[0.14em] text-[#c8aa6e] transition-colors hover:border-[#c8aa6e] hover:bg-[#c8aa6e]/15"
+                                >
+                                  Seleccionar imagen
+                                </button>
+                              </div>
+                            )}
                           </div>
 
                           {/* ZOOM & ACTIONS */}
@@ -3834,6 +4531,7 @@ const ClassList = ({
                               </button>
                             </div>
                           </div>
+                          </>}
                         </div>
                       ) : (
                         <>
@@ -3841,7 +4539,12 @@ const ClassList = ({
                           <div className="absolute -inset-6 bg-[#c8aa6e] rounded-full opacity-20 blur-[50px] group-hover:opacity-30 transition-opacity"></div>
                           <div className="absolute inset-0 z-10 rounded-xl overflow-hidden border-[3px] border-[#785a28] bg-[#1a1b26] shadow-2xl transition-transform duration-700 transform group-hover:scale-[1.02] group-hover:rotate-y-12">
                             {dndClass.image ? (
-                              <img src={dndClass.image} alt={dndClass.name} className="w-full h-full object-cover" />
+                              <LoadingImage
+                                src={dndClass.image}
+                                alt={dndClass.name}
+                                imageClassName="h-full w-full object-cover"
+                                skeletonClassName="bg-[#1a1b26]"
+                              />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center bg-[#1a1b26] text-slate-700">
                                 <FiImage className="h-24 w-24 opacity-20" />
@@ -3849,17 +4552,29 @@ const ClassList = ({
                             )}
 
                             <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#0b1120] via-[#0b1120]/90 to-transparent p-6 pt-16">
-                              <EditableText
-                                value={dndClass.name}
-                                onChange={(val) => handleUpdateClassField('name', val)}
-                                className="text-3xl font-['Cinzel'] text-center text-[#f0e6d2] drop-shadow-lg mb-1 block"
-                              />
+                              {isRoguelitePlayerClass ? (
+                                <div className="text-3xl font-['Cinzel'] text-center text-[#f0e6d2] drop-shadow-lg mb-1 block">
+                                  {dndClass.name}
+                                </div>
+                              ) : (
+                                <EditableText
+                                  value={dndClass.name}
+                                  onChange={(val) => handleUpdateClassField('name', val)}
+                                  className="text-3xl font-['Cinzel'] text-center text-[#f0e6d2] drop-shadow-lg mb-1 block"
+                                />
+                              )}
                               <div className="h-[1px] w-1/2 mx-auto bg-gradient-to-r from-transparent via-[#c8aa6e] to-transparent mb-3"></div>
-                              <EditableText
-                                value={dndClass.subtitle}
-                                onChange={(val) => handleUpdateClassField('subtitle', val)}
-                                className="text-[#c8aa6e] text-center text-xs font-bold tracking-[0.2em] uppercase block"
-                              />
+                              {isRoguelitePlayerClass ? (
+                                <div className="text-[#c8aa6e] text-center text-xs font-bold tracking-[0.2em] uppercase block">
+                                  {dndClass.subtitle}
+                                </div>
+                              ) : (
+                                <EditableText
+                                  value={dndClass.subtitle}
+                                  onChange={(val) => handleUpdateClassField('subtitle', val)}
+                                  className="text-[#c8aa6e] text-center text-xs font-bold tracking-[0.2em] uppercase block"
+                                />
+                              )}
                             </div>
                           </div>
                         </>
@@ -3867,26 +4582,21 @@ const ClassList = ({
                     </div>
                   </div>
 
-                  {['Yerma', 'Taiga', 'Tundra'].includes(dndClass.name) && !isCropping && (
+                  {!isRoguelitePlayerClass && (resolveCampaignPersonality(dndClass.name) || campaignSheet?.activePersonality) && !isCropping && (
                     <div className="flex justify-center gap-6 mt-4">
-                      {[
-                        { name: 'Yerma', src: '/yerma/Yerma.webp' },
-                        { name: 'Taiga', src: '/yerma/Taiga.webp' },
-                        { name: 'Tundra', src: '/yerma/Tundra.webp' }
-                      ].map((item) => (
+                      {CAMPAIGN_PERSONALITIES.map((item) => (
                         <div key={item.name} className="relative group w-14 h-14 cursor-pointer">
                           {/* Glow Effect */}
                           <div className="absolute -inset-2 bg-[#c8aa6e] rounded-full opacity-0 blur-md group-hover:opacity-30 transition-opacity duration-700 pointer-events-none"></div>
 
                           {/* Button */}
                           <button
-                            onClick={() => updateEditingClass(draft => {
-                              draft.image = item.src;
-                              draft.avatar = item.src;
-                              draft.name = item.name;
-                            })}
-                            className="relative w-full h-full rounded-full border-2 border-slate-600 group-hover:border-[#c8aa6e] overflow-hidden shadow-xl
-                                     transition-all duration-700 transform group-hover:scale-110 will-change-transform"
+                            onClick={() => handleSelectPersonality(item)}
+                            disabled={readOnly || (isCampaignDetail && (!campaignSheetReady || saveButtonState === 'saving'))}
+                            aria-label={`Personalidad ${item.name}`}
+                            aria-pressed={isCampaignDetail ? campaignSheet?.activePersonality === item.id : dndClass.name === item.name}
+                            className={`relative w-full h-full rounded-full border-2 ${campaignSheet?.activePersonality === item.id ? 'border-[#c8aa6e]' : 'border-slate-600'} group-hover:border-[#c8aa6e] overflow-hidden shadow-xl
+                                     transition-all duration-700 transform group-hover:scale-110 will-change-transform disabled:cursor-default`}
                             title={item.name}
                           >
                             <img src={item.src} alt={item.name} className="w-full h-full object-cover" />
@@ -3904,35 +4614,27 @@ const ClassList = ({
                   {/* Header / Title Section */}
                   <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
                     <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mb-4">
-                      {/* DIFICULTAD */}
-                      {!isPlayerMode && (
-                        <EditableField
-                          value={`${editingClass.difficulty}`}
-                          onChange={(val) => updateEditingClass(d => { d.difficulty = val })}
-                          showEditIcon={false}
-                          displayClassName="w-auto"
-                          textClassName="px-3 py-1 bg-[#c8aa6e]/10 border border-[#c8aa6e]/50 text-[#c8aa6e] text-[10px] font-bold uppercase tracking-[0.2em] block"
-                          inputClassName="bg-[#0b1120] text-[#c8aa6e] text-[10px] font-bold uppercase border border-[#c8aa6e]/50 px-2 py-0.5 rounded w-24"
-                          placeholder="Dificultad"
-                        />
+                      {isCampaignDetail && campaignParryTagIndex === -1 && <FreeParryEntry variant="tag" actor={campaignParryActor} />}
+                      {isRoguelitePlayerClass && onLaunchCanvas3D && (
+                        <button type="button" onClick={() => onLaunchCanvas3D(editingClass)}
+                          className="flex min-h-[44px] items-center gap-2 border border-[#c8aa6e]/50 bg-[#c8aa6e]/10 px-3 text-[10px] font-bold tracking-[0.16em] text-[#edd7aa] transition-colors hover:bg-[#c8aa6e]/20 focus-visible:outline focus-visible:outline-[#c8aa6e] sm:min-h-0 sm:py-1"
+                          title="Abrir el prototipo de mesa 3D">
+                          <LayoutTemplate className="h-3 w-3" aria-hidden="true" />
+                          Canvas 3D
+                        </button>
                       )}
-
-                      {/* ROL */}
-                      {!isPlayerMode && (
-                        <EditableField
-                          value={editingClass.role || 'N/A'}
-                          onChange={(val) => updateEditingClass(d => { d.role = val })}
-                          showEditIcon={false}
-                          displayClassName="w-auto"
-                          textClassName="px-3 py-1 bg-cyan-900/20 border border-cyan-500/50 text-cyan-400 text-[10px] font-bold uppercase tracking-[0.2em] block"
-                          inputClassName="bg-[#0b1120] text-cyan-400 text-[10px] font-bold uppercase border border-cyan-500/50 px-2 py-0.5 rounded w-24"
-                          placeholder="Rol"
-                        />
-                      )}
-
                       {/* ETIQUETAS DINÁMICAS */}
                       {(editingClass.tags || []).map((tag, index) => {
-                        const isMinigame = tag.toLowerCase().trim() === 'minijuego';
+                        const { name: tagName, color: tagColor } = parseTag(tag);
+                        const tagLower = tagName.toLowerCase().trim();
+
+                        if (isCampaignDetail && ['velocidad', 'parry', 'parry libre'].includes(tagLower)) {
+                          return index === campaignParryTagIndex
+                            ? <FreeParryEntry key={index} variant="tag" actor={campaignParryActor} />
+                            : null;
+                        }
+
+                        const isMinigame = tagLower === 'minijuego';
 
                         if (isMinigame) {
                           return (
@@ -3948,24 +4650,12 @@ const ClassList = ({
                               >
                                 <FiLock className="w-3 h-3" />
                                 MINIJUEGO
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateEditingClass(d => {
-                                      d.tags.splice(index, 1);
-                                    });
-                                  }}
-                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[8px] opacity-0 group-hover/mini:opacity-100 transition-opacity hover:bg-red-600 shadow-lg"
-                                  title="Eliminar Etiqueta"
-                                >
-                                  <FiX />
-                                </div>
                               </button>
                             </div>
                           );
                         }
 
-                        const isCalculator = tag.toLowerCase().trim() === 'calculadora';
+                        const isCalculator = tagLower === 'calculadora';
 
                         if (isCalculator) {
                           return (
@@ -3981,57 +4671,14 @@ const ClassList = ({
                               >
                                 <Dices className="w-3 h-3" />
                                 CALCULADORA
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateEditingClass(d => {
-                                      d.tags.splice(index, 1);
-                                    });
-                                  }}
-                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[8px] opacity-0 group-hover/mini:opacity-100 transition-opacity hover:bg-red-600 shadow-lg"
-                                  title="Eliminar Etiqueta"
-                                >
-                                  <FiX />
-                                </div>
                               </button>
                             </div>
                           );
                         }
 
-                        const isSpeedSystem = tag.toLowerCase().trim() === 'velocidad';
+                        if (tagLower === 'velocidad' || tagLower === 'canvas 3d') return null;
 
-                        if (isSpeedSystem) {
-                          return (
-                            <div key={index} className="relative">
-                              <button
-                                onClick={() => {
-                                  if (onLaunchSpeedSystem) {
-                                    onLaunchSpeedSystem(editingClass.name);
-                                  }
-                                }}
-                                className="px-3 py-1 bg-amber-900/40 border border-amber-500/50 text-amber-400 text-[10px] font-bold uppercase tracking-[0.2em] flex items-center gap-2 hover:bg-amber-800/60 transition-colors group/mini relative"
-                                title="Abrir Sistema de Velocidad"
-                              >
-                                <Zap className="w-3 h-3" />
-                                VELOCIDAD
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateEditingClass(d => {
-                                      d.tags.splice(index, 1);
-                                    });
-                                  }}
-                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[8px] opacity-0 group-hover/mini:opacity-100 transition-opacity hover:bg-red-600 shadow-lg"
-                                  title="Eliminar Etiqueta"
-                                >
-                                  <FiX />
-                                </div>
-                              </button>
-                            </div>
-                          );
-                        }
-
-                        const isMinimap = tag.toLowerCase().trim() === 'minimapa';
+                        const isMinimap = tagLower === 'minimapa';
 
                         if (isMinimap) {
                           return (
@@ -4047,24 +4694,12 @@ const ClassList = ({
                               >
                                 <Map className="w-3 h-3" />
                                 MINIMAPA
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateEditingClass(d => {
-                                      d.tags.splice(index, 1);
-                                    });
-                                  }}
-                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[8px] opacity-0 group-hover/mini:opacity-100 transition-opacity hover:bg-red-600 shadow-lg"
-                                  title="Eliminar Etiqueta"
-                                >
-                                  <FiX />
-                                </div>
                               </button>
                             </div>
                           );
                         }
 
-                        const isCanvas = tag.toLowerCase().trim() === 'canvas';
+                        const isCanvas = tagLower === 'canvas';
 
                         if (isCanvas) {
                           return (
@@ -4080,24 +4715,12 @@ const ClassList = ({
                               >
                                 <FiMap className="w-3 h-3" />
                                 CANVAS
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateEditingClass(d => {
-                                      d.tags.splice(index, 1);
-                                    });
-                                  }}
-                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[8px] opacity-0 group-hover/mini:opacity-100 transition-opacity hover:bg-red-600 shadow-lg"
-                                  title="Eliminar Etiqueta"
-                                >
-                                  <FiX />
-                                </div>
                               </button>
                             </div>
                           );
                         }
 
-                        const isBoard = ['tablero', 'board'].includes(tag.toLowerCase().trim());
+                        const isBoard = ['tablero', 'board'].includes(tagLower);
 
                         if (isBoard) {
                           return (
@@ -4113,26 +4736,14 @@ const ClassList = ({
                               >
                                 <LayoutTemplate className="w-3 h-3" />
                                 TABLERO
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateEditingClass(d => {
-                                      d.tags.splice(index, 1);
-                                    });
-                                  }}
-                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[8px] opacity-0 group-hover/mini:opacity-100 transition-opacity hover:bg-red-600 shadow-lg"
-                                  title="Eliminar Etiqueta"
-                                >
-                                  <FiX />
-                                </div>
                               </button>
                             </div>
                           );
                         }
 
                         // Check for Status Effects (Robust lookup by ID or Label)
-                        const statusConfig = statusEffectsConfig[tag.toLowerCase()] ||
-                          Object.values(statusEffectsConfig).find(c => c.label.toLowerCase() === tag.toLowerCase());
+                        const statusConfig = statusEffectsConfig[tagLower] ||
+                          Object.values(statusEffectsConfig).find(c => c.label.toLowerCase() === tagLower);
 
                         if (statusConfig) {
                           const StatusIcon = ICON_MAP[statusConfig.iconName] || ICON_MAP.AlertCircle;
@@ -4158,85 +4769,65 @@ const ClassList = ({
                               >
                                 <StatusIcon className="w-3 h-3" />
                                 {statusConfig.label}
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    updateEditingClass(d => {
-                                      d.tags.splice(index, 1);
-                                    });
-                                  }}
-                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[8px] opacity-0 group-hover/mini:opacity-100 transition-opacity hover:bg-red-600 shadow-lg cursor-pointer"
-                                  title="Eliminar Estado"
-                                >
-                                  <FiX />
-                                </div>
                               </button>
                             </div>
                           );
                         }
 
                         return (
-                          <EditableField
-                            key={index}
-                            value={tag}
-                            onChange={(val) => updateEditingClass(d => { d.tags[index] = val })}
-                            onCommit={() => {
-                              updateEditingClass(d => {
-                                d.tags = (d.tags || []).filter(t => t.trim() !== '');
-                              });
-                            }}
-                            showEditIcon={false}
-                            displayClassName="w-auto"
-                            textClassName="px-3 py-1 bg-slate-800/40 border border-slate-700/50 text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] block"
-                            inputClassName="bg-[#0b1120] text-slate-400 text-[10px] font-bold uppercase border border-slate-700 px-2 py-0.5 rounded w-28"
-                            placeholder="Etiqueta"
-                          />
+                          <div key={index} className="flex items-center justify-center">
+                            <EditableTag
+                              name={tagName}
+                              color={tagColor}
+                              readOnly={isPlayerMode}
+                              onNameChange={(value) => handleTagChange(index, serializeTag(value, tagColor))}
+                              onColorChange={(value) => handleTagChange(index, serializeTag(tagName, value))}
+                              onCommit={() => {
+                                updateEditingClass((draft) => {
+                                  const cleanTags = (draft.tags || []).filter((t) => {
+                                    const { name } = parseTag(t);
+                                    return name.trim() !== '';
+                                  });
+                                  draft.tags = cleanTags;
+                                });
+                              }}
+                            />
+                          </div>
                         );
                       })}
 
                       {/* BOTÓN AÑADIR ETIQUETA */}
-                      <button
-                        onClick={() => updateEditingClass(d => {
-                          if (!d.tags) d.tags = [];
-                          d.tags.push('ETIQUETA');
-                        })}
-                        className="p-1 text-[#c8aa6e] hover:text-[#f0e6d2] transition-colors"
-                        title="Añadir Etiqueta"
-                      >
-                        <FiPlus className="w-5 h-5" />
-                      </button>
-
-                      {/* UNLOCK/LOCK TOGGLE or STATUS MENU */}
-                      <div className="relative">
+                      {!isPlayerMode && (
                         <button
-                          onClick={() => {
-                            if (isPlayerMode) {
-                              setShowStatusSelector(!showStatusSelector);
-                            } else {
-                              const newStatus = editingClass.status === 'locked' ? 'available' : 'locked';
-                              updateEditingClass((draft) => {
-                                draft.status = newStatus;
-                              });
-                            }
-                          }}
-                          className={`w-10 h-[26px] border rounded flex items-center justify-center transition-all hover:scale-105 active:scale-95 ${isPlayerMode
-                            ? showStatusSelector ? 'bg-[#c8aa6e] border-[#c8aa6e] text-[#0b1120]' : 'bg-[#c8aa6e]/10 border-[#c8aa6e]/30 text-[#c8aa6e] hover:bg-[#c8aa6e]/20 hover:border-[#c8aa6e]'
-                            : editingClass.status !== 'locked'
-                              ? 'bg-green-900/10 border-green-500/30 text-green-500 hover:bg-green-900/30 hover:border-green-500'
-                              : 'bg-red-900/10 border-red-500/30 text-red-500 hover:bg-red-900/30 hover:border-red-500'
-                            }`}
-                          title={isPlayerMode ? "Gestionar Estados" : (editingClass.status !== 'locked' ? "Bloquear Clase" : "Desbloquear Clase")}
+                          onClick={() => updateEditingClass(d => {
+                            if (!d.tags) d.tags = [];
+                            d.tags.push(serializeTag('ETIQUETA', '#ef4444'));
+                          })}
+                          className="flex h-7 w-7 touch-manipulation items-center justify-center text-[#c8aa6e] transition-colors hover:text-[#f0e6d2]"
+                          title="Añadir Etiqueta"
+                          aria-label="Añadir etiqueta"
                         >
-                          {isPlayerMode ? (
-                            <Star className="w-3.5 h-3.5" />
-                          ) : (
-                            editingClass.status !== 'locked' ? <FiUnlock className="w-3.5 h-3.5" /> : <FiLock className="w-3.5 h-3.5" />
-                          )}
+                          <FiPlus className="w-5 h-5" />
+                        </button>
+                      )}
+
+                      {/* STATUS MENU AND MASTER LOCK CONTROL */}
+                      <div className="relative flex items-center gap-2">
+                        <button
+                          onClick={() => setShowStatusSelector(!showStatusSelector)}
+                          className={`flex h-[28px] w-10 touch-manipulation items-center justify-center border transition-all hover:brightness-125 active:scale-95 ${showStatusSelector
+                            ? 'border-[#c8aa6e] bg-[#c8aa6e] text-[#0b1120]'
+                            : 'border-[#c8aa6e]/30 bg-[#c8aa6e]/10 text-[#c8aa6e] hover:border-[#c8aa6e] hover:bg-[#c8aa6e]/20'
+                            }`}
+                          title="Gestionar Estados"
+                          aria-label="Gestionar estados"
+                        >
+                          <Star className="w-3.5 h-3.5" />
                         </button>
 
                         {/* Status Selector Popover */}
                         <AnimatePresence>
-                          {showStatusSelector && isPlayerMode && (
+                          {showStatusSelector && (
                             <>
                               <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden" onClick={() => setShowStatusSelector(false)} />
                               <motion.div
@@ -4258,7 +4849,10 @@ const ClassList = ({
                                 </div>
                                 <div className="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
                                   {Object.entries(statusEffectsConfig).map(([key, config]) => {
-                                    const isSelected = (editingClass.tags || []).some(t => t.toLowerCase() === key);
+                                    const isSelected = (editingClass.tags || []).some((tag) => {
+                                      const tagName = parseTag(tag).name.toLowerCase().trim();
+                                      return tagName === key || tagName === config.label.toLowerCase();
+                                    });
                                     const StatusIcon = ICON_MAP[config.iconName] || ICON_MAP.AlertCircle;
 
                                     return (
@@ -4268,7 +4862,7 @@ const ClassList = ({
                                           updateEditingClass(draft => {
                                             const tags = draft.tags || [];
                                             const tagIndex = tags.findIndex(t => {
-                                              const tLow = t.toLowerCase();
+                                              const tLow = parseTag(t).name.toLowerCase().trim();
                                               return tLow === key || tLow === config.label.toLowerCase();
                                             });
 
@@ -4303,6 +4897,28 @@ const ClassList = ({
                             </>
                           )}
                         </AnimatePresence>
+
+                        {!isPlayerMode && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newStatus = editingClass.status === 'locked' ? 'available' : 'locked';
+                              updateEditingClass((draft) => {
+                                draft.status = newStatus;
+                              });
+                            }}
+                            className={`flex h-[28px] w-10 touch-manipulation items-center justify-center border transition-all hover:brightness-125 active:scale-95 ${editingClass.status !== 'locked'
+                              ? 'border-green-500/30 bg-green-900/10 text-green-500 hover:border-green-500'
+                              : 'border-red-500/30 bg-red-900/10 text-red-500 hover:border-red-500'
+                              }`}
+                            title={editingClass.status !== 'locked' ? 'Bloquear Clase' : 'Desbloquear Clase'}
+                            aria-label={editingClass.status !== 'locked' ? 'Bloquear clase' : 'Desbloquear clase'}
+                          >
+                            {editingClass.status !== 'locked'
+                              ? <FiUnlock className="w-3.5 h-3.5" />
+                              : <FiLock className="w-3.5 h-3.5" />}
+                          </button>
+                        )}
 
                         {/* Status Effect Info Modal */}
                         <AnimatePresence>
@@ -4368,16 +4984,20 @@ const ClassList = ({
 
                     <div className="relative pl-6 lg:pl-6 border-l-2 lg:border-l-2 border-[#c8aa6e]/30 mx-auto lg:mx-0 w-full text-left">
                       <div className="text-lg text-slate-300 leading-relaxed font-serif italic">
-                        "<EditableText
-                          value={editingClass.description}
-                          onChange={(val) =>
-                            updateEditingClass((draft) => {
-                              draft.description = val;
-                            })
-                          }
-                          className="inline text-slate-300"
-                          multiline={true}
-                        />"
+                        {isRoguelitePlayerClass ? (
+                          <>"{editingClass.description}"</>
+                        ) : (
+                          <>"<EditableText
+                            value={editingClass.description}
+                            onChange={(val) =>
+                              updateEditingClass((draft) => {
+                                draft.description = val;
+                              })
+                            }
+                            className="inline text-slate-300"
+                            multiline={true}
+                          />"</>
+                        )}
                       </div>
                       <div className="absolute top-0 -left-[5px] w-[8px] h-[8px] bg-[#c8aa6e] rotate-45"></div>
                       <div className="absolute bottom-0 -left-[5px] w-[8px] h-[8px] bg-[#c8aa6e] rotate-45"></div>
@@ -4393,36 +5013,107 @@ const ClassList = ({
                         <div className="mb-6 border-b border-[#c8aa6e]/30 pb-2">
                           <h4 className="text-[#c8aa6e] font-['Cinzel'] text-lg tracking-widest flex items-center gap-2">
                             <span className="w-8 h-[1px] bg-[#c8aa6e]"></span>
-                            {isPlayerMode ? 'ATRIBUTOS' : 'ATRIBUTOS DE CLASE'}
+                            {isRogueliteClassSummary || isCampaignDetail ? 'DADOS DE ACCIÓN' : 'ATRIBUTOS'}
                           </h4>
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
-                          {[
-                            { key: 'destreza', label: 'Destreza', icon: '🎯' },
-                            { key: 'vigor', label: 'Vigor', icon: '💪' },
-                            { key: 'intelecto', label: 'Intelecto', icon: '🧠' },
-                            { key: 'voluntad', label: 'Voluntad', icon: '✨' }
-                          ].map((attr) => {
-                            const diceValue = editingClass.attributes?.[attr.key] || 'd4';
-
-                            return (
-                              <div key={attr.key} className="bg-[#161f32]/80 p-4 rounded-xl border border-[#c8aa6e]/20 hover:border-[#c8aa6e]/50 transition-colors group flex flex-col items-center w-full">
-                                <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-3">{attr.label}</div>
-                                <DiceSelector
-                                  value={diceValue}
-                                  onChange={(newValue) => {
-                                    updateEditingClass((draft) => {
-                                      if (!draft.attributes) draft.attributes = {};
-                                      draft.attributes[attr.key] = newValue;
-                                    });
-                                  }}
-                                />
-                                <div className="text-center text-sm text-[#c8aa6e] font-bold mt-3 tracking-widest">{diceValue.toUpperCase()}</div>
+                        {isRogueliteClassSummary ? (
+                          <div
+                            className="grid grid-cols-3 gap-4"
+                            data-testid="roguelite-action-dice"
+                          >
+                            {normalizeRogueliteActionDice(
+                              editingClass.actionDice || editingClass.roguelite?.actionDice,
+                            ).map((diceValue, index) => (
+                              <div
+                                key={`${diceValue}-${index}`}
+                                className="group flex w-full flex-col items-center rounded-xl border border-[#c8aa6e]/20 bg-[#161f32]/80 p-4 transition-colors hover:border-[#c8aa6e]/50"
+                              >
+                                {isRoguelitePlayerClass ? (
+                                  <div className="h-16 w-16 transition-transform group-hover:scale-110">
+                                    <ActionDieSvg
+                                      faces={Number.parseInt(diceValue.replace(/\D/g, ''), 10)}
+                                      value={Number.parseInt(diceValue.replace(/\D/g, ''), 10)}
+                                      title={diceValue.toUpperCase()}
+                                      className="h-full w-full"
+                                    />
+                                  </div>
+                                ) : (
+                                  <DiceSelector
+                                    value={diceValue}
+                                    onChange={(newValue) => {
+                                      const nextDice = normalizeRogueliteActionDice(
+                                        editingClass.actionDice || editingClass.roguelite?.actionDice,
+                                      );
+                                      nextDice[index] = newValue;
+                                      updateMasterRogueliteField('actionDice', nextDice);
+                                    }}
+                                  />
+                                )}
+                                <div className="mt-3 text-center text-sm font-bold tracking-widest text-[#c8aa6e]">
+                                  {diceValue.toUpperCase()}
+                                </div>
                               </div>
-                            );
-                          })}
-                        </div>
+                            ))}
+                          </div>
+                        ) : isCampaignDetail ? (
+                          <div className="grid grid-cols-3 gap-4" data-testid="campaign-action-dice">
+                            {[0, 1, 2].map((index) => {
+                              const diceValue = campaignSheet?.actionDice?.[index] || null;
+                              return (
+                                <div key={index} className="group flex w-full flex-col items-center rounded-xl border border-[#c8aa6e]/20 bg-[#161f32]/80 p-4 transition-colors hover:border-[#c8aa6e]/50">
+                                  <DiceSelector
+                                    value={diceValue}
+                                    allowUnset
+                                    disabled={!campaignSheetReady || readOnly}
+                                    ariaLabel={`Dado de acción ${index + 1}: ${diceValue?.toUpperCase() || 'Sin definir'}`}
+                                    onChange={(newValue) => {
+                                      const nextDice = [...campaignSheet.actionDice];
+                                      nextDice[index] = newValue;
+                                      handleUpdateCampaignSheet({ ...campaignSheet, actionDice: nextDice });
+                                    }}
+                                  />
+                                  <div className="mt-3 text-center text-sm font-bold tracking-widest text-[#c8aa6e]">{diceValue?.toUpperCase() || '—'}</div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-4">
+                            {[
+                              { key: 'destreza', label: 'Destreza', icon: '🎯' },
+                              { key: 'vigor', label: 'Vigor', icon: '💪' },
+                              { key: 'intelecto', label: 'Intelecto', icon: '🧠' },
+                              { key: 'voluntad', label: 'Voluntad', icon: '✨' }
+                            ].map((attr) => {
+                              const diceValue = editingClass.attributes?.[attr.key] || 'd4';
+
+                              return (
+                                <div key={attr.key} className="bg-[#161f32]/80 p-4 rounded-xl border border-[#c8aa6e]/20 hover:border-[#c8aa6e]/50 transition-colors group flex flex-col items-center w-full">
+                                  <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-3">{attr.label}</div>
+                                  <DiceSelector
+                                    value={diceValue}
+                                    onChange={(newValue) => {
+                                      updateEditingClass((draft) => {
+                                        if (!draft.attributes) draft.attributes = {};
+                                        draft.attributes[attr.key] = newValue;
+                                      });
+                                    }}
+                                  />
+                                  <div className="text-center text-sm text-[#c8aa6e] font-bold mt-3 tracking-widest">{diceValue.toUpperCase()}</div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
+
+                      {isCampaignDetail && campaignSheet?.activePersonality && (
+                        <CampaignYermo
+                          value={campaignSheet.yermo}
+                          readOnly={readOnly || saveButtonState === 'saving'}
+                          onChange={(yermo) => handleUpdateCampaignSheet({ ...campaignSheet, yermo })}
+                        />
+                      )}
 
                       {isYuuzuName(dndClass.name) && (
                         <div className="mt-3 mb-2 rounded-xl border border-[#c8aa6e]/20 bg-[#161f32]/80 p-4 relative overflow-hidden">
@@ -4472,23 +5163,72 @@ const ClassList = ({
                       )}
 
                       {/* Actions */}
-                      <div className="mt-auto space-y-4">
+                      <div className={`${isRogueliteClassSummary || isCampaignDetail ? '' : 'mt-auto'} space-y-4`}>
                         <button
-                          onClick={() => {
+                          onClick={async () => {
+                            let nextClass = editingClass;
+                            try {
+                              if (isCampaignDetail) {
+                                if (!campaignSheetReady) return;
+                                const errors = validateCampaignSheet(campaignSheet);
+                                if (errors.length) throw new Error(errors[0]);
+                                const batch = writeBatch(db);
+                                batch.set(doc(db, 'characters', editingClass.id), pruneUndefined({ ...editingClass, systemId: CAMPAIGN_SYSTEM_ID }), { merge: true });
+                                batch.set(doc(db, CAMPAIGN_CHARACTER_SHEET_COLLECTION, editingClass.id), campaignSheet, { merge: true });
+                                await batch.commit();
+                                nextClass = { ...editingClass, campaignSheet, profileType: 'campaignCharacter', launchSource: 'campaignCharacter', systemId: CAMPAIGN_SYSTEM_ID };
+                              }
+                              if (isRoguelitePlayerClass || detailPersistence?.mode === 'roguelite') {
+                                const targetOwner = editingClass.owner || currentUserId || '';
+                                const targetId = editingClass.id;
+                                const activeRun = createRogueliteActiveRun(editingClass, {
+                                  owner: targetOwner,
+                                  classId: targetId,
+                                });
+                                nextClass = {
+                                  ...editingClass,
+                                  activeRun,
+                                  hasActiveRun: true,
+                                  equipment: activeRun.inventory,
+                                };
+                                updateEditingClass((draft) => {
+                                  draft.activeRun = activeRun;
+                                  draft.hasActiveRun = true;
+                                  draft.equipment = deepClone(activeRun.inventory);
+                                });
+
+                                if (targetOwner && targetId) {
+                                  await setDoc(doc(db, 'players', targetOwner, 'rogueliteClasses', targetId), {
+                                    activeRun,
+                                  }, { merge: true });
+                                }
+                              }
+                            } catch (err) {
+                              console.error('Error al preparar activeRun en Jugar Aventura:', err);
+                              alert('No se pudo iniciar la aventura ni guardar su estado. Inténtalo de nuevo.');
+                              return;
+                            }
+
                             if (onLaunchCanvas) {
-                              onLaunchCanvas(editingClass.name, {
-                                name: editingClass.name,
-                                avatar: editingClass.avatar || editingClass.portraitSource || editingClass.image || '',
-                                attributes: editingClass.attributes || {},
-                                stats: editingClass.stats || {},
-                                tags: editingClass.tags || [],
-                                equipment: editingClass.equipment || [],
-                                equippedItems: editingClass.equippedItems || {},
-                                id: editingClass.id,
+                              onLaunchCanvas(editingClass.name, isCampaignDetail ? nextClass : isRoguelitePlayerClass ? {
+                                ...nextClass,
+                                profileType: 'rogueliteClass',
+                                launchSource: 'rogueliteClass',
+                              } : {
+                                name: nextClass.name,
+                                avatar: nextClass.avatar || nextClass.portraitSource || nextClass.image || '',
+                                attributes: nextClass.attributes || {},
+                                stats: nextClass.stats || {},
+                                tags: nextClass.tags || [],
+                                equipment: nextClass.equipment || [],
+                                equippedItems: nextClass.equippedItems || {},
+                                id: nextClass.id,
+                                activeRun: nextClass.activeRun,
+                                hasActiveRun: nextClass.hasActiveRun,
                               });
                             }
                           }}
-                          className="w-full group relative px-10 py-4 bg-gradient-to-b from-[#c8aa6e] to-[#b45309] hover:to-[#d97706] text-[#0b1120] font-['Cinzel'] font-bold text-xl uppercase tracking-[0.15em] transition-all transform hover:-translate-y-0.5 hover:shadow-[0_0_30px_rgba(200,170,110,0.4)] clip-slant-right"
+                          className="w-full group relative overflow-hidden px-10 py-4 bg-gradient-to-b from-[#c8aa6e] to-[#b45309] hover:to-[#d97706] text-[#0b1120] font-['Cinzel'] font-bold text-xl uppercase tracking-[0.15em] transition-all transform hover:-translate-y-0.5 hover:shadow-[0_0_30px_rgba(200,170,110,0.4)] clip-slant-right"
                         >
                           <span className="relative z-10 flex items-center justify-center gap-3">
                             Jugar Aventura
@@ -4496,23 +5236,47 @@ const ClassList = ({
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                             </svg>
                           </span>
-                          <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500 ease-in-out z-0" />
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500 ease-in-out z-0" />
                         </button>
 
-                        <button
-                          onClick={() => handleStartPortraitEdit(dndClass)}
-                          className={`w-full px-6 py-4 border font-['Cinzel'] font-bold uppercase tracking-widest transition-all ${isCropping ? 'bg-[#c8aa6e] text-[#0b1120] border-[#c8aa6e]' : 'border-[#c8aa6e]/30 text-[#c8aa6e] hover:bg-[#c8aa6e]/10'}`}
-                        >
-                          {isCropping ? 'Editando Retrato...' : 'Editar Retrato'}
-                        </button>
+                        {!isRoguelitePlayerClass && (
+                          <button
+                            ref={portraitTriggerRef}
+                            aria-expanded={isCampaignDetail ? isCropping : undefined}
+                            onClick={() => isCampaignDetail && isCropping ? handleCropCancel() : handleStartPortraitEdit(dndClass)}
+                            className={`w-full px-6 py-4 border font-['Cinzel'] font-bold uppercase tracking-widest transition-all ${isCropping ? 'bg-[#c8aa6e] text-[#0b1120] border-[#c8aa6e]' : 'border-[#c8aa6e]/30 text-[#c8aa6e] hover:bg-[#c8aa6e]/10'}`}
+                          >
+                            {isCampaignDetail ? (isCropping ? 'Cerrar editor' : 'Editar retrato y token')
+                              : (isCropping ? 'Editando Retrato...' : 'Editar Retrato')}
+                          </button>
+                        )}
                       </div>
                     </div >
 
                     {/* Right Column: Stats */}
                     < div >
 
-                      {/* STATS SECTION */}
-                      < div >
+                      {isCampaignDetail ? (
+                        <CampaignStatsSummary
+                          sheet={campaignSheet}
+                          armor={editingClass?.equippedItems?.body}
+                          status={campaignSheetState.status}
+                          isEditing={isCampaignStatsEditing}
+                          readOnly={readOnly}
+                          onToggleEditing={() => setIsCampaignStatsEditing((previous) => !previous)}
+                          onChange={handleUpdateCampaignSheet}
+                          onRetry={() => setCampaignSheetRetry((previous) => previous + 1)}
+                        />
+                      ) : isRogueliteClassSummary ? (
+                        <RogueliteClassStatsSummary
+                          classData={editingClass}
+                          editable={!isRoguelitePlayerClass}
+                          onFieldChange={updateMasterRogueliteField}
+                          onResourceChange={updateMasterRogueliteResource}
+                        />
+                      ) : (
+                        /* STATS SECTION */
+                        < div >
                         <div className="flex items-center justify-between mb-6 border-b border-[#c8aa6e]/30 pb-2">
                           <h4 className="text-[#c8aa6e] font-['Cinzel'] text-lg tracking-widest flex items-center gap-2">
                             <span className="w-8 h-[1px] bg-[#c8aa6e]"></span>
@@ -4975,7 +5739,8 @@ const ClassList = ({
                             <div className="w-full h-[1px] bg-gradient-to-r from-slate-800 to-transparent mt-3"></div>
                           </div>
                         </div>
-                      </div >
+                        </div >
+                      )}
 
                     </div >
                   </div >
@@ -4985,6 +5750,14 @@ const ClassList = ({
           );
         /* Funciones movidas al scope principal, ver más arriba */
         case 'progression':
+          if (isRoguelitePlayerClass) {
+            return (
+              <ProgressionView
+                dndClass={editingClass}
+                readOnly={true}
+              />
+            );
+          }
           if (isPlayerMode) {
             return (
               <DeckBuilderView
@@ -4999,30 +5772,56 @@ const ClassList = ({
           return (
             <ProgressionView
               dndClass={editingClass}
+              readOnly={false}
               onUpdateLevel={handleUpdateLevel}
-              onToggleAcquired={toggleLevelCompleted}
-              onAddFeature={handleAddLevelFeature}
-              onRemoveFeature={handleRemoveLevelFeature}
-              onUpdateFeature={handleUpdateLevelFeature}
+              onAddLevel={addLevel}
+              onRemoveLevel={removeLevel}
+              onResourceColorChange={(color) => updateMasterRogueliteResource('color', color)}
             />
           );
         case 'loadout':
           return (
+            <>
             <LoadoutView
               key={dndClass.id}
               dndClass={dndClass}
               isCharacter={isPlayerMode}
+              rogueliteRole={isCampaignDetail ? 'campaign' : isRoguelitePlayerClass ? 'player' : (!isPlayerMode ? 'master' : 'legacy')}
               equipmentCatalog={equipmentCatalog}
               glossary={glossary}
               rarityColorMap={rarityColorMap}
               onAddEquipment={handleAddEquipment}
               onRemoveEquipment={handleRemoveEquipment}
+              onReorderEquipment={handleReorderEquipment}
               onUpdateTalent={handleUpdateTalent}
+              onUpdateResource={updateMasterRogueliteResource}
+              onUpdateTalentCatalog={handleUpdateTalentCatalog}
+              onUpdateEquippedTalentIds={handleUpdateEquippedTalentIds}
+              onUpdateEquippedSkillIds={handleUpdateEquippedSkillIds}
               onUpdateProficiency={handleProficiencyChange}
               onUpdateEquipped={handleUpdateEquipped}
+              onTransformWeapon={readOnly ? undefined : sheetWeaponTrick.begin}
+              weaponTrickBusy={saveButtonState === 'saving'}
+              weaponTrickError={sheetWeaponTrick.error}
             />
+            </>
           );
         case 'feats':
+          if (isCampaignDetail) {
+            return (
+              <div className="h-full overflow-y-auto custom-scrollbar pb-16 md:pb-0">
+                <CampaignTalentsView
+                  character={editingClass}
+                  onChange={(nextCharacter) => updateEditingClass((draft) => {
+                    draft.actionData = nextCharacter.actionData;
+                    draft.talents = nextCharacter.talents;
+                    draft.features = nextCharacter.features;
+                  })}
+                  readOnly={readOnly}
+                />
+              </div>
+            );
+          }
           return (
             <RelicsView
               dndClass={dndClass}
@@ -5053,11 +5852,17 @@ const ClassList = ({
           characterImage={dndClass.image}
           characterAvatar={dndClass.avatar}
           onSave={readOnly ? undefined : handleSaveChanges}
-          hasUnsavedChanges={hasUnsavedChanges}
+          hasUnsavedChanges={hasUnsavedChanges || hasCampaignUnsavedChanges}
           saveButtonState={saveButtonState}
           isPlayerMode={isPlayerMode}
+          isRogueliteClass={isRoguelitePlayerClass || !isPlayerMode}
         />
         <div className="flex-1 relative overflow-hidden pb-16 md:pb-0">
+          {campaignSaveError && (
+            <div className="absolute inset-x-4 top-3 z-50 border border-red-400/50 bg-[#27161b] px-4 py-2 text-sm text-red-100" role="alert">
+              {campaignSaveError}
+            </div>
+          )}
           {renderActiveView()}
 
           {/* Close Button Absolute Positioned — hidden when opened from canvas overlay (which has its own golden X) */}
@@ -5076,9 +5881,10 @@ const ClassList = ({
           activeTab={activeDetailTab}
           onTabChange={setActiveDetailTab}
           onSave={readOnly ? undefined : handleSaveChanges}
-          hasUnsavedChanges={hasUnsavedChanges}
+          hasUnsavedChanges={hasUnsavedChanges || hasCampaignUnsavedChanges}
           saveButtonState={saveButtonState}
           isPlayerMode={isPlayerMode}
+          isRogueliteClass={isRoguelitePlayerClass || !isPlayerMode}
         />
       </div>
     );
@@ -5130,7 +5936,7 @@ const ClassList = ({
             transition={{ duration: 0.3 }}
             className="mx-auto flex w-full max-w-[1600px] flex-col gap-8"
           >
-            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between border-b border-[#c8aa6e]/20 pb-8">
+            {!isCreatingCharacter && <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between border-b border-[#c8aa6e]/20 pb-8">
               <div className="space-y-4">
                 <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-[#c8aa6e]">
                   <span className="opacity-70">ARCANA VAULT</span>
@@ -5145,10 +5951,12 @@ const ClassList = ({
                 </p>
 
                 <div className="flex flex-wrap gap-3 pt-2">
-                  <div className="flex items-center gap-2 rounded-sm border border-[#c8aa6e]/30 bg-[#c8aa6e]/5 px-3 py-1.5">
-                    <span className="font-['Cinzel'] text-lg font-bold text-[#c8aa6e]">{classes.length}</span>
-                    <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[#94a3b8]">Activos</span>
-                  </div>
+                  {primaryLibraryEnabled && (
+                    <div className="flex items-center gap-2 rounded-sm border border-[#c8aa6e]/30 bg-[#c8aa6e]/5 px-3 py-1.5">
+                      <span className="font-['Cinzel'] text-lg font-bold text-[#c8aa6e]">{isClassesLoading ? '—' : classes.length}</span>
+                      <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[#94a3b8]">Activos</span>
+                    </div>
+                  )}
                   {!isPlayerMode && (
                     <>
                       <div className="flex items-center gap-2 rounded-sm border border-slate-700/50 bg-slate-900/50 px-3 py-1.5">
@@ -5175,8 +5983,9 @@ const ClassList = ({
                   </span>
                 </button>
               </div>
-            </div>
+            </div>}
 
+            {primaryLibraryEnabled && !isCreatingCharacter && (
             <div className="sticky top-4 z-30 flex flex-col gap-4 rounded-xl border border-[#c8aa6e]/20 bg-[#0f172a]/80 p-4 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl md:flex-row md:items-center md:justify-between">
               <div className="relative w-full md:max-w-md">
                 <FiSearch className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#c8aa6e]/70" />
@@ -5218,8 +6027,9 @@ const ClassList = ({
                 </div>
               </div>
             </div>
+            )}
 
-            {isCreating ? (
+            {primaryLibraryEnabled && (isCreating ? (
               <CreatorComponent
                 onBack={() => setIsCreating(false)}
                 onSave={handleSaveNewClass}
@@ -5236,149 +6046,52 @@ const ClassList = ({
                 <div
                   className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                 >
-                  {/* Create New Class Card - Only if not readOnly */}
-                  {!readOnly && (
-                    <div
-                      onClick={() => setIsCreating(true)}
-                      className="group relative aspect-[3/4.5] rounded-sm cursor-pointer transition-all duration-300 border-2 border-dashed border-[#c8aa6e]/30 hover:border-[#c8aa6e] hover:bg-[#c8aa6e]/5 flex flex-col items-center justify-center gap-4"
-                    >
-                      <div className="w-16 h-16 rounded-full bg-[#0b1120] border border-[#c8aa6e]/50 flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg group-hover:shadow-[0_0_20px_rgba(200,170,110,0.3)]">
-                        <FiPlus className="w-8 h-8 text-[#c8aa6e]" />
-                      </div>
-                      <div className="text-center">
-                        <h3 className="font-fantasy font-bold text-[#c8aa6e] uppercase tracking-wider text-lg">Crear Nuevo</h3>
-                        <p className="text-slate-500 text-xs mt-1 uppercase tracking-widest">{creatorLabel}</p>
-                      </div>
+                  {isClassesLoading ? (
+                    <div className="col-span-full flex min-h-12 items-center justify-center border-y border-[#c8aa6e]/10 text-[10px] uppercase tracking-[0.18em] text-slate-600">
+                      Preparando personajes
                     </div>
+                  ) : (
+                    <>
+                      {/* Create New Class Card - Only if creation is enabled */}
+                      {!readOnly && allowCreation && (
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setIsCreating(true)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              setIsCreating(true);
+                            }
+                          }}
+                          className="group relative aspect-[3/4.5] rounded-sm cursor-pointer transition-all duration-300 border-2 border-dashed border-[#c8aa6e]/30 hover:border-[#c8aa6e] hover:bg-[#c8aa6e]/5 flex flex-col items-center justify-center gap-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c8aa6e]"
+                          aria-label={`Crear nuevo ${creatorLabel.toLowerCase()}`}
+                        >
+                          <div className="w-16 h-16 rounded-full bg-[#0b1120] border border-[#c8aa6e]/50 flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg group-hover:shadow-[0_0_20px_rgba(200,170,110,0.3)]">
+                            <FiPlus className="w-8 h-8 text-[#c8aa6e]" />
+                          </div>
+                          <div className="text-center">
+                            <h3 className="font-fantasy font-bold text-[#c8aa6e] uppercase tracking-wider text-lg">Crear Nuevo</h3>
+                            <p className="text-slate-500 text-xs mt-1 uppercase tracking-widest">{creatorLabel}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {filteredClasses.map((classItem) => (
+                        <LibraryCharacterCard
+                          key={classItem.id}
+                          item={classItem}
+                          onOpen={() => openClassDetails(classItem)}
+                          onPortraitEdit={!readOnly ? () => handleStartPortraitEdit(classItem) : undefined}
+                          onDelete={!readOnly ? () => handleDeleteClass(classItem.id) : undefined}
+                          starValue={classItem.rating || 0}
+                        />
+                      ))}
+                    </>
                   )}
-
-                  {filteredClasses.map((classItem) => {
-                    const isLocked = classItem.status === 'locked';
-
-                    return (
-                      <div
-                        key={classItem.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => openClassDetails(classItem)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault();
-                            openClassDetails(classItem);
-                          }
-                        }}
-                        className="group relative aspect-[3/4.5] cursor-pointer rounded-sm transition-all duration-500 ease-out hover:-translate-y-2 hover:shadow-[0_15px_40px_-10px_rgba(200,170,110,0.3)]"
-                      >
-                        {/* Main Frame Content */}
-                        <div className={`absolute inset-0 overflow-hidden bg-[#1a1b26] border-[1px] ${!isLocked ? 'border-[#785a28]' : 'border-slate-700'}`}>
-                          {/* Background Image with Zoom effect */}
-                          <div className="absolute inset-0 overflow-hidden">
-                            {classItem.image ? (
-                              <img
-                                src={classItem.image}
-                                alt={classItem.name}
-                                className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-110 ${isLocked ? 'grayscale opacity-40' : 'opacity-90'}`}
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-[#1a1b26] text-slate-700">
-                                <FiImage className="h-12 w-12 opacity-20" />
-                              </div>
-                            )}
-                            <div className="absolute inset-0 bg-gradient-to-t from-[#0b1120] via-transparent to-transparent opacity-90" />
-                          </div>
-
-                          {/* Locked Overlay */}
-                          {isLocked && (
-                            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px]">
-                              <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border-2 border-slate-500 bg-[#0b1120]/80">
-                                <FiLock className="h-8 w-8 text-slate-400" />
-                              </div>
-                              <span className="font-['Cinzel'] text-sm font-bold tracking-[0.2em] text-slate-400 shadow-black drop-shadow-md">BLOQUEADO</span>
-                            </div>
-                          )}
-
-                          {/* Card Content */}
-                          <div className="absolute bottom-0 left-0 right-0 z-20 flex flex-col items-center p-5 text-center">
-                            <h3 className={`mb-1 font-['Cinzel'] text-xl font-bold uppercase tracking-wider transition-colors duration-300 drop-shadow-lg ${!isLocked ? 'text-[#f0e6d2] group-hover:text-white' : 'text-slate-500'}`}>
-                              {classItem.name}
-                            </h3>
-
-                            {/* Stars */}
-                            <div className="mb-3 flex items-center justify-center gap-0.5">
-                              {Array.from({ length: 5 }).map((_, i) => (
-                                <svg
-                                  key={i}
-                                  className={`h-3 w-3 drop-shadow-md ${i < (classItem.rating || 0) ? (!isLocked ? 'text-[#c8aa6e] fill-[#c8aa6e]' : 'text-slate-600 fill-slate-600') : 'text-slate-800 fill-slate-800'}`}
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                                </svg>
-                              ))}
-                            </div>
-
-                            {/* Role/Level Badge */}
-                            {!isLocked && (
-                              <div className="flex w-full items-center justify-center gap-3">
-                                <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#c8aa6e]/50"></div>
-                                <div className="rounded border border-[#c8aa6e]/40 bg-[#1c1917]/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#c8aa6e]">
-                                  Nvl {classItem.level || 1}
-                                </div>
-                                <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#c8aa6e]/50"></div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Fancy Border Frame (Over everything) */}
-                        <div className={`pointer-events-none absolute inset-0 z-30 border-2 shadow-[inset_0_0_20px_rgba(200,170,110,0.2)] transition-opacity duration-300 ${!isLocked ? 'border-[#c8aa6e]' : 'border-slate-600'} opacity-0 group-hover:opacity-100`}>
-                          {/* Corner Accents */}
-                          <div className="absolute left-0 top-0 h-2 w-2 border-l-2 border-t-2 border-white"></div>
-                          <div className="absolute right-0 top-0 h-2 w-2 border-r-2 border-t-2 border-white"></div>
-                          <div className="absolute bottom-0 left-0 h-2 w-2 border-b-2 border-l-2 border-white"></div>
-                          <div className="absolute bottom-0 right-0 h-2 w-2 border-b-2 border-r-2 border-white"></div>
-                        </div>
-
-                        {/* Static Border for non-hover */}
-                        <div className={`pointer-events-none absolute inset-0 z-20 border transition-opacity ${!isLocked ? 'border-[#785a28]' : 'border-slate-700'} opacity-100 group-hover:opacity-0`}></div>
-
-
-                        {/* Edit Button (Top Left) */}
-                        {/* Edit Button (Top Left) - Only if not readOnly */}
-                        {!readOnly && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleStartPortraitEdit(classItem);
-                              }}
-                              className="absolute left-3 top-3 z-40 flex h-8 w-8 items-center justify-center rounded-full border border-slate-500/30 bg-[#0b1120]/80 text-slate-300 opacity-0 backdrop-blur-md transition-all duration-300 hover:bg-slate-800 hover:text-white group-hover:opacity-100"
-                              title="Cambiar retrato"
-                            >
-                              <FiImage className="h-3.5 w-3.5" />
-                            </button>
-
-                            {!isLocked && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteClass(classItem.id);
-                                }}
-                                className="absolute right-3 top-3 z-40 flex h-8 w-8 items-center justify-center rounded-full border border-red-500/30 bg-[#0b1120]/80 text-red-400 opacity-0 backdrop-blur-md transition-all duration-300 hover:bg-red-900/50 hover:text-red-200 group-hover:opacity-100"
-                                title="Eliminar clase"
-                              >
-                                <FiTrash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
                 </div>
               </div>
-            )}
+            ))}
           </motion.div>
         ) : (
           <motion.div
@@ -5393,6 +6106,19 @@ const ClassList = ({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {additionalLibrarySection && (
+        <div
+          className={selectedClass || isAutoOpening || isCreatingCharacter
+            ? 'hidden'
+            : 'mx-auto mt-10 w-full max-w-[1600px] empty:hidden'}
+          aria-hidden={selectedClass || isAutoOpening || isCreatingCharacter ? 'true' : undefined}
+        >
+          {typeof additionalLibrarySection === 'function'
+            ? additionalLibrarySection({ openClassDetails, syncOpenClassDetails })
+            : additionalLibrarySection}
+        </div>
+      )}
 
 
     </div >
@@ -5414,6 +6140,767 @@ ClassList.propTypes = {
   rarityColorMap: PropTypes.objectOf(PropTypes.string),
   currentUserId: PropTypes.string,
   knownPlayers: PropTypes.arrayOf(PropTypes.string),
+  additionalLibrarySection: PropTypes.oneOfType([PropTypes.node, PropTypes.func]),
+  primaryLibraryEnabled: PropTypes.bool,
+  allowCreation: PropTypes.bool,
+};
+
+const normalizeRogueliteActionDice = (value) => {
+  const dice = Array.isArray(value)
+    ? value
+      .map((die) => String(die || '').trim().toLowerCase())
+      .filter((die) => /^d(4|6|8|10|12|20)$/.test(die))
+      .slice(0, 3)
+    : [];
+
+  while (dice.length < 3) dice.push('d4');
+  return dice;
+};
+
+const RogueliteRangeEditor = ({
+  label,
+  value,
+  maximum,
+  onValueChange,
+  onMaximumChange,
+  testId,
+}) => {
+  const safeMaximum = Math.max(0, Math.min(99, Number(maximum) || 0));
+  const safeValue = Math.max(0, Math.min(safeMaximum, Number(value) || 0));
+
+  const setMaximum = (nextValue) => {
+    const resolved = Math.max(0, Math.min(99, nextValue));
+    onMaximumChange(resolved);
+    if (safeValue > resolved && onValueChange) onValueChange(resolved);
+  };
+
+  return (
+    <div
+      data-testid={`roguelite-stat-editor-${testId}`}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#c8aa6e]/30 bg-[#080c17]/90 px-2 py-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.4)]"
+    >
+      <span className="font-['Cinzel'] text-[10px] font-bold tracking-widest text-[#c8aa6e]/80 select-none">
+        MÁX:
+      </span>
+      <button
+        type="button"
+        onClick={() => setMaximum(safeMaximum - 1)}
+        disabled={safeMaximum <= 0}
+        className="flex h-5 w-5 touch-manipulation items-center justify-center rounded text-[#c8aa6e] transition hover:bg-[#c8aa6e]/20 active:scale-90 active:bg-[#c8aa6e]/30 disabled:cursor-not-allowed disabled:opacity-30"
+        aria-label={`Reducir ${label} máx.`}
+      >
+        <FiMinus className="h-3 w-3" />
+      </button>
+      <span
+        className="min-w-4 text-center font-mono text-xs font-bold text-[#f0e6d2]"
+        aria-label={`${label} máx.: ${safeMaximum}`}
+      >
+        {safeMaximum}
+      </span>
+      <button
+        type="button"
+        onClick={() => setMaximum(safeMaximum + 1)}
+        disabled={safeMaximum >= 99}
+        className="flex h-5 w-5 touch-manipulation items-center justify-center rounded text-[#c8aa6e] transition hover:bg-[#c8aa6e]/20 active:scale-90 active:bg-[#c8aa6e]/30 disabled:cursor-not-allowed disabled:opacity-30"
+        aria-label={`Aumentar ${label} máx.`}
+      >
+        <FiPlus className="h-3 w-3" />
+      </button>
+    </div>
+  );
+};
+
+RogueliteRangeEditor.propTypes = {
+  label: PropTypes.string.isRequired,
+  value: PropTypes.number,
+  maximum: PropTypes.number.isRequired,
+  onValueChange: PropTypes.func,
+  onMaximumChange: PropTypes.func.isRequired,
+  testId: PropTypes.string.isRequired,
+};
+
+const PRESET_RESOURCE_COLORS = [
+  { name: 'Azul', hex: '#60a5fa' },
+  { name: 'Rojo', hex: '#f87171' },
+  { name: 'Esmeralda', hex: '#34d399' },
+  { name: 'Dorado', hex: '#fbbf24' },
+  { name: 'Violeta', hex: '#a78bfa' },
+  { name: 'Cian', hex: '#38bdf8' },
+  { name: 'Naranja', hex: '#fb923c' },
+];
+
+const ResourceColorPicker = ({ color, onChange }) => {
+  const [showCustomPopover, setShowCustomPopover] = useState(false);
+  const [hexInput, setHexInput] = useState(color || '#60a5fa');
+  const popoverRef = useRef(null);
+
+  useEffect(() => {
+    setHexInput(color || '#60a5fa');
+  }, [color]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
+        setShowCustomPopover(false);
+      }
+    };
+    if (showCustomPopover) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showCustomPopover]);
+
+  const isPreset = PRESET_RESOURCE_COLORS.some(
+    (p) => p.hex.toLowerCase() === (color || '').toLowerCase()
+  );
+
+  const handleHexSubmit = (e) => {
+    e?.preventDefault();
+    let cleaned = hexInput.trim();
+    if (!cleaned.startsWith('#')) cleaned = `#${cleaned}`;
+    if (/^#[0-9A-Fa-f]{6}$/.test(cleaned)) {
+      onChange(cleaned);
+      setShowCustomPopover(false);
+    }
+  };
+
+  return (
+    <div className="relative inline-flex items-center gap-1.5 ml-2.5" data-testid="resource-color-picker">
+      {PRESET_RESOURCE_COLORS.map((preset) => {
+        const isSelected = (color || '').toLowerCase() === preset.hex.toLowerCase();
+        return (
+          <button
+            key={preset.hex}
+            type="button"
+            onClick={() => onChange(preset.hex)}
+            className={`w-3.5 h-3.5 rounded-full transition-all duration-200 touch-manipulation focus:outline-none ${
+              isSelected
+                ? 'scale-125 ring-2 ring-[#c8aa6e] ring-offset-1 ring-offset-[#080c17] shadow-[0_0_8px_rgba(200,170,110,0.6)]'
+                : 'opacity-70 hover:opacity-100 hover:scale-110'
+            }`}
+            style={{ backgroundColor: preset.hex }}
+            title={`Color ${preset.name}`}
+            aria-label={`Seleccionar color ${preset.name}`}
+          />
+        );
+      })}
+
+      <button
+        type="button"
+        onClick={() => setShowCustomPopover(!showCustomPopover)}
+        className={`w-3.5 h-3.5 rounded-full transition-all duration-200 touch-manipulation focus:outline-none bg-[conic-gradient(from_0deg,#ff0000,#ff8000,#ffff00,#00ff00,#00ffff,#0000ff,#8000ff,#ff0000)] ${
+          !isPreset
+            ? 'scale-125 ring-2 ring-[#c8aa6e] ring-offset-1 ring-offset-[#080c17] shadow-[0_0_8px_rgba(200,170,110,0.6)]'
+            : 'opacity-80 hover:opacity-100 hover:scale-110'
+        }`}
+        title="Color personalizado (HEX)"
+        aria-label="Abrir selector de color personalizado"
+      />
+
+      <AnimatePresence>
+        {showCustomPopover && (
+          <motion.div
+            ref={popoverRef}
+            initial={{ opacity: 0, y: -6, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.95 }}
+            transition={{ duration: 0.15 }}
+            className="absolute left-0 top-full mt-2 z-30 flex items-center gap-2 p-2 rounded-md border border-[#c8aa6e]/40 bg-[#080c17] shadow-[0_4px_16px_rgba(0,0,0,0.8)] text-xs"
+          >
+            <input
+              type="color"
+              value={color || '#60a5fa'}
+              onChange={(e) => {
+                setHexInput(e.target.value);
+                onChange(e.target.value);
+              }}
+              className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+              title="Elegir color nativo"
+              aria-label="Selector de color nativo"
+            />
+            <form onSubmit={handleHexSubmit} className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={hexInput}
+                onChange={(e) => setHexInput(e.target.value)}
+                placeholder="#60a5fa"
+                maxLength={7}
+                className="w-20 px-1.5 py-0.5 font-mono text-xs text-[#f0e6d2] bg-slate-900 border border-[#c8aa6e]/30 rounded focus:outline-none focus:border-[#c8aa6e]"
+                aria-label="Código HEX de color"
+              />
+              <button
+                type="submit"
+                className="px-2 py-0.5 text-[10px] font-bold uppercase font-['Cinzel'] tracking-wider bg-[#c8aa6e]/20 text-[#c8aa6e] hover:bg-[#c8aa6e]/30 active:scale-95 rounded border border-[#c8aa6e]/40 transition"
+              >
+                OK
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+const RogueliteStatBar = ({
+  icon: Icon,
+  label,
+  value,
+  maximum,
+  color,
+  valueLabel,
+  ariaValueLabel,
+  testId,
+  controls,
+  onLabelChange,
+  onValueChange,
+  onColorChange,
+}) => {
+  const safeValue = Math.max(0, Number(value) || 0);
+  const safeMaximum = Math.max(1, Number(maximum) || safeValue || 1);
+  const segmentCount = Math.min(10, Math.max(1, Math.ceil(safeMaximum)));
+  const filledSegments = Math.min(
+    segmentCount,
+    Math.max(0, Math.round((safeValue / safeMaximum) * segmentCount)),
+  );
+
+  const handleSegmentClick = (index) => {
+    if (!onValueChange) return;
+    const targetValue = index + 1;
+    if (safeValue === targetValue) {
+      onValueChange(index);
+    } else {
+      onValueChange(targetValue);
+    }
+  };
+
+  return (
+    <div className="flex flex-col w-full" data-testid={`roguelite-stat-${testId || label.toLowerCase()}`}>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 text-[#f0e6d2] font-['Cinzel'] font-bold tracking-widest text-sm uppercase flex items-center gap-2">
+          <Icon className="h-4 w-4" style={{ color }} aria-hidden="true" />
+          {onLabelChange ? (
+            <EditableText
+              value={label}
+              onChange={onLabelChange}
+              className="text-[#f0e6d2]"
+            />
+          ) : label}
+          {onColorChange && (
+            <ResourceColorPicker color={color} onChange={onColorChange} />
+          )}
+        </div>
+        <div className="flex items-center gap-2.5">
+          <span className="text-[#c8aa6e] font-bold font-mono text-xs opacity-90 tracking-wide" aria-label={ariaValueLabel || `${label} inicio: ${safeValue}`}>
+            {valueLabel}
+          </span>
+          {controls}
+        </div>
+      </div>
+      <div className="flex h-7 w-full max-w-[420px] relative pl-1">
+        {Array.from({ length: segmentCount }).map((_, index) => {
+          const isFilled = index < filledSegments;
+          const isInteractive = Boolean(onValueChange);
+          return (
+            <button
+              key={index}
+              type="button"
+              onClick={() => handleSegmentClick(index)}
+              disabled={!isInteractive}
+              aria-label={`Fijar ${label} en ${index + 1}`}
+              className={`flex-1 h-full transition-all duration-200 relative min-w-[20px] touch-manipulation focus:outline-none ${
+                isInteractive
+                  ? 'cursor-pointer hover:brightness-125 hover:scale-y-[1.06] active:scale-95 active:brightness-150'
+                  : 'cursor-default'
+              }`}
+              style={{
+                backgroundColor: isFilled ? color : `${color}33`,
+                clipPath:
+                  index === 0
+                    ? 'polygon(0% 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 0% 100%)'
+                    : 'polygon(0% 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 0% 100%, 10px 50%)',
+                marginLeft: index === 0 ? '0' : '-6px',
+                zIndex: segmentCount - index,
+                filter: isFilled
+                  ? 'drop-shadow(0 0 6px rgba(200, 170, 110, 0.2)) drop-shadow(2px 0 0 rgba(0,9,11,0.8))'
+                  : 'drop-shadow(2px 0 0 rgba(0,9,11,0.8))',
+              }}
+            >
+              <div className="absolute inset-0 bg-gradient-to-b from-white/15 to-transparent pointer-events-none" />
+              <div className="absolute top-0 left-0 right-0 h-[1px] bg-white/30 pointer-events-none" />
+            </button>
+          );
+        })}
+      </div>
+      <div className="w-full h-[1px] bg-gradient-to-r from-slate-800 to-transparent mt-3" />
+    </div>
+  );
+};
+
+RogueliteStatBar.propTypes = {
+  icon: PropTypes.elementType.isRequired,
+  label: PropTypes.string.isRequired,
+  value: PropTypes.number.isRequired,
+  maximum: PropTypes.number.isRequired,
+  color: PropTypes.string.isRequired,
+  valueLabel: PropTypes.string.isRequired,
+  ariaValueLabel: PropTypes.string,
+  testId: PropTypes.string,
+  controls: PropTypes.node,
+  onLabelChange: PropTypes.func,
+  onValueChange: PropTypes.func,
+  onColorChange: PropTypes.func,
+};
+
+const CampaignNumberInput = ({ label, value, onChange }) => (
+  <input
+    type="text"
+    inputMode="numeric"
+    pattern="[0-9]*"
+    autoComplete="off"
+    aria-label={label}
+    placeholder="—"
+    value={value ?? ''}
+    onChange={(event) => {
+      if (/^\d*$/.test(event.target.value)) onChange(parseCampaignSheetNumber(event.target.value));
+    }}
+    className="campaign-stat-number"
+  />
+);
+
+CampaignNumberInput.propTypes = {
+  label: PropTypes.string.isRequired,
+  value: PropTypes.number,
+  onChange: PropTypes.func.isRequired,
+};
+
+const CampaignStatHeading = ({ icon: Icon, label, color }) => (
+  <span className="campaign-stat-heading">
+    <Icon aria-hidden="true" className="h-4 w-4" style={{ color }} />
+    {label}
+  </span>
+);
+
+CampaignStatHeading.propTypes = {
+  icon: PropTypes.elementType.isRequired,
+  label: PropTypes.string.isRequired,
+  color: PropTypes.string.isRequired,
+};
+
+const CampaignResourceRow = ({ icon, label, value, color, isEditing, readOnly, onChange }) => {
+  const current = value?.current ?? null;
+  const maximum = value?.max ?? null;
+  const editable = isEditing && !readOnly;
+  const hasProgress = current !== null && maximum !== null && maximum > 0;
+  const percentage = hasProgress ? Math.max(0, Math.min(100, (current / maximum) * 100)) : 0;
+  const resourceKey = label.toLowerCase();
+
+  return (
+    <div className="campaign-stat-row" data-campaign-resource={resourceKey}>
+      <div className="campaign-stat-header">
+        <CampaignStatHeading icon={icon} label={label} color={color} />
+        {editable ? (
+          <div className="campaign-stat-editor">
+            <button
+              type="button"
+              aria-label={`Reducir ${label} actual`}
+              disabled={current === null || current <= 0}
+              onClick={() => onChange({ ...value, current: current - 1 })}
+              className="campaign-stat-adjust"
+            >
+              <FiMinus aria-hidden="true" />
+            </button>
+            <CampaignNumberInput label={`${label} actual`} value={current}
+              onChange={(nextCurrent) => onChange({ ...value, current: nextCurrent })} />
+            <button
+              type="button"
+              aria-label={`Aumentar ${label} actual`}
+              disabled={current === Number.MAX_SAFE_INTEGER || (maximum !== null && (current ?? 0) >= maximum)}
+              onClick={() => onChange({ ...value, current: (current ?? 0) + 1 })}
+              className="campaign-stat-adjust"
+            >
+              <FiPlus aria-hidden="true" />
+            </button>
+            <span className="campaign-stat-divider" aria-hidden="true">/</span>
+            <CampaignNumberInput label={`${label} máximo`} value={maximum}
+              onChange={(nextMaximum) => onChange({ ...value, max: nextMaximum })} />
+          </div>
+        ) : (
+          <span className="campaign-stat-readout">{current ?? '—'} <span>/</span> {maximum ?? '—'}</span>
+        )}
+      </div>
+      <div
+        className="campaign-stat-track"
+        role={hasProgress ? 'progressbar' : 'img'}
+        aria-label={hasProgress ? label : `${label}: ${current ?? 'sin definir'} de ${maximum ?? 'sin definir'}`}
+        aria-valuemin={hasProgress ? 0 : undefined}
+        aria-valuemax={hasProgress ? maximum : undefined}
+        aria-valuenow={hasProgress ? current : undefined}
+        aria-valuetext={hasProgress ? `${current} de ${maximum}` : undefined}
+      >
+        <div
+          className="campaign-stat-fill"
+          data-testid={`campaign-resource-fill-${resourceKey}`}
+          data-filled={percentage > 0}
+          style={{ width: `${percentage}%` }}
+        >
+          <span className="campaign-stat-vapor" aria-hidden="true" />
+        </div>
+      </div>
+      <div className="campaign-stat-rule" aria-hidden="true" />
+    </div>
+  );
+};
+
+CampaignResourceRow.propTypes = {
+  icon: PropTypes.elementType.isRequired,
+  label: PropTypes.string.isRequired,
+  value: PropTypes.shape({ current: PropTypes.number, max: PropTypes.number }),
+  color: PropTypes.string.isRequired,
+  isEditing: PropTypes.bool.isRequired,
+  readOnly: PropTypes.bool.isRequired,
+  onChange: PropTypes.func.isRequired,
+};
+
+const CampaignScalarRow = ({ icon, label, kind, value, color, isEditing, readOnly, onChange }) => {
+  const visibleUnits = Math.min(value ?? 0, 12);
+  const remainingUnits = Math.max(0, (value ?? 0) - visibleUnits);
+  const unitLabel = kind === 'movement' ? 'casillas' : 'puntos de reducción';
+
+  return (
+    <div className="campaign-stat-row campaign-stat-row--scalar">
+      <div className="campaign-stat-header">
+        <CampaignStatHeading icon={icon} label={label} color={color} />
+        {isEditing && !readOnly ? (
+          <CampaignNumberInput
+            label={label === 'Armadura · RD' ? 'Armadura RD' : label}
+            value={value ?? null}
+            onChange={onChange}
+          />
+        ) : <span className="campaign-stat-readout">{value ?? '—'}</span>}
+      </div>
+      <div
+        className={`campaign-stat-units campaign-stat-units--${kind}`}
+        role="img"
+        aria-label={`${label}: ${value == null ? 'sin definir' : `${value} ${unitLabel}`}`}
+      >
+        {Array.from({ length: visibleUnits }, (_, index) => (
+          <span key={index} className="campaign-stat-unit" aria-hidden="true" />
+        ))}
+        {remainingUnits > 0 && (
+          <span className="campaign-stat-overflow" aria-hidden="true">+{remainingUnits}</span>
+        )}
+        {visibleUnits === 0 && (
+          <span className="campaign-stat-empty" aria-hidden="true">
+            {value == null ? 'Sin definir' : kind === 'movement' ? 'Sin movimiento' : 'Sin reducción'}
+          </span>
+        )}
+      </div>
+      <div className="campaign-stat-rule" aria-hidden="true" />
+    </div>
+  );
+};
+
+CampaignScalarRow.propTypes = {
+  icon: PropTypes.elementType.isRequired,
+  label: PropTypes.string.isRequired,
+  kind: PropTypes.oneOf(['movement', 'armor']).isRequired,
+  value: PropTypes.number,
+  color: PropTypes.string.isRequired,
+  isEditing: PropTypes.bool.isRequired,
+  readOnly: PropTypes.bool.isRequired,
+  onChange: PropTypes.func.isRequired,
+};
+
+const CampaignArmorRow = ({ armor, value, readOnly, onChange }) => {
+  const customImages = useCustomEquipmentImages();
+  const [failedImage, setFailedImage] = useState(null);
+  const name = armor?.name || armor?.nombre || 'Sin armadura equipada';
+  const image = armor
+    ? getCustomImage(armor, customImages) || resolveEquipmentImage(armor, customImages)
+    : null;
+  const hasImage = Boolean(image && image !== failedImage);
+
+  return (
+    <div className="campaign-stat-row campaign-armor">
+      <CampaignStatHeading icon={Shield} label="Armadura" color="#b9b5ad" />
+      <div className={`campaign-armor-detail${hasImage ? '' : ' campaign-armor-detail--no-art'}`}>
+        {hasImage && (
+          <img
+            src={image}
+            alt=""
+            data-testid="campaign-armor-art"
+            className="campaign-armor-image"
+            decoding="async"
+            onError={() => setFailedImage(image)}
+          />
+        )}
+        <span className="campaign-armor-name">{name}</span>
+        <div className="campaign-armor-value">
+          <span>RD</span>
+          {readOnly ? (
+            <span className="campaign-armor-readout" aria-label={`Armadura RD: ${value ?? 'sin definir'}`}>{value ?? '—'}</span>
+          ) : (
+            <CampaignNumberInput label="Armadura RD" value={value ?? null} onChange={onChange} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+CampaignArmorRow.propTypes = {
+  armor: PropTypes.object,
+  value: PropTypes.number,
+  readOnly: PropTypes.bool.isRequired,
+  onChange: PropTypes.func.isRequired,
+};
+
+const CampaignStatsSummary = ({ sheet, armor, status, isEditing, readOnly, onToggleEditing, onChange, onRetry }) => (
+  <div>
+    <div className="mb-6 flex items-center justify-between border-b border-[#c8aa6e]/30 pb-2">
+      <h4 className="flex items-center gap-2 font-['Cinzel'] text-lg tracking-widest text-[#c8aa6e]">
+        <span className="h-px w-8 bg-[#c8aa6e]" />
+        ESTADÍSTICAS
+      </h4>
+      {sheet && !readOnly && (
+        <button
+          type="button"
+          onClick={onToggleEditing}
+          aria-label="Editar estadísticas"
+          aria-pressed={isEditing}
+          className={`rounded p-1.5 transition-colors ${isEditing ? 'bg-[#c8aa6e]/10 text-[#c8aa6e]' : 'text-slate-600 hover:text-[#c8aa6e]'}`}
+        >
+          {isEditing ? <FiCheckSquare className="h-4 w-4" /> : <FiEdit2 className="h-4 w-4" />}
+        </button>
+      )}
+    </div>
+    {sheet ? (
+      <div className="flex flex-col gap-5 px-1">
+        <CampaignResourceRow
+          icon={Heart}
+          label="Vida"
+          value={sheet.vida}
+          color="#e6a0a5"
+          isEditing={isEditing}
+          readOnly={readOnly}
+          onChange={(vida) => onChange({ ...sheet, vida })}
+        />
+        <CampaignResourceRow
+          icon={Brain}
+          label="Mente"
+          value={sheet.mente}
+          color="#b9a4d9"
+          isEditing={isEditing}
+          readOnly={readOnly}
+          onChange={(mente) => onChange({ ...sheet, mente })}
+        />
+        <CampaignScalarRow
+          icon={Footprints}
+          label="Movilidad"
+          kind="movement"
+          value={sheet.movilidad}
+          color="#82b8df"
+          isEditing={isEditing}
+          readOnly={readOnly}
+          onChange={(movilidad) => onChange({ ...sheet, movilidad })}
+        />
+        <CampaignArmorRow
+          armor={armor}
+          value={sheet.armaduraRd}
+          readOnly={readOnly}
+          onChange={(armaduraRd) => onChange({ ...sheet, armaduraRd })}
+        />
+      </div>
+    ) : (
+      <div className="px-1 font-serif text-sm text-slate-400" role="status">
+        {status === 'error' ? (
+          <div className="flex items-center gap-4">
+            <span>No se pudo cargar la ficha de Campaña.</span>
+            <button type="button" onClick={onRetry} className="font-['Cinzel'] text-xs text-[#c8aa6e] underline">Reintentar</button>
+          </div>
+        ) : 'Cargando estadísticas de Campaña…'}
+      </div>
+    )}
+  </div>
+);
+
+CampaignStatsSummary.propTypes = {
+  armor: PropTypes.object,
+  sheet: PropTypes.shape({
+    vida: PropTypes.shape({ current: PropTypes.number, max: PropTypes.number }),
+    mente: PropTypes.shape({ current: PropTypes.number, max: PropTypes.number }),
+    movilidad: PropTypes.number,
+    armaduraRd: PropTypes.number,
+  }),
+  status: PropTypes.string.isRequired,
+  isEditing: PropTypes.bool.isRequired,
+  readOnly: PropTypes.bool.isRequired,
+  onToggleEditing: PropTypes.func.isRequired,
+  onChange: PropTypes.func.isRequired,
+  onRetry: PropTypes.func.isRequired,
+};
+
+const RogueliteClassStatsSummary = ({
+  classData,
+  editable = false,
+  onFieldChange = () => {},
+  onResourceChange = () => {},
+}) => {
+  const rules = classData.roguelite || {};
+  const resource = { ...(rules.resource || {}), ...(classData.resource || {}) };
+  const maxLife = Math.max(0, Number(classData.maxLife ?? rules.maxLife) || 0);
+  const lifeInitial = Math.min(
+    maxLife,
+    Math.max(0, Number(classData.lifeInitial ?? rules.lifeInitial ?? maxLife) || 0),
+  );
+  const defenseClass = Math.max(0, Number(classData.defenseClass ?? rules.defenseClass) || 0);
+  const maxDefenseClass = Math.max(
+    defenseClass,
+    Number(classData.maxDefenseClass ?? rules.maxDefenseClass ?? defenseClass) || 0,
+  );
+  const movement = Math.max(0, Number(classData.movement ?? rules.movement) || 0);
+  const maxMovement = Math.max(
+    movement,
+    Number(classData.maxMovement ?? rules.maxMovement ?? movement) || 0,
+  );
+  const initiative = Math.max(0, Number(classData.initiativeBase ?? rules.initiativeBase) || 0);
+  const maxInitiative = Math.max(
+    initiative,
+    Number(classData.maxInitiative ?? rules.maxInitiative ?? initiative) || 0,
+  );
+  const resourceMaximum = Math.max(0, Number(resource.maximum ?? resource.max) || 0);
+  const resourceInitial = Math.min(
+    resourceMaximum,
+    Math.max(0, Number(resource.initial ?? resource.current) || 0),
+  );
+  const resourceName = resource.name || 'Recurso';
+  const resourceColor = resource.color || '#60a5fa';
+  const rangeControl = (valueField, maximumField, value, maximum, label, testId) => editable ? (
+    <RogueliteRangeEditor
+      value={value}
+      maximum={maximum}
+      onValueChange={(nextValue) => onFieldChange(valueField, nextValue)}
+      onMaximumChange={(nextValue) => onFieldChange(maximumField, nextValue)}
+      label={label}
+      testId={testId}
+    />
+  ) : null;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6 border-b border-[#c8aa6e]/30 pb-2">
+        <h4 className="text-[#c8aa6e] font-['Cinzel'] text-lg tracking-widest flex items-center gap-2">
+          <span className="w-8 h-[1px] bg-[#c8aa6e]" />
+          ESTADÍSTICAS
+        </h4>
+      </div>
+      <div className="flex flex-col gap-5 px-1">
+        <RogueliteStatBar
+          icon={Heart}
+          label="Vida"
+          testId="vida"
+          value={lifeInitial}
+          maximum={Math.max(maxLife, 1)}
+          color="#e6a0a5"
+          valueLabel={`${lifeInitial} / ${maxLife}`}
+          onValueChange={editable ? (nextValue) => onFieldChange('lifeInitial', nextValue) : undefined}
+          controls={rangeControl('lifeInitial', 'maxLife', lifeInitial, maxLife, 'Vida', 'vida')}
+        />
+        <RogueliteStatBar
+          icon={Shield}
+          label="CD"
+          testId="cd"
+          value={defenseClass}
+          maximum={Math.max(maxDefenseClass, 1)}
+          color="#b9b5ad"
+          valueLabel={`${defenseClass} / ${maxDefenseClass}`}
+          onValueChange={editable ? (nextValue) => onFieldChange('defenseClass', nextValue) : undefined}
+          controls={rangeControl('defenseClass', 'maxDefenseClass', defenseClass, maxDefenseClass, 'CD', 'cd')}
+        />
+        <RogueliteStatBar
+          icon={Footprints}
+          label="Movimiento"
+          testId="movimiento"
+          value={movement}
+          maximum={Math.max(maxMovement, 1)}
+          color="#82b8df"
+          valueLabel={`${movement} / ${maxMovement}`}
+          onValueChange={editable ? (nextValue) => onFieldChange('movement', nextValue) : undefined}
+          controls={rangeControl('movement', 'maxMovement', movement, maxMovement, 'Movimiento', 'movimiento')}
+        />
+        <RogueliteStatBar
+          icon={Gauge}
+          label="Iniciativa"
+          testId="iniciativa"
+          value={initiative}
+          maximum={Math.max(maxInitiative, 1)}
+          color="#d0ad61"
+          valueLabel={`${initiative} / ${maxInitiative}`}
+          onValueChange={editable ? (nextValue) => onFieldChange('initiativeBase', nextValue) : undefined}
+          controls={rangeControl('initiativeBase', 'maxInitiative', initiative, maxInitiative, 'Iniciativa', 'iniciativa')}
+        />
+        <div>
+          <RogueliteStatBar
+            icon={Sparkles}
+            label={resourceName}
+            testId={resourceName.toLowerCase()}
+            value={resourceInitial}
+            maximum={Math.max(resourceMaximum, 1)}
+            color={resourceColor}
+            valueLabel={`${resourceInitial} / ${resourceMaximum}`}
+            onLabelChange={editable ? (value) => onResourceChange('name', value) : undefined}
+            onValueChange={editable ? (value) => onResourceChange('initial', value) : undefined}
+            onColorChange={editable ? (color) => onResourceChange('color', color) : undefined}
+            controls={editable ? (
+              <RogueliteRangeEditor
+                label={resourceName}
+                value={resourceInitial}
+                maximum={resourceMaximum}
+                onValueChange={(value) => onResourceChange('initial', value)}
+                onMaximumChange={(value) => onResourceChange('maximum', value)}
+                testId="resource"
+              />
+            ) : null}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+RogueliteClassStatsSummary.propTypes = {
+  classData: PropTypes.shape({
+    maxLife: PropTypes.number,
+    lifeInitial: PropTypes.number,
+    defenseClass: PropTypes.number,
+    maxDefenseClass: PropTypes.number,
+    movement: PropTypes.number,
+    maxMovement: PropTypes.number,
+    initiativeBase: PropTypes.number,
+    maxInitiative: PropTypes.number,
+    roguelite: PropTypes.shape({
+      maxLife: PropTypes.number,
+      lifeInitial: PropTypes.number,
+      defenseClass: PropTypes.number,
+      maxDefenseClass: PropTypes.number,
+      movement: PropTypes.number,
+      maxMovement: PropTypes.number,
+      initiativeBase: PropTypes.number,
+      maxInitiative: PropTypes.number,
+      resource: PropTypes.object,
+    }),
+    resource: PropTypes.shape({
+      name: PropTypes.string,
+      color: PropTypes.string,
+      maximum: PropTypes.number,
+      initial: PropTypes.number,
+      current: PropTypes.number,
+    }),
+  }).isRequired,
+  editable: PropTypes.bool,
+  onFieldChange: PropTypes.func,
+  onResourceChange: PropTypes.func,
 };
 
 export default ClassList;

@@ -1,10 +1,25 @@
+import { getCanvasCombatItems, getCanvasWeaponActionCost } from '../features/canvas/combat/canvasAttackRules';
+import { resolveWeaponForm } from '../features/roguelite/weaponForms';
 import React, { useState, useRef, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Sword, ArrowUp, Shield, Hourglass, Backpack, Sparkles, ChevronUp, ChevronDown, Lock, X, Zap, RotateCw } from 'lucide-react';
-import { parseAttrBonuses, getSpeedConsumption } from '../utils/combatSystem';
-import CombatModifiersPanel, { applyModifiersToWeapon } from './CombatModifiersPanel';
+import { motion, AnimatePresence, useIsPresent, useReducedMotion } from 'framer-motion';
+import { Sword, ArrowUp, Shield, Hourglass, Backpack, Sparkles, ChevronUp, ChevronDown, Lock, X, Zap, RotateCw, Footprints, Dices } from 'lucide-react';
+import { getSpeedConsumption } from '../utils/combatSystem';
+import { getItemTraits } from '../utils/armorSystem';
+import CombatModifiersPanel, { applyModifiersToWeapon, CANVAS_ATTACK_MODIFIER_TRAITS } from './CombatModifiersPanel';
 import { getCustomImage, useCustomEquipmentImages } from '../hooks/useCustomEquipmentImages';
 import { PRONE_STATUS_IDS } from '../utils/statusEffects';
+import { getCardDisplayImage } from '../utils/cardImages';
+import { reorderCardItems } from '../utils/cardBoard';
+import ActionDieSvg from './ActionDieSvg';
+import CanvasPotionPreparation from '../features/canvas/components/CanvasPotionPreparation';
+import CanvasSpellPreparation from '../features/canvas/components/CanvasSpellPreparation';
+import { getCanvasPreparedSpells, getCanvasSpellAvailability, isCanvasMage } from '../features/canvas/spells/canvasSpells';
+import { resolveRogueliteEquippedItems } from '../features/canvas/rogueliteTokenSheetSync';
+import { resolveEquipmentImage } from '../utils/equipmentImages';
+import { resolveCombatHudObjects } from '../utils/combatHudObjects';
+import LoadingImage, { preloadImage } from './LoadingImage';
+
+export { resolveCombatHudObjects } from '../utils/combatHudObjects';
 
 const RANGE_MAP = {
     toque: 0,
@@ -51,8 +66,8 @@ const isSweepEligibleWeapon = (item) => {
 };
 
 const resolveCombatItemImage = (item, customEquipmentImages) => {
-    if (item?.img && (item.img.startsWith('data:') || item.img.startsWith('http') || item.img.startsWith('/'))) return item.img;
-    if (item?.icon && (item.icon.startsWith('data:') || item.icon.startsWith('http') || item.icon.startsWith('/'))) return item.icon;
+    const directImage = item?.image || item?.imagen || item?.imageUrl || item?.img || item?.icon;
+    if (typeof directImage === 'string' && (directImage.startsWith('data:') || directImage.startsWith('http') || directImage.startsWith('/'))) return directImage;
 
     if (customEquipmentImages && customEquipmentImages.size > 0) {
         const custom = getCustomImage(item, customEquipmentImages);
@@ -65,7 +80,6 @@ const resolveCombatItemImage = (item, customEquipmentImages) => {
     if (name.includes('gancho de alcantarilla')) return '/armas/gancho_de_alcantarilla.webp';
     if (name.includes('antorcha')) return '/armas/antorcha.webp';
     if (name.includes('porra de jade')) return '/armas/Porra de jade.webp';
-    if (name.includes('sanguinaria')) return '/armas/la_sanguinaria.webp';
     if (name.includes('mazo glacial')) return '/armas/mazo_glacial.webp';
     if (name.includes('mordisco') || name.includes('fauces')) return '/armas/fauces.webp';
     if (name.includes('garras')) return '/armas/garras.webp';
@@ -105,6 +119,14 @@ const resolveCombatItemImage = (item, customEquipmentImages) => {
 
     return null;
 };
+
+
+const HudIllustration = ({ src, name }) => <>
+    <LoadingImage key={src} src={src} alt={name} draggable={false} loading="eager" fetchPriority="high"
+        skeleton={false} showFailureFallback={false} style={{ transition: 'none' }}
+        imageClassName="absolute inset-0 h-full w-full object-cover object-center" />
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent 15%, rgba(11,17,32,0.45) 45%, #0b1120 100%)' }} />
+</>;
 
 const ItemImage = ({ src, type, name }) => {
     const [status, setStatus] = React.useState(src ? (isImageUrlLoaded(src) ? 'loaded' : 'loading') : 'idle');
@@ -146,7 +168,7 @@ const ItemImage = ({ src, type, name }) => {
 };
 
 const HudCardImage = ({ card }) => {
-    const image = card?.faceDown ? (card?.backImage || card?.frontImage) : card?.frontImage;
+    const image = getCardDisplayImage(card);
     const [status, setStatus] = React.useState(image ? (isImageUrlLoaded(image) ? 'loaded' : 'loading') : 'idle');
 
     React.useEffect(() => {
@@ -223,25 +245,119 @@ const HudCardImage = ({ card }) => {
     );
 };
 
+// Only the mobile preparation docks change the tab width. Keep a numeric resting
+// width so opening and closing can interpolate without scaling their text.
+const CombatHudTabsAnchor = ({ potionOpen, children }) => {
+    const anchorRef = useRef(null);
+    React.useLayoutEffect(() => {
+        const anchor = anchorRef.current;
+        if (!anchor) return undefined;
+        let mounted = true;
+        const measureRestingWidth = () => {
+            if (!mounted) return;
+            if (window.innerWidth >= 768) {
+                anchor.style.removeProperty('--potion-tabs-rest-width');
+                anchor.style.removeProperty('--potion-panel-width');
+                return;
+            }
+            const tabs = anchor.querySelector('.combat-hud-tabs');
+            if (!tabs || !anchor.parentElement) return;
+            // Measure the resting tabs offscreen. Changing the live anchor's
+            // width during a font/resize callback would restart its transition.
+            const measurement = document.createElement('div');
+            measurement.className = 'combat-hud-tabs-anchor';
+            measurement.setAttribute('aria-hidden', 'true');
+            measurement.inert = true;
+            Object.assign(measurement.style, {
+                position: 'fixed', left: '-10000px', top: '0', visibility: 'hidden',
+                pointerEvents: 'none', width: 'max-content', maxWidth: 'none', transition: 'none'
+            });
+            measurement.appendChild(tabs.cloneNode(true));
+            anchor.parentElement.appendChild(measurement);
+            const width = measurement.getBoundingClientRect().width;
+            measurement.remove();
+            if (width > 0) anchor.style.setProperty('--potion-tabs-rest-width', `${width}px`);
+            const panelWidth = Math.min(320, anchor.parentElement.clientWidth);
+            if (panelWidth > 0) anchor.style.setProperty('--potion-panel-width', `${panelWidth}px`);
+        };
+        measureRestingWidth();
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureRestingWidth);
+        if (anchor.parentElement) observer?.observe(anchor.parentElement);
+        window.addEventListener('resize', measureRestingWidth);
+        document.fonts?.ready?.then(measureRestingWidth);
+        return () => {
+            mounted = false;
+            observer?.disconnect();
+            window.removeEventListener('resize', measureRestingWidth);
+        };
+    }, []);
+    return <div ref={anchorRef} className="combat-hud-tabs-anchor" data-potion-open={potionOpen}>{children}</div>;
+};
+
+const CombatHudPreparationFold = ({ desktopVariants, className = 'potion-preparation-dock', respectReducedMotion = false, children }) => {
+    const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+    const isPresent = useIsPresent();
+    const reducedMotion = useReducedMotion();
+    React.useEffect(() => {
+        const updateMobile = () => setMobile(window.innerWidth < 768);
+        window.addEventListener('resize', updateMobile);
+        return () => window.removeEventListener('resize', updateMobile);
+    }, []);
+    // The mobile fold grows out of the tabs. Translating/scaling this dock
+    // would separate its bottom edge while the tab width is changing.
+    const dockVariants = mobile ? {
+        initial: { ...desktopVariants.initial, y: 0, scale: 1 },
+        animate: { ...desktopVariants.animate, y: 0, scale: 1 },
+        exit: { ...desktopVariants.exit, y: 0, scale: 1 }
+    } : desktopVariants;
+    const variants = respectReducedMotion && reducedMotion ? {
+        initial: { height: 0, opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' },
+        animate: { height: 'auto', opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transition: { duration: 0 } },
+        exit: { height: 0, opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transition: { duration: 0 } }
+    } : dockVariants;
+    return <motion.div className={className} variants={variants} inert={!isPresent}
+        initial="initial" animate="animate" exit="exit">{children}</motion.div>;
+};
+
 const CombatHUD = ({
     token,
     onAction,
     onEndTurn,
+    collapseControl = null,
     onPortraitClick,
     canOpenSheet = true,
     isActive = true, // Si es el turno del jugador o no (visual)
     pendingCost = 0, // Coste acumulado en este turno no confirmado
     pendingActions = [], // Array de nombres de acciones pendientes
     onCancelAction, // Función para cancelar una acción pendiente
+    actionDice = [],
+    sprintBonus = 0,
+    onSprint = null,
+    enemyActions = [],
+    movementAvailable = 0,
+    movementBase = 0,
+    onEnemySprint = null,
     forceWeaponMenu = false, // Nueva prop para forzar la apertura del menú de armas
     targetDistance = null, // Distancia al objetivo actual (en casillas)
     allowAdjacentTouchTargeting = false,
     mode = 'canvas',
+    canvasAttackOptions = null,
     handCards = [],
     onPlayCard = null,
     onFlipHandCard = null,
     onHandCardDragStart = null,
-    onCardPreviewStart = null
+    onCardPreviewStart = null,
+    handDragPreview = null,
+    suppressHandHover = false,
+    itemUseSession = null,
+    itemUseResources = [],
+    itemUseTargets = [],
+    onSelectItemUseTarget = null,
+    onSelectItemUseResource = null,
+    onCancelItemUse = null,
+    onConfirmItemUse = null,
+    itemUseBusy = false,
+    spellUseSystem = null,
 }) => {
     const customEquipmentImages = useCustomEquipmentImages();
     const isBoardMode = mode === 'board';
@@ -269,6 +385,20 @@ const CombatHUD = ({
             setActiveCategory('ACCIONES');
         }
     }, [forceWeaponMenu]);
+
+    React.useEffect(() => {
+        if (['fireball', 'arcane-projectile'].includes(itemUseSession?.definitionId) || itemUseSession?.sourceTokenId !== token?.id || !['select-die', 'confirm'].includes(itemUseSession?.phase)) return;
+        setActiveCategory('OBJETOS');
+        setSelectedActionId('item-use');
+    }, [itemUseSession?.phase, itemUseSession?.sourceTokenId, token?.id]);
+
+    React.useEffect(() => {
+        if (!itemUseSession) setSelectedActionId(current => current === 'item-use' ? null : current);
+    }, [itemUseSession]);
+
+    React.useEffect(() => {
+        if (spellUseSystem?.session?.sourceTokenId === token?.id) setActiveCategory('CLASE');
+    }, [spellUseSystem?.session?.sourceTokenId, token?.id]);
 
     // Mobile end-turn: hold-to-confirm pattern
     // Press down → animation starts + timer begins
@@ -299,17 +429,36 @@ const CombatHUD = ({
     }, []);
 
     const tokenStatus = Array.isArray(token?.status) ? token.status : [];
+    const isRogueliteEnemy = token?.profileType === 'rogueliteEnemy';
+    const enemyAttackAction = isRogueliteEnemy
+        ? enemyActions.find((action) => action.id === 'attack')
+        : null;
+    const canEnemySprint = isRogueliteEnemy
+        && typeof onEnemySprint === 'function'
+        && enemyAttackAction?.status !== 'spent'
+        && Number(movementAvailable) < Number(movementBase);
     const hasControllableStatus = tokenStatus.includes('sangrado');
-    const isProne = PRONE_STATUS_IDS.some((statusId) => tokenStatus.includes(statusId));
+    const isProne = (isBoardMode ? PRONE_STATUS_IDS : ['derribado']).some((statusId) => tokenStatus.includes(statusId));
+    const proneBlocksAction = actionId => isProne && (isBoardMode ? actionId !== 'stand_up' : actionId === 'dash');
     const cardsInHand = Array.isArray(handCards) ? handCards : [];
+    const displayedActionDice = useMemo(() => (
+        Array.isArray(actionDice) ? actionDice : []
+    ), [actionDice]);
+    const availableActionDice = useMemo(() => (
+        displayedActionDice.filter((die) => die.status === 'available')
+    ), [displayedActionDice]);
+    const displayedHandCards = useMemo(() => {
+        if (!handDragPreview?.overHand || !handDragPreview?.cardId) return cardsInHand;
+        return reorderCardItems(cardsInHand, handDragPreview.cardId, handDragPreview.dropIndex);
+    }, [cardsInHand, handDragPreview?.cardId, handDragPreview?.dropIndex, handDragPreview?.overHand]);
 
     React.useEffect(() => {
-        if (!isProne) return;
+        if (!isProne || !isBoardMode) return;
         setActiveCategory('ACCIONES');
         setSelectedActionId(null);
         setSelectedAttackItemIdx(null);
         setAttackModifiersExpanded(false);
-    }, [isProne]);
+    }, [isProne, isBoardMode]);
 
     React.useEffect(() => {
         if (!isBoardMode) return;
@@ -322,18 +471,40 @@ const CombatHUD = ({
         return () => window.removeEventListener('resize', updateViewport);
     }, [isBoardMode]);
 
+    React.useEffect(() => {
+        if (isBoardMode || !token) return;
+        const illustratedItems = [
+            ...resolveCombatHudObjects(token),
+            ...(isCanvasMage(token) ? getCanvasPreparedSpells(token).filter(Boolean).map(spell => spell.item) : []),
+        ];
+        const sources = new Set(illustratedItems.map(item => resolveEquipmentImage(item, customEquipmentImages)).filter(Boolean));
+        sources.forEach(src => { void preloadImage(src); });
+    }, [token, customEquipmentImages, isBoardMode]);
+
     if (!token && !isBoardMode) return null;
 
     // Obtener opciones de ataque (Armas + Habilidades Ofensivas)
-    const items = Array.isArray(token?.equippedItems) ? token.equippedItems : [];
-    let attackOptions = items.filter(i =>
+    const items = token?.profileType === 'rogueliteEnemy' && !isBoardMode ? getCanvasCombatItems(token) : Array.isArray(token?.equippedItems) && token.equippedItems.length > 0
+        ? token.equippedItems
+        : resolveRogueliteEquippedItems(
+            token?.equipmentLoadout
+            || (token?.equippedItems && !Array.isArray(token.equippedItems) ? token.equippedItems : {})
+        ).items;
+    const activeItems = items.map(resolveWeaponForm);
+    const combatHudObjects = resolveCombatHudObjects(token);
+    const isMage = !isBoardMode && isCanvasMage(token);
+    const preparedSpells = isMage ? getCanvasPreparedSpells(token) : [];
+    // Older token snapshots may contain loadout metadata misclassified as weapons.
+    let attackOptions = activeItems.filter(i => i && String(i.name || i.nombre || '').trim()).filter(i =>
         i.type === 'weapon' ||
         i.type === 'ability' ||
         (i._category === 'abilities' && (i.damage || i.dano))
     );
     const sweepWeapons = items.filter((item) => isSweepEligibleWeapon(item));
 
-    if (targetDistance !== null) {
+    if (canvasAttackOptions) attackOptions = canvasAttackOptions;
+
+    if (!canvasAttackOptions && targetDistance !== null) {
         attackOptions = attackOptions.filter(item => {
             const alcRaw = item.alc || item.alcance || item.range || item.Alcance || item.Range || item.payload?.range || item.payload?.alcance || item.payload?.alc;
             if (!alcRaw) {
@@ -365,7 +536,6 @@ const CombatHUD = ({
             if (digitMatch) {
                 return parseInt(digitMatch[0], 10) >= targetDistance;
             }
-
             // Fallback: si no se reconoce, una habilidad sigue disponible y un arma se trata como Toque.
             return item.type === 'ability'
                 ? true
@@ -375,7 +545,7 @@ const CombatHUD = ({
 
     const handleActionClick = (actionId) => {
         if (!isActive || !onAction) return;
-        if (isProne && actionId !== 'stand_up') return;
+        if (proneBlocksAction(actionId)) return;
         if (!isProne && actionId === 'stand_up') return;
 
         if (actionId === 'attack') {
@@ -387,11 +557,27 @@ const CombatHUD = ({
             }
             // Primer paso: informar al canvas que queremos iniciar un ataque (apuntar)
             onAction('attack');
+        } else if (actionId === 'stand_up' && !isBoardMode) {
+            setSelectedActionId(current => current === 'stand_up' ? null : 'stand_up');
+        } else if (actionId === 'dash') {
+            if (isRogueliteEnemy) {
+                if (canEnemySprint) onEnemySprint();
+                setSelectedActionId(null);
+                return;
+            }
+            setSelectedActionId((current) => current === 'dash' ? null : 'dash');
         } else {
             // Otras acciones directas
             onAction(actionId);
             setSelectedActionId(null);
         }
+    };
+
+    const cancelAttackPreparation = () => {
+        setSelectedActionId(null);
+        setSelectedAttackItemIdx(null);
+        setAttackModifiersExpanded(false);
+        onAction?.('cancel_targeting');
     };
 
     const categories = [
@@ -405,14 +591,21 @@ const CombatHUD = ({
             id: 'sweep',
             label: 'Barrido',
             icon: Zap,
-            disabled: !isActive || isProne
+            disabled: !isActive || (isBoardMode && isProne)
         }
     ];
 
     const actions = [
         { id: 'attack', label: 'Atacar', icon: Sword },
         { id: 'stand_up', label: 'Levantarse', icon: ArrowUp },
-        { id: 'control_status', label: 'Controlar', icon: Shield },
+        {
+            id: 'dash',
+            label: isRogueliteEnemy
+                ? 'Correr (Ataque)'
+                : (sprintBonus > 0 ? `Correr +${sprintBonus}` : 'Correr'),
+            icon: Footprints,
+            disabled: isRogueliteEnemy ? !canEnemySprint : displayedActionDice.length === 0,
+        },
     ];
 
     const panelVariants = {
@@ -490,6 +683,25 @@ const CombatHUD = ({
                 .board-hand-card:active {
                     transform: translateY(-12px) scale(1.04) rotate(0deg);
                 }
+                .board-hand-card.is-hand-dragging,
+                .board-hand-card.is-hand-dragging:hover,
+                .board-hand-card.is-hand-dragging:active {
+                    transform: rotate(var(--card-tilt));
+                    filter: saturate(0.55) brightness(0.72);
+                    box-shadow: none;
+                }
+                [data-board-hand-reordering="true"] .board-hand-card,
+                [data-board-hand-reordering="true"] .board-hand-card:hover,
+                [data-board-hand-reordering="true"] .board-hand-card:active,
+                [data-board-hand-hover-suppressed="true"] .board-hand-card,
+                [data-board-hand-hover-suppressed="true"] .board-hand-card:hover,
+                [data-board-hand-hover-suppressed="true"] .board-hand-card:active {
+                    transform: rotate(var(--card-tilt));
+                    filter: none;
+                    box-shadow: 0 16px 28px rgba(0, 0, 0, 0.42);
+                    border-color: rgba(200, 170, 110, 0.35);
+                    pointer-events: none;
+                }
                 @media (min-width: 768px) {
                     .board-hand-card:hover {
                         transform: translateY(var(--board-hand-hover-lift, -44px)) scale(1.16) rotate(0deg);
@@ -499,6 +711,8 @@ const CombatHUD = ({
 
             <div
                 data-board-hand-drop-zone="true"
+                data-board-hand-reordering={handDragPreview?.cardId ? 'true' : 'false'}
+                data-board-hand-hover-suppressed={suppressHandHover ? 'true' : 'false'}
                 className="pointer-events-auto w-full max-w-full md:max-w-6xl bg-transparent border-0 shadow-none relative min-h-[172px] overflow-visible"
                 style={{
                     '--board-hand-hover-lift': `-${desktopHoverLift}px`,
@@ -522,7 +736,7 @@ const CombatHUD = ({
                             height: isCompactHandViewport ? undefined : `${desktopHandHeight}px`,
                         }}
                     >
-                        {cardsInHand.map((card, index) => {
+                        {displayedHandCards.map((card, index) => {
                             const count = Math.max(cardsInHand.length, 1);
                             const isCompactHand = handViewportWidth < 768;
                             const handScale = isCompactHand ? 1 : desktopHandScale;
@@ -554,21 +768,40 @@ const CombatHUD = ({
                             const baseBottom = isCompactHand ? 40 : Math.round(48 * handScale);
                             const bottomOffset = baseBottom - arc;
                             const zIndex = 100 - Math.round(distanceFromCenter * 10);
+                            const isDraggedCard = handDragPreview?.cardId === card.id;
+                            const showInsertionSlot = isDraggedCard && handDragPreview?.overHand;
 
                             return (
-                                <div
+                                <motion.div
                                     key={card.id}
-                                    className="absolute left-1/2 bottom-8 md:bottom-12 group"
+                                    data-board-hand-card-slot="true"
+                                    data-board-hand-card-id={card.id}
+                                    data-board-hand-card-index={index}
+                                    className="absolute left-1/2 bottom-0 group"
+                                    initial={false}
+                                    animate={{
+                                        x: xOffset,
+                                        y: -bottomOffset,
+                                        scale: isDraggedCard ? 0.97 : 1,
+                                        opacity: isDraggedCard && !showInsertionSlot ? 0.32 : 1,
+                                    }}
+                                    transition={{
+                                        x: { type: 'spring', stiffness: 560, damping: 46, mass: 0.62 },
+                                        y: { type: 'spring', stiffness: 560, damping: 46, mass: 0.62 },
+                                        scale: { duration: 0.12 },
+                                        opacity: { duration: 0.1 },
+                                    }}
                                     style={{
                                         width: cardWidth,
                                         height: cardHeight,
-                                        left: `calc(50% + ${xOffset}px)`,
-                                        bottom: bottomOffset,
                                         marginLeft: -(cardWidth / 2),
                                         '--card-tilt': `${tilt}deg`,
-                                        zIndex
+                                        zIndex: isDraggedCard ? 130 : zIndex,
                                     }}
                                 >
+                                    {showInsertionSlot && (
+                                        <div className="absolute inset-0 z-20 rounded-md border border-[#c8aa6e]/40 bg-black/10 pointer-events-none" />
+                                    )}
                                     <button
                                         type="button"
                                         onMouseDown={(event) => onHandCardDragStart && onHandCardDragStart(card, event)}
@@ -577,14 +810,19 @@ const CombatHUD = ({
                                         ) && (onCardPreviewStart || onHandCardDragStart)(card, event)}
                                         onClick={(event) => event.preventDefault()}
                                         onContextMenu={(event) => event.preventDefault()}
-                                        className="board-hand-card relative w-full h-full rounded-md overflow-hidden bg-[#111827] border border-[#c8aa6e]/35 hover:border-[#f0e6d2] shadow-xl hover:shadow-[0_0_28px_rgba(200,170,110,0.36)]"
+                                        className={`board-hand-card relative w-full h-full rounded-md overflow-hidden bg-[#111827] border border-[#c8aa6e]/35 hover:border-[#f0e6d2] shadow-xl hover:shadow-[0_0_28px_rgba(200,170,110,0.36)] transition-opacity duration-100 ${
+                                            isDraggedCard
+                                                ? 'is-hand-dragging opacity-0 pointer-events-none'
+                                                : 'opacity-100'
+                                        }`}
                                         style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
-                                        title="Arrastrar al tablero"
+                                        title="Arrastra dentro de la mano para ordenar o hacia el tablero para jugar"
+                                        aria-grabbed={isDraggedCard}
                                     >
                                         <HudCardImage card={card} />
                                         <div className="absolute inset-0 ring-inset ring-1 ring-black/45 pointer-events-none" />
                                     </button>
-                                </div>
+                                </motion.div>
                             );
                         })}
                     </div>
@@ -745,7 +983,7 @@ const CombatHUD = ({
                                         exit="exit"
                                         className="relative pointer-events-auto translate-y-[12px] md:translate-y-[1px] focus:outline-none overflow-hidden"
                                     >
-                                        <div className="w-[200px] md:w-80 bg-[#0b1120]/98 border-t-2 border-x-2 border-[#c8aa6e] border-b-0 rounded-t-2xl overflow-hidden flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
+                                        <div className="w-[min(92vw,360px)] md:w-80 bg-[#0b1120]/98 border-t-2 border-x-2 border-[#c8aa6e] border-b-0 rounded-t-2xl overflow-hidden flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
                                             <div className="bg-[#c8aa6e] px-3 py-2 md:px-4 md:py-3 flex justify-between items-center shrink-0 shadow-lg">
                                                 <div className="flex items-center gap-2">
                                                     <Sword size={14} className="text-[#0b1120]" />
@@ -753,7 +991,13 @@ const CombatHUD = ({
                                                         Selecciona Ataque
                                                     </span>
                                                 </div>
-                                                <button onClick={() => setSelectedActionId(null)} className="text-[#0b1120]/60 hover:text-[#0b1120] p-1 transition-colors">
+                                                <button
+                                                    type="button"
+                                                    onClick={cancelAttackPreparation}
+                                                    className="text-[#0b1120]/60 hover:text-[#0b1120] p-1 transition-colors"
+                                                    aria-label="Cancelar preparación del ataque"
+                                                    title="Cancelar ataque"
+                                                >
                                                     <X size={16} className="md:w-[18px] md:h-[18px]" />
                                                 </button>
                                             </div>
@@ -775,16 +1019,9 @@ const CombatHUD = ({
                                                     const itemImg = resolveCombatItemImage(item, customEquipmentImages);
                                                     const nameColorClass = getRarityHeaderColor(item.rareza || '');
 
-                                                    // Parse traits for attribute dice visualization
-                                                    const traits = item.rasgos || item.traits || item.properties || [];
-                                                    const attrBonuses = parseAttrBonuses(traits);
-
-                                                    const attrColorMap = {
-                                                        destreza: '#4ade80',
-                                                        intelecto: '#60a5fa',
-                                                        voluntad: '#c084fc',
-                                                        vigor: '#f87171'
-                                                    };
+                                                    const traits = (mode === 'canvas' && item.displayTraits ? item.displayTraits : getItemTraits(item)).filter((trait) => trait !== '-');
+                                                    const damage = item.damage || item.dano;
+                                                    const actionCost = isBoardMode ? getSpeedConsumption(item) : isRogueliteEnemy ? 1 : getCanvasWeaponActionCost(item, token);
 
                                                     return (
                                                         <div key={idx} className="flex flex-col mb-2">
@@ -798,57 +1035,41 @@ const CombatHUD = ({
                                                                         setAttackModifiersExpanded(false);
                                                                     }
                                                                 }}
-                                                                className={`flex items-center gap-3 md:gap-4 p-2 md:p-3 rounded-xl hover:bg-[#c8aa6e]/10 transition-all text-left group/item border shadow-lg ${selectedAttackItemIdx === idx ? 'border-[#c8aa6e] bg-[#c8aa6e]/10' : 'border-white/5 hover:border-[#c8aa6e]/30'
+                                                                data-testid="attack-option"
+                                                                className={`relative flex min-h-[76px] items-stretch gap-3 overflow-hidden rounded-lg border p-2 text-left transition-colors group/item ${selectedAttackItemIdx === idx ? 'border-[#c8aa6e] bg-[#171710]' : 'border-[#3b372f] bg-[#0e0e0c] hover:border-[#8b754d] hover:bg-[#14130f]'
                                                                     }`}
                                                             >
-                                                                <div className={`w-10 h-10 md:w-12 md:h-12 rounded-lg border ${item.type === 'ability' ? 'border-purple-500/50 bg-purple-900/40' : 'border-slate-700 bg-black/60'} flex items-center justify-center shrink-0 overflow-hidden relative shadow-inner`}>
-                                                                    <ItemImage src={itemImg} type={item.type} name={item.name || item.nombre} />
+                                                                <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-[2px] transition-colors ${selectedAttackItemIdx === idx ? 'bg-[#c8aa6e]' : 'bg-transparent'}`} />
+                                                                <div className={`h-[58px] w-[58px] self-center rounded border ${item.type === 'ability' ? 'border-purple-500/35 bg-purple-950/30' : 'border-[#504735] bg-black/60'} flex items-center justify-center shrink-0 overflow-hidden relative shadow-inner`}>
+                                                                    {item.attackWeapons?.length > 1 ? item.attackWeapons.map((part, hand) => (
+                                                                        <div key={hand} className="relative h-full min-w-0 flex-1 overflow-hidden" style={{ borderLeft: hand ? '1px solid #504735' : undefined }}>
+                                                                            <ItemImage src={resolveCombatItemImage(part, customEquipmentImages)} type={part.type} name={`${part.name || part.nombre}, ${hand ? 'mano secundaria' : 'mano principal'}`} />
+                                                                        </div>
+                                                                    )) : <ItemImage src={itemImg} type={item.type} name={item.name || item.nombre} />}
+                                                                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
                                                                 </div>
-                                                                <div className="flex flex-col flex-1 min-w-0">
-                                                                    <span className={`text-xs md:text-[13px] font-bold truncate mb-0.5 md:mb-1 ${nameColorClass}`}>
-                                                                        {item.name || item.nombre}
+                                                                <div className="flex min-w-0 flex-1 flex-col justify-center py-0.5">
+                                                                    <span className={`${item.attackWeapons?.length > 1 ? '' : 'truncate'} font-fantasy text-[13px] font-bold leading-5 md:text-sm ${nameColorClass}`}>
+                                                                        {item.attackWeapons?.length > 1 ? 'Ataque dual' : item.name || item.nombre}
                                                                     </span>
-                                                                    <div className="flex items-center gap-1.5 md:gap-2">
-                                                                        <span className="text-[8px] whitespace-nowrap md:text-[10px] text-yellow-500 bg-black/40 px-1.5 py-0.5 rounded border border-white/5 font-bold">
-                                                                            {getSpeedConsumption(item)}🟡
+                                                                    {item.attackWeapons?.length > 1 && <span className="text-[10px] leading-4 text-[#c9bd9f]">{item.attackWeapons.map(part => part.name || part.nombre).join(' + ')}</span>}
+                                                                    <div className="mt-1 flex min-w-0 items-center gap-2">
+                                                                        <span className="inline-flex shrink-0 items-center gap-1 border-r border-[#514936] pr-2 text-[10px] font-bold text-[#d8c28d]" aria-label={isRogueliteEnemy && !isBoardMode ? 'Coste: 1 acción principal' : `Coste: ${actionCost} ${actionCost === 1 ? 'dado' : 'dados'} de acción`}>
+                                                                            <Dices aria-hidden="true" className="h-3.5 w-3.5 text-[#b99a5b]" strokeWidth={1.7} />
+                                                                            {actionCost}
                                                                         </span>
-                                                                        {(item.damage || item.dano) && (
-                                                                            <span className="text-[8px] whitespace-nowrap md:text-[10px] text-red-400 font-bold bg-red-950/30 px-1.5 py-0.5 rounded border border-red-500/10">
-                                                                                {item.damage || item.dano}
+                                                                        {damage && (
+                                                                            <span className="shrink-0 whitespace-nowrap font-fantasy text-[10px] font-bold tracking-[0.025em] text-[#d6948c]" aria-label={`Daño: ${damage}`}>
+                                                                                {damage}
                                                                             </span>
                                                                         )}
-
-                                                                        {/* Attribute Dice Icons */}
-                                                                        <div className="flex gap-1 ml-1 overflow-x-auto scrollbar-hide">
-                                                                            {attrBonuses.map((bonus, bIdx) => (
-                                                                                <div
-                                                                                    key={bIdx}
-                                                                                    className="flex items-center gap-0.5"
-                                                                                >
-                                                                                    {Array.from({ length: bonus.mult }).map((_, mIdx) => (
-                                                                                        <div
-                                                                                            key={mIdx}
-                                                                                            className="w-2.5 h-2.5 md:w-3 md:h-3 rounded-[1px] border flex items-center justify-center shrink-0 overflow-visible"
-                                                                                            style={{
-                                                                                                borderColor: attrColorMap[bonus.attr] || '#94a3b8',
-                                                                                                color: attrColorMap[bonus.attr] || '#94a3b8',
-                                                                                                backgroundColor: `${attrColorMap[bonus.attr]}10` || 'transparent'
-                                                                                            }}
-                                                                                        >
-                                                                                            <span
-                                                                                                className="block text-[6px] md:text-[7px] font-black leading-none select-none"
-                                                                                                style={{ lineHeight: 1, transform: 'translateY(0.25px)' }}
-                                                                                            >
-                                                                                                {bonus.attr.charAt(0).toUpperCase()}
-                                                                                            </span>
-                                                                                        </div>
-                                                                                    ))}
-                                                                                </div>
-                                                                            ))}
-                                                                        </div>
                                                                     </div>
+                                                                    <span className="mt-1.5 flex min-w-0 items-center gap-1 truncate text-[8px] font-bold uppercase tracking-[0.09em] text-[#a99569]" aria-label={traits.length ? `Rasgos: ${traits.join(', ')}` : 'Sin rasgos'}>
+                                                                        <span aria-hidden="true" className="text-[#c8aa6e]">◆</span>
+                                                                        <span className="truncate">{traits.length ? traits.join(' · ') : 'Sin rasgos'}</span>
+                                                                    </span>
                                                                 </div>
-                                                                <ChevronUp className={`text-[#c8aa6e]/40 group-hover/item:text-[#c8aa6e] transition-all w-3 h-3 md:w-4 md:h-4 ${selectedAttackItemIdx === idx ? 'rotate-180' : 'rotate-90'}`} />
+                                                                <ChevronUp className={`my-auto h-4 w-4 shrink-0 text-[#8d7a51] transition-transform group-hover/item:text-[#d4b873] ${selectedAttackItemIdx === idx ? 'rotate-180' : 'rotate-90'}`} />
                                                             </button>
 
                                                             {/* Panel Expandible de Modificadores para el arma seleccionada */}
@@ -868,6 +1089,7 @@ const CombatHUD = ({
                                                                                 isExpanded={attackModifiersExpanded}
                                                                                 onToggleExpand={() => setAttackModifiersExpanded(!attackModifiersExpanded)}
                                                                                 currentWeapon={item}
+                                                                                allowedTraitIds={mode === 'canvas' ? CANVAS_ATTACK_MODIFIER_TRAITS : null}
                                                                                 disabledTraitIds={['guardia']}
                                                                                 disabledTraitReasons={{
                                                                                     guardia: 'Guardia solo se aplica al realizar paradas.',
@@ -876,14 +1098,16 @@ const CombatHUD = ({
 
                                                                             <button
                                                                                 onClick={() => {
-                                                                                    const modifiedItem = applyModifiersToWeapon(item, customAttackModifiers);
+                                                                                    const modifiedItem = applyModifiersToWeapon(item, customAttackModifiers, {
+                                                                                        allowedTraitIds: mode === 'canvas' ? CANVAS_ATTACK_MODIFIER_TRAITS : null,
+                                                                                    });
                                                                                     onAction('attack', modifiedItem);
                                                                                     setSelectedActionId(null);
                                                                                     setSelectedAttackItemIdx(null);
                                                                                 }}
                                                                                 className="w-full py-2 md:py-2.5 bg-gradient-to-r from-red-700 to-red-900 hover:from-red-600 hover:to-red-800 text-white text-[10px] md:text-xs font-fantasy uppercase tracking-[0.1em] md:tracking-[0.2em] font-bold rounded shadow-lg transition-colors flex items-center justify-center gap-1.5 md:gap-2"
                                                                             >
-                                                                                <Sword size={14} className="hidden md:block" /> Confirmar Ataque
+                                                                                <Sword size={14} className="hidden md:block" /> {mode === 'canvas' ? 'Preparar ataque' : 'Confirmar Ataque'}
                                                                             </button>
                                                                         </div>
                                                                     </motion.div>
@@ -1003,9 +1227,152 @@ const CombatHUD = ({
                                 )}
                             </AnimatePresence>
 
+                            <AnimatePresence>
+                                {(selectedActionId === 'dash' || selectedActionId === 'stand_up') && (
+                                    <motion.div
+                                        key="dash-selector"
+                                        variants={panelVariants}
+                                        initial="initial"
+                                        animate="animate"
+                                        exit="exit"
+                                        className="relative pointer-events-auto translate-y-[12px] md:translate-y-[1px] overflow-hidden"
+                                    >
+                                        <div className="w-[200px] md:w-80 bg-[#0b1120]/98 border-t-2 border-x-2 border-[#c8aa6e] border-b-0 rounded-t-2xl overflow-hidden shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
+                                            <div className="bg-[#c8aa6e] px-2.5 py-2 md:px-4 md:py-3 flex justify-between items-center">
+                                                <div className="flex items-center gap-2">
+                                                    <Footprints size={14} className="text-[#0b1120]" />
+                                                    <div className="flex flex-col">
+                                                        <span className="text-[#0b1120] text-[9px] md:text-[11px] font-black uppercase tracking-widest">{selectedActionId === 'stand_up' ? 'Levantarse' : 'Dado para correr'}</span>
+                                                        <span className="hidden md:block text-[#0b1120]/65 text-[8px] uppercase tracking-wider">
+                                                            {selectedActionId === 'stand_up' ? 'Movimiento o un dado, sin importar su valor' : availableActionDice.length > 0 ? 'El valor añade casillas' : 'Todos los dados están agotados'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <button type="button" onClick={() => setSelectedActionId(null)} className="text-[#0b1120]/60 hover:text-[#0b1120] p-1 transition-colors" aria-label={selectedActionId === 'stand_up' ? 'Cerrar selector de Levantarse' : 'Cerrar selector de Correr'}>
+                                                    <X size={16} />
+                                                </button>
+                                            </div>
+                                            {selectedActionId === 'stand_up' && <button type="button" className="w-full min-h-[44px] border-b border-[#c8aa6e]/30 px-3 py-2 text-sm text-[#d8bf88]" onClick={() => {
+                                                if (onAction?.('stand_up') !== false) setSelectedActionId(null);
+                                            }}>Gastar todo el Movimiento básico</button>}
+                                            <div className="p-1.5 md:p-2.5 grid grid-cols-3 gap-1.5 md:gap-2 bg-black/40 border-b border-[#c8aa6e]/20">
+                                                {displayedActionDice.map((die) => {
+                                                    const isAvailableDie = die.status === 'available';
+                                                    return (
+                                                        <button
+                                                            key={die.id}
+                                                            type="button"
+                                                            aria-label={isAvailableDie
+                                                                ? `${selectedActionId === 'stand_up' ? 'Levantarse' : 'Correr'} con ${die.die} de valor ${die.value}`
+                                                                : `${die.die} de valor ${die.value} agotado`}
+                                                            disabled={!isAvailableDie}
+                                                            onClick={() => {
+                                                                if (!isAvailableDie) return;
+                                                                const result = selectedActionId === 'stand_up' ? onAction?.('stand_up', die) : onSprint
+                                                                    ? onSprint(die.id)
+                                                                    : onAction?.('dash', die);
+                                                                if (result !== false) setSelectedActionId(null);
+                                                            }}
+                                                            className={`relative min-w-0 h-[72px] md:h-[92px] rounded border transition-all flex flex-col items-center justify-between px-0.5 py-1.5 md:py-2 ${isAvailableDie
+                                                                ? 'border-[#c8aa6e]/40 bg-[#c8aa6e]/[0.05] hover:border-[#c8aa6e]/80 hover:bg-[#c8aa6e]/[0.10] active:scale-[0.97]'
+                                                                : 'cursor-not-allowed border-slate-700/35 bg-slate-950/70 opacity-45 grayscale'
+                                                            }`}
+                                                        >
+                                                            <span className={`font-['Cinzel'] text-[8px] md:text-[9px] font-bold uppercase tracking-[0.14em] ${isAvailableDie ? 'text-slate-400' : 'text-slate-600'}`}>{die.die}</span>
+                                                            <ActionDieSvg
+                                                                faces={die.sides || Number(String(die.die).replace(/\D/g, '')) || 6}
+                                                                value={die.value}
+                                                                status={isAvailableDie ? 'available' : 'spent'}
+                                                                className="h-9 w-9 md:h-12 md:w-12"
+                                                                title={`${die.die} · ${die.value}`}
+                                                            />
+                                                            <span className={`text-[7px] md:text-[8px] font-bold uppercase tracking-[0.08em] ${isAvailableDie ? 'text-[#d8bf88]' : 'text-red-400/80'}`}>
+                                                                {isAvailableDie ? selectedActionId === 'stand_up' ? 'Gastar dado' : `+${die.value} casillas` : 'Agotado'}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            <AnimatePresence>
+                                {selectedActionId === 'item-use' && itemUseSession?.sourceTokenId === token?.id && !['healing-potion', 'antidote', 'bandage', 'haste-potion', 'vitality-potion'].includes(itemUseSession.definitionId) && (
+                                    <motion.div
+                                        key="item-use-resource-selector"
+                                        variants={panelVariants}
+                                        initial="initial"
+                                        animate="animate"
+                                        exit="exit"
+                                        className="relative pointer-events-auto translate-y-[12px] md:translate-y-[1px] overflow-hidden"
+                                    >
+                                        <div className="w-[220px] md:w-80 bg-[#0b1120]/98 border-t-2 border-x-2 border-[#c8aa6e] border-b-0 rounded-t-2xl overflow-hidden shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
+                                            <div className="bg-[#c8aa6e] px-2.5 py-2 md:px-4 md:py-3 flex justify-between items-center">
+                                                <div className="flex min-w-0 items-center gap-2">
+                                                    <Dices size={14} className="shrink-0 text-[#0b1120]" />
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-[9px] md:text-[10px] font-black uppercase tracking-[0.14em] text-[#0b1120]">{itemUseSession.item?.name || itemUseSession.item?.nombre || 'Usar objeto'}</p>
+                                                        <p className="text-[7px] md:text-[8px] font-bold uppercase tracking-[0.1em] text-[#0b1120]/65">{itemUseSession.definitionId === 'explosive-bomb'
+                                                            ? 'Dado + 2d8 · La distancia resta Presión'
+                                                            : itemUseSession.context?.practice ? 'Dados de prueba · Elige alcance' : 'Elige alcance'}</p>
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setSelectedActionId(null);
+                                                        onCancelItemUse?.();
+                                                    }}
+                                                    className="p-1 text-[#0b1120]/70 hover:text-[#0b1120]"
+                                                    aria-label="Cancelar uso del objeto"
+                                                >
+                                                    <X size={15} />
+                                                </button>
+                                            </div>
+                                            <div className="grid grid-cols-3 gap-1.5 p-2 md:gap-2 md:p-3">
+                                                {(itemUseResources || []).map((die) => {
+                                                    const isAvailableDie = die.status === 'available';
+                                                    return (
+                                                        <button
+                                                            key={die.id}
+                                                            type="button"
+                                                            disabled={!isAvailableDie}
+                                                            aria-label={`${die.label || die.die} de valor ${die.value}${isAvailableDie ? '' : ' agotado'}`}
+                                                            onClick={() => {
+                                                                if (!isAvailableDie) return;
+                                                                onSelectItemUseResource?.(die);
+                                                                setSelectedActionId(null);
+                                                            }}
+                                                            className={`relative min-w-0 h-[72px] md:h-[92px] rounded border transition-all flex flex-col items-center justify-between px-0.5 py-1.5 md:py-2 ${isAvailableDie
+                                                                ? 'border-[#c8aa6e]/40 bg-[#c8aa6e]/[0.05] hover:border-[#c8aa6e]/80 hover:bg-[#c8aa6e]/[0.10] active:scale-[0.97]'
+                                                                : 'cursor-not-allowed border-slate-700/35 bg-slate-950/70 opacity-45 grayscale'
+                                                            }`}
+                                                        >
+                                                            <span className={`truncate max-w-full px-1 font-['Cinzel'] text-[7px] md:text-[9px] font-bold uppercase tracking-[0.1em] ${isAvailableDie ? 'text-slate-400' : 'text-slate-600'}`}>{die.label || die.die}</span>
+                                                            <ActionDieSvg
+                                                                faces={die.sides || Number(String(die.die).replace(/\D/g, '')) || 6}
+                                                                value={die.value}
+                                                                status={isAvailableDie ? 'available' : 'spent'}
+                                                                className="h-9 w-9 md:h-12 md:w-12"
+                                                                title={`${die.die} · ${die.value}`}
+                                                            />
+                                                            <span className={`text-[7px] md:text-[8px] font-bold uppercase tracking-[0.08em] ${isAvailableDie ? 'text-[#d8bf88]' : 'text-red-400/80'}`}>
+                                                                {isAvailableDie ? (itemUseSession.definitionId === 'explosive-bomb' ? `+${die.value} Presión` : `${die.value} casillas`) : 'Agotado'}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
                             {/* 2. Notificaciones Pendientes (Unificado) */}
                             <div
-                                className={`flex flex-col-reverse items-center gap-2 pointer-events-auto w-[200px] md:w-full max-w-sm px-0 md:px-4 transition-all duration-500 ease-[cubic-bezier(0.25,0.46,0.45,0.94)] ${selectedActionId === 'attack' ? 'mb-0' : 'mb-2.5 md:mb-4'}`}
+                                className={`flex flex-col-reverse items-center gap-2 pointer-events-auto w-[200px] md:w-full max-w-sm px-0 md:px-4 transition-all duration-500 ease-[cubic-bezier(0.25,0.46,0.45,0.94)] ${selectedActionId ? 'mb-0' : 'mb-2.5 md:mb-4'}`}
                             >
                                 <AnimatePresence>
                                     {pendingActions.map((action, index) => (
@@ -1036,21 +1403,53 @@ const CombatHUD = ({
 
 
 
-                        <div className="flex items-center bg-[#0b1120]/90 backdrop-blur-md border border-[#c8aa6e]/30 rounded-t-xl overflow-hidden shadow-lg transform translate-y-[1px]">
-                            {categories.map(cat => (
-                                <button
-                                    key={cat.id}
-                                    disabled={isProne && cat.id !== 'ACCIONES'}
-                                    onClick={() => setActiveCategory(cat.id)}
-                                    className={`px-3 md:px-8 py-2 md:py-3 text-[10px] md:text-xs font-bold uppercase tracking-widest transition-all ${activeCategory === cat.id
-                                        ? 'bg-[#c8aa6e] text-[#0b1120]'
-                                        : 'text-[#c8aa6e] hover:bg-[#c8aa6e]/10'
-                                        } ${(isProne && cat.id !== 'ACCIONES') ? 'opacity-35 cursor-not-allowed hover:bg-transparent' : ''}`}
-                                >
-                                    {cat.label}
-                                </button>
-                            ))}
-                        </div>
+                        <CombatHudTabsAnchor potionOpen={Boolean(spellUseSystem?.session?.sourceTokenId === token?.id && spellUseSystem?.session?.phase === 'prepare') || (selectedActionId === 'item-use' && itemUseSession?.sourceTokenId === token?.id && ['healing-potion', 'antidote', 'bandage', 'haste-potion', 'vitality-potion'].includes(itemUseSession.definitionId))}>
+                            <AnimatePresence>
+                                {spellUseSystem?.session?.sourceTokenId === token?.id && spellUseSystem?.session?.phase === 'prepare' && (
+                                    <CombatHudPreparationFold
+                                        key="spell-preparation-fold"
+                                        className="potion-preparation-dock spell-preparation-dock"
+                                        desktopVariants={panelVariants}
+                                        respectReducedMotion
+                                    >
+                                        <CanvasSpellPreparation system={spellUseSystem} customImages={customEquipmentImages} />
+                                    </CombatHudPreparationFold>
+                                )}
+                                {selectedActionId === 'item-use' && itemUseSession?.sourceTokenId === token?.id && ['healing-potion', 'antidote', 'bandage', 'haste-potion', 'vitality-potion'].includes(itemUseSession.definitionId) && (
+                                    <CombatHudPreparationFold
+                                        key="potion-preparation-fold"
+                                        desktopVariants={panelVariants}
+                                    >
+                                        <CanvasPotionPreparation
+                                            session={itemUseSession} token={token} resources={itemUseResources}
+                                            targets={itemUseTargets} onSelectTarget={onSelectItemUseTarget}
+                                            onSelectResource={onSelectItemUseResource} onConfirm={onConfirmItemUse}
+                                            onCancel={onCancelItemUse} busy={itemUseBusy} customImages={customEquipmentImages}
+                                        />
+                                    </CombatHudPreparationFold>
+                                )}
+                            </AnimatePresence>
+                            <div className="combat-hud-tabs flex items-center bg-[#0b1120]/90 backdrop-blur-md border border-[#c8aa6e]/30 rounded-t-xl overflow-hidden shadow-lg transform translate-y-[1px]"
+                                style={collapseControl ? { alignItems: 'stretch' } : undefined}>
+                                {categories.map(cat => (
+                                    <button
+                                        key={cat.id}
+                                        disabled={isBoardMode && isProne && cat.id !== 'ACCIONES'}
+                                        onClick={() => {
+                                            if (cat.id !== 'CLASE' && spellUseSystem?.session?.sourceTokenId === token?.id) spellUseSystem.cancel?.();
+                                            setActiveCategory(cat.id);
+                                        }}
+                                        className={`px-3 md:px-8 py-2 md:py-3 text-[10px] md:text-xs font-bold uppercase tracking-widest transition-all ${activeCategory === cat.id
+                                            ? 'bg-[#c8aa6e] text-[#0b1120]'
+                                            : 'text-[#c8aa6e] hover:bg-[#c8aa6e]/10'
+                                            } ${(isBoardMode && isProne && cat.id !== 'ACCIONES') ? 'opacity-35 cursor-not-allowed hover:bg-transparent' : ''}`}
+                                    >
+                                        {cat.label}
+                                    </button>
+                                ))}
+                                {collapseControl}
+                            </div>
+                        </CombatHudTabsAnchor>
                     </div>
 
                     {/* Contenedor de Botones - Sin overflow-hidden para evitar recortes */}
@@ -1059,8 +1458,8 @@ const CombatHUD = ({
                         <div className="absolute inset-0 bg-gradient-to-t from-[#c8aa6e]/5 to-transparent pointer-events-none rounded-xl md:rounded-2xl"></div>
 
                         <div
-                            className="flex items-stretch gap-1.5 md:gap-4 md:justify-center overflow-x-auto overflow-y-visible scrollbar-hide h-16 md:h-24 max-w-0 min-w-full"
-                            style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}
+                            className={`flex items-stretch gap-1.5 md:gap-4 md:justify-center overflow-x-auto overflow-y-visible scrollbar-hide ${activeCategory === 'OBJETOS' || (activeCategory === 'CLASE' && isMage) ? 'h-20' : 'h-16'} md:h-24 max-w-0 min-w-full`}
+                            style={{ msOverflowStyle: 'none', scrollbarWidth: 'none', justifyContent: activeCategory === 'OBJETOS' || (activeCategory === 'CLASE' && isMage) ? 'flex-start' : undefined }}
                         >
                             <style>{`
                                 .scrollbar-hide::-webkit-scrollbar { display: none; }
@@ -1070,8 +1469,8 @@ const CombatHUD = ({
                             `}</style>
 
                             {activeCategory === 'ACCIONES' && actions.map(action => {
-                                const actionDisabled = !isActive ||
-                                    (isProne ? action.id !== 'stand_up' : action.id === 'stand_up') ||
+                                const actionDisabled = Boolean(action.disabled) || !isActive ||
+                                    (proneBlocksAction(action.id) || (!isProne && action.id === 'stand_up')) ||
                                     (action.id === 'control_status' && !hasControllableStatus);
                                 const iconClass = actionDisabled
                                     ? 'text-slate-600'
@@ -1111,9 +1510,18 @@ const CombatHUD = ({
                             })}
 
                             {activeCategory === 'CLASE' && (() => {
-                                const classSlots = [
+                                const classSlots = isMage ? preparedSpells.map((spell, slotIndex) => {
+                                    if (!spell) return { id: `empty-spell-${slotIndex}`, label: 'Sin conjuro',
+                                        ariaLabel: `Ranura de conjuro ${slotIndex + 1} vacía`, icon: Sparkles,
+                                        disabled: true };
+                                    const availability = getCanvasSpellAvailability(token, spellUseSystem?.combat, spell.slotIndex, spellUseSystem?.availabilityOptions);
+                                    return { id: `spell-${spell.slotIndex}`, label: spell.spellId === 'runic-barrier' ? 'Barrera rúnica' : spell.item.name || spell.item.nombre,
+                                        image: resolveEquipmentImage(spell.item, customEquipmentImages), icon: Sparkles, interactive: true,
+                                        disabled: !isActive || !availability.available, spell,
+                                        reason: availability.reason };
+                                }) : [
                                     { id: 'placeholder-left', label: 'Habilidad 1', icon: Sparkles, disabled: true },
-                                    { id: 'sweep', label: 'Barrido', icon: Zap, disabled: !isActive || isProne, interactive: true },
+                                    { id: 'sweep', label: 'Barrido', icon: Zap, disabled: !isActive || (isBoardMode && isProne), interactive: true },
                                     { id: 'placeholder-right', label: 'Habilidad 3', icon: Sparkles, disabled: true }
                                 ];
 
@@ -1122,7 +1530,8 @@ const CombatHUD = ({
                                         {classSlots.map((slot) => {
                                             const SlotIcon = slot.icon;
                                             const slotDisabled = slot.disabled;
-                                            const isSelected = slot.id === 'sweep' && selectedActionId === 'sweep';
+                                            const isSelected = slot.id === 'sweep' && selectedActionId === 'sweep'
+                                                || Boolean(slot.spell) && slot.spell.slotIndex === spellUseSystem?.session?.slotIndex && spellUseSystem?.session?.sourceTokenId === token?.id;
                                             const iconClass = slot.interactive
                                                 ? (slotDisabled ? 'text-slate-600' : 'text-slate-400 group-hover:text-[#c8aa6e]')
                                                 : 'text-slate-600';
@@ -1131,14 +1540,18 @@ const CombatHUD = ({
                                                 : 'text-slate-600';
 
                                             return (
-                                                <div key={slot.id} className="relative group flex-1 min-w-0">
+                                                <div key={slot.id} className="relative group min-w-0 flex-1">
                                                     <button
+                                                        type="button"
+                                                        aria-label={slot.spell ? `Lanzar ${slot.label}, copia ${slot.spell.slotIndex + 1}` : slot.ariaLabel || slot.label}
+                                                        title={slot.reason || slot.label}
                                                         onClick={() => {
                                                             if (!slot.interactive || slotDisabled) return;
+                                                            if (slot.spell) { onAction?.('use_spell', { slotIndex: slot.spell.slotIndex }); return; }
                                                             setSelectedActionId((prev) => prev === slot.id ? null : slot.id);
                                                         }}
                                                         disabled={slotDisabled}
-                                                        className={`relative flex w-full flex-col items-center justify-center h-16 md:h-24 bg-[#161f32] border rounded-lg transition-all ${
+                                                        className={`relative flex w-full flex-col items-center justify-center bg-[#161f32] border rounded-lg transition-all ${slot.image || isMage ? 'h-20 md:h-24 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c8aa6e]' : 'h-16 md:h-24'} ${
                                                             slot.interactive
                                                                 ? slotDisabled
                                                                     ? 'cursor-not-allowed opacity-50 border-slate-800'
@@ -1148,9 +1561,10 @@ const CombatHUD = ({
                                                                 : 'cursor-not-allowed opacity-45 border-slate-800'
                                                         }`}
                                                     >
-                                                        <SlotIcon className={`w-[18px] h-[18px] md:w-8 md:h-8 mb-1 md:mb-2 transition-colors ${iconClass}`} />
-                                                        <div className="flex flex-col items-center">
-                                                            <span className={`text-[9px] md:text-[10px] font-bold uppercase tracking-wider transition-colors text-center px-1 ${labelClass}`}>
+                                                        {slot.image ? <HudIllustration src={slot.image} name={slot.label} />
+                                                            : <SlotIcon className={`w-[18px] h-[18px] md:w-8 md:h-8 mb-1 md:mb-2 transition-colors ${iconClass}`} />}
+                                                        <div className={`flex flex-col items-center ${slot.image ? 'relative mt-auto w-full pb-1 md:pb-2 pt-5' : ''}`}>
+                                                            <span className={`text-[9px] md:text-[10px] font-bold uppercase tracking-wider transition-colors text-center px-1 ${slot.image ? 'text-[#f0e6d2]' : labelClass}`}>
                                                                 {slot.label}
                                                             </span>
                                                         </div>
@@ -1163,34 +1577,57 @@ const CombatHUD = ({
                             })()}
 
                             {activeCategory === 'OBJETOS' && (() => {
-                                const objectItems = items.filter(i =>
-                                    (i.type === 'item' || i.type === 'consumable' || i.type === 'backpack' || i._category === 'consumables') &&
-                                    i.type !== 'weapon'
-                                );
-
-                                if (objectItems.length === 0) {
+                                if (combatHudObjects.length === 0) {
                                     return (
-                                        <div className="w-full flex flex-col items-center justify-center text-slate-500 py-4">
-                                            <span className="text-[10px] uppercase tracking-widest italic">Mochila vacía</span>
+                                        <div className="flex-1 flex flex-col items-center justify-center text-slate-500 opacity-60">
+                                            <Backpack className="w-5 h-5 md:w-6 md:h-6 mb-1" />
+                                            <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider">Mochila Vac&iacute;a</span>
                                         </div>
                                     );
                                 }
 
                                 return (
-                                    <div className="flex gap-3 overflow-x-auto pb-2 px-2 scrollbar-hide w-full">
-                                        {objectItems.map((obj, idx) => (
-                                            <button
-                                                key={idx}
-                                                onClick={() => onAction('use_item', obj)}
-                                                disabled={isProne}
-                                                className={`flex flex-col items-center justify-center min-w-[80px] md:min-w-[100px] h-16 md:h-20 bg-[#161f32] border rounded-lg transition-all shrink-0 group ${isProne ? 'border-slate-800 opacity-40 cursor-not-allowed' : 'border-blue-500/30 hover:bg-blue-900/20 active:scale-95'}`}
-                                            >
-                                                <span className="text-[8px] md:text-[9px] font-bold text-slate-300 uppercase tracking-tighter truncate w-full px-2 text-center">
-                                                    {obj.name || obj.nombre}
-                                                </span>
-                                            </button>
-                                        ))}
-                                    </div>
+                                    <>
+                                        {combatHudObjects.map((obj, idx) => {
+                                            const objectName = obj.name || obj.nombre || 'Objeto';
+                                            const objectKey = obj.runItemId || obj.instanceId || obj.canvasSlot || obj.id || `${objectName}-${idx}`;
+                                            const objectImage = resolveEquipmentImage(obj, customEquipmentImages);
+                                            const selectedObject = itemUseSession?.item;
+                                            const isSelected = itemUseSession?.sourceTokenId === token?.id && objectKey === (
+                                                selectedObject?.runItemId || selectedObject?.instanceId || selectedObject?.canvasSlot || selectedObject?.id
+                                            );
+                                            return (
+                                                <div
+                                                    key={`${objectKey}-${idx}`}
+                                                    className="relative group flex-none w-[calc(33.333%_-_0.25rem)] md:w-[calc(33.333%_-_0.6667rem)] min-w-0"
+                                                    style={{ marginLeft: idx === 0 ? 'auto' : undefined, marginRight: idx === combatHudObjects.length - 1 ? 'auto' : undefined }}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Usar ${objectName}`}
+                                                        title={objectName}
+                                                        disabled={!isActive}
+                                                        onClick={() => {
+                                                            if (!isActive) return;
+                                                            const result = onAction?.('use_item', obj);
+                                                            if (result !== false) setSelectedActionId('item-use');
+                                                        }}
+                                                        className={`relative flex w-full h-20 md:h-24 flex-col items-center justify-center overflow-hidden rounded-lg border bg-[#161f32] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c8aa6e] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale ${isSelected
+                                                            ? 'border-[#c8aa6e] bg-[#c8aa6e]/20 shadow-[0_0_15px_rgba(200,170,110,0.3)]'
+                                                            : 'border-slate-700/50 hover:border-[#c8aa6e] hover:bg-[#c8aa6e]/10'}`}
+                                                    >
+                                                        {objectImage ? <HudIllustration src={objectImage} name={objectName} />
+                                                            : <Backpack className="w-[18px] h-[18px] md:w-8 md:h-8 mb-1 md:mb-2 text-slate-400 group-hover:text-[#c8aa6e]" />}
+                                                        <div className={`flex flex-col items-center ${objectImage ? 'relative mt-auto w-full pb-1 md:pb-2 pt-5' : ''}`}>
+                                                            <span className="w-full px-1 text-center text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-[#f0e6d2]">
+                                                                {objectName}
+                                                            </span>
+                                                        </div>
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
+                                    </>
                                 );
                             })()}
                         </div>
@@ -1203,6 +1640,7 @@ const CombatHUD = ({
                 <div className={`hidden md:flex flex-col items-center justify-end relative z-20 shrink-0 h-32 w-32 group transition-all duration-500 ${isActive ? 'opacity-100 scale-100' : 'opacity-20 scale-90 pointer-events-none'}`}>
                     <button
                         onClick={onEndTurn}
+                        title="Finalizar turno y confirmar el movimiento"
                         className="w-32 h-32 rounded-full bg-[#0b1120] border-4 border-[#c8aa6e] hover:border-[#f0e6d2] hover:scale-110 active:scale-95 shadow-[0_0_30px_rgba(200,170,110,0.2)] flex flex-col items-center justify-center transition-all duration-300 relative overflow-hidden group/btn"
                     >
                         <div className="absolute inset-0 bg-gradient-to-b from-[#1a1b26] to-[#0b1120] pointer-events-none"></div>

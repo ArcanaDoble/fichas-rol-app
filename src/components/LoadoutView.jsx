@@ -3,13 +3,102 @@ import { Tooltip } from 'react-tooltip';
 import PropTypes from 'prop-types';
 import { FiShield, FiX, FiCheck, FiAlertTriangle, FiStar, FiPlus, FiMinus, FiEdit2 } from 'react-icons/fi';
 import { GiBelt } from 'react-icons/gi';
-import { Sword, Shield, Zap, Gem } from 'lucide-react';
+import { Sword, Shield, Zap, Gem, LockKeyhole, RefreshCw } from 'lucide-react';
 import HexIcon from './HexIcon';
+import RogueliteTalentsPanel from './RogueliteTalentsPanel';
+import RogueliteInventoryCard from './RogueliteInventoryCard';
+import EquipmentHandsIndicator from './EquipmentHandsIndicator';
+import LoadingImage from './LoadingImage';
 import { db } from '../firebase';
-import { collection, getDocs, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { useCustomEquipmentImages, getCustomImage } from '../hooks/useCustomEquipmentImages';
 
 import { normalizeGlossaryWord, getGlossaryTooltipId } from '../utils/glossary';
+import { getCampaignEquipmentState, isCampaignArmorReinforcement } from '../features/campaign/campaignEquipment';
+import CampaignProtectionSlots from '../features/campaign/CampaignProtectionSlots';
+import { getWeaponForms, hasWeaponTrick, resolveWeaponForm } from '../features/roguelite/weaponForms';
+import { ArrowLeftRight } from 'lucide-react';
+import {
+    normalizeEquippedHandSlots,
+    normalizeEquippedWeaponSets,
+    resolveEquippedWeaponSet,
+    resolveEquippedHandOccupancy,
+    resolveEquippedItemUsages,
+    resolveEquipmentHandsRequired,
+    createEquipmentTemplateId,
+    materializeEquipmentInstances,
+    resolveEquipmentInstanceId,
+    resolveBeltSlotCount,
+} from '../features/roguelite/equipmentPool';
+
+const INVENTORY_CATEGORIES = [
+    { id: 'weapons', label: 'Armas' },
+    { id: 'armor', label: 'Armaduras' },
+    { id: 'abilities', label: 'Habilidades' },
+    { id: 'objects', label: 'Objetos' },
+    { id: 'accessories', label: 'Accesorios' },
+];
+
+const normalizeInventorySearch = (value) => String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const resolveItemLore = (item = {}) => (
+    item.lore || item.descripcionLore || item.flavorText || item.flavourText || ''
+);
+
+const createCatalogLookupKeys = (item = {}, category = 'objects') => {
+    const payload = item.payload && typeof item.payload === 'object' ? item.payload : item;
+    const name = payload.name || payload.nombre || item.name || item.nombre || '';
+    const explicitIds = [
+        payload.templateId,
+        payload.catalogId,
+        payload.id,
+        item.templateId,
+        item.catalogId,
+        item.id,
+    ].filter(Boolean).map((id) => `id:${String(id).trim().toLowerCase()}`);
+    const templateId = createEquipmentTemplateId({ ...item, ...payload }, category);
+    const normalizedName = normalizeInventorySearch(name).trim();
+
+    return [...new Set([
+        ...explicitIds,
+        templateId ? `id:${String(templateId).trim().toLowerCase()}` : '',
+        normalizedName ? `name:${category}:${normalizedName}` : '',
+    ].filter(Boolean))];
+};
+
+const resolveActionCost = (value) => {
+    const rawValue = String(value || '').trim();
+    if (!rawValue) return null;
+
+    const actionMarks = rawValue.match(/🟡/g);
+    if (actionMarks?.length) return Math.min(3, actionMarks.length);
+
+    const numericMatch = rawValue.match(/\d+/);
+    if (numericMatch) return Math.min(3, Math.max(0, Number(numericMatch[0])));
+
+    return rawValue;
+};
+
+const resolveVisibleTraits = (item, handsRequired) => {
+    const rawTraits = item.traits || item.rasgos || item.trait || '';
+    const traits = rawTraits.toString().split(',').map((trait) => trait.trim()).filter(Boolean);
+    if (handsRequired !== 2) return traits;
+
+    return traits.filter((trait) => !/(^|\W)(dos manos|2 manos|a dos manos|two handed|two-handed)(\W|$)/i.test(trait));
+};
+
+const resolveArmorDefenseValue = (armor = {}) => String(
+    armor.defenseClass ?? armor.cd ?? armor.defensa ?? armor.defense ?? '',
+).trim();
+
+const resolveCampaignArmorDefenseValue = (armor = {}) => {
+    const value = [armor.rd, armor.armaduraRd, armor.defensa, armor.defense]
+        .find((entry) => entry !== null && entry !== undefined && String(entry).trim() !== '');
+    return String(value ?? '—');
+};
 
 const RARITIES = [
     { id: 'comun', label: 'Común', color: 'bg-slate-600 border-slate-400 text-slate-200' },
@@ -23,10 +112,12 @@ const RARITIES = [
 const getWeaponProficiencyType = (item) => {
     const traits = (item.traits || item.rasgos || item.trait || '').toString().toLowerCase();
     const category = (item.category || item.categoria || '').toString().toLowerCase();
+    const competence = (item.competence || item.competencia || item.weaponCompetence || '').toString().toLowerCase();
+    const source = `${competence} ${category} ${traits}`;
 
-    if (traits.includes('simple') || category.includes('simple')) return 'simple';
-    if (traits.includes('marcial') || category.includes('marcial')) return 'martial';
-    if (traits.includes('especial') || category.includes('especial')) return 'special';
+    if (source.includes('simple')) return 'simple';
+    if (source.includes('marcial')) return 'martial';
+    if (source.includes('especial') || source.includes('arcana') || source.includes('arcano')) return 'special';
 
     // Default to simple if no type found
     return null;
@@ -36,10 +127,12 @@ const getWeaponProficiencyType = (item) => {
 const getArmorProficiencyType = (item) => {
     const traits = (item.traits || item.rasgos || item.trait || '').toString().toLowerCase();
     const category = (item.category || item.categoria || '').toString().toLowerCase();
+    const competence = (item.competence || item.competencia || item.armorCompetence || '').toString().toLowerCase();
+    const source = `${competence} ${category} ${traits}`;
 
-    if (traits.includes('ligera') || category.includes('ligera')) return 'light';
-    if (traits.includes('media') || category.includes('media')) return 'medium';
-    if (traits.includes('pesada') || category.includes('pesada')) return 'heavy';
+    if (source.includes('ligera')) return 'light';
+    if (source.includes('media')) return 'medium';
+    if (source.includes('pesada')) return 'heavy';
 
     return null;
 };
@@ -115,6 +208,19 @@ const getRarityColors = (itemOrRarity, rarityColorMap = {}) => {
     };
 };
 
+const getRarityAccent = (itemOrRarity, rarityColorMap = {}) => {
+    const rarityName = getRarityName(itemOrRarity);
+    const customColor = resolveRarityColor(rarityName, rarityColorMap);
+    if (customColor) return customColor;
+
+    const rarity = normalizeRarityKey(rarityName);
+    if (rarity.includes('legendari')) return '#e0a45b';
+    if (rarity.includes('epic')) return '#b96bd6';
+    if (rarity.includes('rar')) return '#54a8dc';
+    if (rarity.includes('poco com')) return '#55b978';
+    return '#8d9aab';
+};
+
 // Función para obtener imagen de objetos genéricos (public/objetos)
 const getObjectImage = (item, customImages) => {
     // 1. Priorizar imágenes personalizadas (Base64 o URLs externas)
@@ -138,7 +244,6 @@ const getObjectImage = (item, customImages) => {
     if (name.includes('gancho de alcantarilla')) return '/armas/gancho_de_alcantarilla.webp';
     if (target.includes('antorcha')) return '/armas/antorcha.webp';
     if (name.includes('porra de jade')) return '/armas/Porra de jade.webp';
-    if (name.includes('sanguinaria')) return '/armas/la_sanguinaria.webp';
     if (name.includes('mazo glacial')) return '/armas/mazo_glacial.webp';
     if (name.includes('cuchillo')) return '/armas/cuchillo.webp';
     if (name.includes('tuberia') || name.includes('tubería')) return '/armas/tuberia.webp';
@@ -237,10 +342,32 @@ const formatItemName = (name) => {
     return formatted;
 };
 
-const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary = [], rarityColorMap = {}, onAddEquipment, onRemoveEquipment, onUpdateTalent, onUpdateProficiency, onUpdateEquipped }) => {
+const LoadoutView = ({
+    dndClass,
+    isCharacter = false,
+    rogueliteRole = 'legacy',
+    equipmentCatalog,
+    glossary = [],
+    rarityColorMap = {},
+    onAddEquipment,
+    onRemoveEquipment,
+    onReorderEquipment,
+    onUpdateTalent,
+    onUpdateProficiency,
+    onUpdateEquipped,
+    onTransformWeapon,
+    weaponTrickBusy = false,
+    weaponTrickError = '',
+    onUpdateResource,
+    onUpdateTalentCatalog,
+    onUpdateEquippedTalentIds,
+    onUpdateEquippedSkillIds,
+}) => {
     const customEquipmentImages = useCustomEquipmentImages();
     const [searchTerm, setSearchTerm] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('weapons');
+    const [selectedCategory, setSelectedCategory] = useState(
+        rogueliteRole === 'player' ? 'all' : 'weapons',
+    );
     const [showRarityDropdown, setShowRarityDropdown] = useState(false);
     const [isEditingTitle, setIsEditingTitle] = useState(false);
     const [isEditingDescription, setIsEditingDescription] = useState(false);
@@ -248,68 +375,74 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
     const [accessories, setAccessories] = useState([]); // Add state for accessories
     const [editingBeltNote, setEditingBeltNote] = useState(null);
     const [tempBeltNote, setTempBeltNote] = useState('');
+    const [inventoryDrag, setInventoryDrag] = useState(null);
+    const inventoryDragCleanupRef = React.useRef(null);
+    React.useEffect(() => () => {
+        inventoryDragCleanupRef.current?.();
+        document.body.classList.remove('noma-class-inventory-reordering');
+    }, []);
 
     const renderTrait = (t, i) => {
         const traitName = t.trim();
         if (!traitName) return null;
 
         const normalizedTrait = normalizeGlossaryWord(traitName);
-        const glossaryEntry = (glossary || []).find(g => normalizeGlossaryWord(g.word) === normalizedTrait);
+        const detailSeparator = traitName.indexOf(':');
+        const traitLabel = detailSeparator >= 0 ? traitName.slice(0, detailSeparator).trim() : traitName;
+        const traitDetail = detailSeparator >= 0 ? traitName.slice(detailSeparator + 1).trim() : '';
+        const normalizedLabel = normalizeGlossaryWord(traitLabel);
+        const glossaryEntry = (glossary || []).find((entry) => {
+            const normalizedWord = normalizeGlossaryWord(entry.word);
+            return normalizedWord === normalizedTrait || normalizedWord === normalizedLabel;
+        });
+
+        const content = (
+            <>
+                {traitLabel}
+                {traitDetail && <span className="noma-loadout-trait__detail">: {traitDetail}</span>}
+            </>
+        );
 
         if (glossaryEntry) {
             return (
                 <span
                     key={i}
-                    className="text-[8px] px-1.5 py-0.5 rounded bg-slate-800/90 text-[#f0e6d2] border border-slate-700 uppercase cursor-help hover:border-[#c8aa6e] transition-colors shadow-sm"
+                    className="noma-loadout-trait is-defined"
                     data-tooltip-id="trait-tooltip"
                     data-tooltip-content={glossaryEntry.info}
                     style={glossaryEntry.color ? { color: glossaryEntry.color } : {}}
                 >
-                    {traitName}
+                    {content}
                 </span>
             );
         }
 
         return (
-            <span key={i} className="text-[8px] px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-700 uppercase">
-                {traitName}
+            <span key={i} className="noma-loadout-trait">
+                {content}
             </span>
         );
     };
 
-    // Fetch custom items and accessories
+    // Both role-playing and roguelite sheets share the Forge catalog.
     React.useEffect(() => {
-        const fetchCustomItems = async () => {
-            try {
-                const snap = await getDocs(collection(db, 'customItems'));
-                const fetched = snap.docs.map(d => d.data());
-                setCustomItems(fetched);
-            } catch (error) {
-                console.error("Error fetching custom items:", error);
-            }
-        };
-
-        const fetchAccessories = async () => { // Add fetch function
-            try {
-                const snap = await getDocs(collection(db, 'accessories'));
-                const fetched = snap.docs.map(d => {
-                    const data = d.data();
-                    return { ...data, id: data.id || d.id };
-                });
-                setAccessories(fetched);
-            } catch (error) {
-                console.error("Error fetching accessories:", error);
-            }
-        };
-
-        fetchCustomItems();
-        fetchAccessories(); // Call fetch function
+        const subscribe = (name, setter) => onSnapshot(collection(db, name), snapshot => {
+            setter(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.data().id || doc.id }))
+                .filter(item => !item.deleted));
+        }, error => console.error(`Error loading ${name}:`, error));
+        const stopItems = subscribe('customItems', setCustomItems);
+        const stopAccessories = subscribe('accessories', setAccessories);
+        return () => { stopItems?.(); stopAccessories?.(); };
     }, []);
 
     // Local editing state
     const [editingTitle, setEditingTitle] = useState('');
     const [editingDescription, setEditingDescription] = useState('');
     const [activeTab, setActiveTab] = useState('loadout');
+    const [selectedWeaponSet, setSelectedWeaponSet] = useState(() => (
+        Number(dndClass.equippedItems?.activeWeaponSet) === 1 ? 1 : 0
+    ));
+    const [isSwappingWeaponSet, setIsSwappingWeaponSet] = useState(false);
 
     // Equipment slot selection state
     const [activeSlotSelector, setActiveSlotSelector] = useState(null); // 'mainHand', 'offHand', 'body', or null
@@ -328,21 +461,33 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
     }, [activeSlotSelector, activeTalentSlotSelector, showRarityDropdown]);
 
     // Get equipped items from dndClass (Moved up for initialization)
-    const equippedItems = dndClass.equippedItems || { mainHand: null, offHand: null, body: null };
+    const equippedItems = useMemo(
+        () => {
+            if (rogueliteRole === 'campaign') return getCampaignEquipmentState({
+                equipment: dndClass.equipment, equippedItems: dndClass.equippedItems,
+            }).equippedItems;
+            const source = dndClass.equippedItems || { mainHand: null, offHand: null, body: null };
+            return rogueliteRole === 'legacy'
+                ? normalizeEquippedHandSlots(source)
+                : normalizeEquippedWeaponSets(source);
+        },
+        [dndClass.equippedItems, dndClass.equipment, rogueliteRole],
+    );
+    const activeWeaponSet = rogueliteRole === 'legacy'
+        ? 0
+        : equippedItems.activeWeaponSet;
+    const selectedHandItems = useMemo(
+        () => (rogueliteRole === 'legacy'
+            ? equippedItems
+            : resolveEquippedWeaponSet(equippedItems, selectedWeaponSet)),
+        [equippedItems, rogueliteRole, selectedWeaponSet],
+    );
+    const handOccupancy = useMemo(
+        () => resolveEquippedHandOccupancy(selectedHandItems),
+        [selectedHandItems],
+    );
 
-    // Calculate initial belt count based on equipped items as fallback
-    const initialBeltCount = useMemo(() => {
-        const indices = Object.entries(equippedItems)
-            .filter(([k, v]) => k.startsWith('belt_') && v)
-            .map(([k]) => parseInt(k.split('_')[1], 10));
-        const maxIndex = Math.max(-1, ...indices);
-        return Math.max(3, maxIndex + 1);
-    }, [equippedItems]);
-
-    // Use persisted belt slot count if available, otherwise fallback to calculated initial count
-    const beltSlotCount = useMemo(() => {
-        return dndClass.equippedItems?.beltSlotCount || initialBeltCount;
-    }, [dndClass.equippedItems?.beltSlotCount, initialBeltCount]);
+    const beltSlotCount = useMemo(() => resolveBeltSlotCount(equippedItems), [equippedItems]);
 
     // Calculate total physical load
     const totalPhysicalLoad = useMemo(() => {
@@ -419,6 +564,29 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
     const talentRarity = dndClass.talents?.rarity || 'rara';
     const summary = dndClass.summary || {};
 
+    const renderProficiencyOption = (group, key, label) => {
+        const isActive = summary.proficiencies?.[group]?.[key] === true;
+        const className = `noma-talent-proficiency ${isActive ? 'is-active' : 'is-inactive'} flex min-h-9 items-center justify-center rounded border px-2 py-1 text-center text-[10px] font-bold uppercase tracking-wider transition-all ${isActive
+            ? 'bg-[#c8aa6e] border-[#c8aa6e] text-[#0b1120] shadow-[0_0_15px_rgba(200,170,110,0.4)]'
+            : `bg-transparent border-slate-700 text-slate-600 ${rogueliteRole === 'player' ? '' : 'hover:border-slate-500 hover:text-slate-400'}`
+            }`;
+
+        if (rogueliteRole === 'player') {
+            return <span key={key} className={className}>{label}</span>;
+        }
+
+        return (
+            <button
+                key={key}
+                type="button"
+                onClick={() => onUpdateProficiency && onUpdateProficiency(group, key)}
+                className={className}
+            >
+                {label}
+            </button>
+        );
+    };
+
     // Get equipped items from dndClass
     // const equippedItems = dndClass.equippedItems || { mainHand: null, offHand: null, body: null }; // MOVED UP
 
@@ -426,22 +594,136 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
     const proficiencies = summary.proficiencies || { weapons: {}, armor: {} };
 
     const rawEquipment = dndClass.equipment || {};
-    const equipment = useMemo(() => {
-        if (Array.isArray(rawEquipment)) return rawEquipment;
+    const fullEquipment = useMemo(() => {
+        const sortByManualOrder = (items) => {
+            const hasManualOrder = items.some((item) => Number.isFinite(Number(item._inventoryOrder)));
+            if (!hasManualOrder) return items;
+
+            return [...items].sort((left, right) => {
+                const leftOrder = Number(left._inventoryOrder);
+                const rightOrder = Number(right._inventoryOrder);
+                const normalizedLeft = Number.isFinite(leftOrder) ? leftOrder : Number.MAX_SAFE_INTEGER;
+                const normalizedRight = Number.isFinite(rightOrder) ? rightOrder : Number.MAX_SAFE_INTEGER;
+                return normalizedLeft - normalizedRight || left._sourcePosition - right._sourcePosition;
+            });
+        };
+
+        if (Array.isArray(rawEquipment)) {
+            return sortByManualOrder(materializeEquipmentInstances(rawEquipment.map((item, index) => ({
+                ...item,
+                _category: item._category || item.category || 'objects',
+                _index: index,
+                _sourcePosition: index,
+                _inventorySourceKey: `array:${index}`,
+            }))));
+        }
 
         const list = [];
-        if (rawEquipment.weapons) list.push(...rawEquipment.weapons.map((item, idx) => ({ ...item, _category: 'weapons', _index: idx })));
-        if (rawEquipment.armor) list.push(...rawEquipment.armor.map((item, idx) => ({ ...item, _category: 'armor', _index: idx })));
-        if (rawEquipment.abilities) list.push(...rawEquipment.abilities.map((item, idx) => ({ ...item, _category: 'abilities', _index: idx })));
-        if (rawEquipment.objects) list.push(...rawEquipment.objects.map((item, idx) => ({ ...item, _category: 'objects', _index: idx })));
-        if (rawEquipment.accessories) list.push(...rawEquipment.accessories.map((item, idx) => ({ ...item, _category: 'accessories', _index: idx })));
-        return list;
+        INVENTORY_CATEGORIES.forEach(({ id: category }) => {
+            if (!Array.isArray(rawEquipment[category])) return;
+            rawEquipment[category].forEach((item, index) => {
+                list.push({
+                    ...item,
+                    _category: category,
+                    _index: index,
+                    _sourcePosition: list.length,
+                    _inventorySourceKey: `${category}:${index}`,
+                });
+            });
+        });
+        return sortByManualOrder(materializeEquipmentInstances(list));
     }, [rawEquipment]);
+
+    const catalogLoreByKey = useMemo(() => {
+        const index = new Map();
+        const addItems = (items, category) => {
+            (Array.isArray(items) ? items : []).forEach((entry) => {
+                const payload = entry?.payload && typeof entry.payload === 'object' ? entry.payload : entry;
+                const lore = resolveItemLore(payload) || resolveItemLore(entry);
+                if (!lore) return;
+                createCatalogLookupKeys(entry, category).forEach((key) => index.set(key, lore));
+            });
+        };
+
+        INVENTORY_CATEGORIES.forEach(({ id: category }) => {
+            addItems(equipmentCatalog?.[category], category);
+        });
+        addItems(customItems, 'objects');
+        addItems(accessories, 'accessories');
+        return index;
+    }, [equipmentCatalog, customItems, accessories]);
+
+    const abilityCatalog = useMemo(() => {
+        const classAbilityPool = dndClass.classEquipmentPool?.abilities;
+        const source = [
+            ...(Array.isArray(classAbilityPool)
+                ? classAbilityPool.map((item, index) => ({ ...item, _category: 'abilities', _index: index }))
+                : []),
+            ...fullEquipment,
+        ].filter((item) => (
+            item._category === 'abilities' ||
+            item.itemType === 'ability' ||
+            item.type === 'habilidad' ||
+            item.category === 'abilities'
+        ));
+
+        const seen = new Set();
+        return source.filter((item) => {
+            const key = String(
+                item.templateId || item.catalogId || item.id || item.runItemId
+                || item.name || item.nombre || ''
+            ).trim().toLowerCase();
+            if (!key || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        }).map((item) => ({
+            ...item,
+            // El selector comparte exactamente el arte asociado que ya utiliza
+            // la tarjeta del inventario, incluida la colección equipment_images.
+            image: getObjectImage(item, customEquipmentImages)
+                || item.image
+                || item.imagen
+                || item.imageUrl
+                || item.avatar
+                || '',
+        }));
+    }, [dndClass.classEquipmentPool?.abilities, fullEquipment, customEquipmentImages]);
+
+    // `equipment` is already the authoritative source for the current phase:
+    // the complete class pool during preparation and the persisted run inventory
+    // once an adventure is active. Do not reconstruct ownership from display names.
+    const equipment = useMemo(() => fullEquipment.map((item) => {
+        if (resolveItemLore(item)) return item;
+        const category = item._category || item.category || 'objects';
+        const lore = createCatalogLookupKeys(item, category)
+            .map((key) => catalogLoreByKey.get(key))
+            .find(Boolean);
+        return lore ? { ...item, lore, descripcionLore: lore } : item;
+    }), [fullEquipment, catalogLoreByKey]);
 
     // Get available weapons and armor from inventory
     const inventoryWeapons = useMemo(() => {
         return equipment.filter(item => item._category === 'weapons');
     }, [equipment]);
+
+    const inventoryCopyCounts = useMemo(() => {
+        const counts = new Map();
+        equipment.forEach((item) => {
+            const category = item._category || item.category || 'objects';
+            const key = `${category}:${createEquipmentTemplateId(item, category)}`;
+            counts.set(key, (counts.get(key) || 0) + 1);
+        });
+        return counts;
+    }, [equipment]);
+
+    const getInventoryCopyCount = (item) => {
+        const category = item._category || item.category || 'objects';
+        return inventoryCopyCounts.get(
+            `${category}:${createEquipmentTemplateId(item, category)}`,
+        ) || 1;
+    };
+
+    const getWeaponUsages = (item) => resolveEquippedItemUsages(equippedItems, item);
 
     const inventoryArmor = useMemo(() => {
         return equipment.filter(item => item._category === 'armor');
@@ -449,11 +731,141 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
 
     // Get available accessories from inventory
     const inventoryAccessories = useMemo(() => {
-        return equipment.filter(item => item._category === 'accessories');
-    }, [equipment]);
+        return equipment.filter(item => item._category === 'accessories'
+            && (rogueliteRole !== 'campaign' || !isCampaignArmorReinforcement(item)));
+    }, [equipment, rogueliteRole]);
+
+    const filteredInventory = useMemo(() => {
+        if (rogueliteRole !== 'player') return equipment;
+
+        const normalizedSearch = normalizeInventorySearch(searchTerm.trim());
+
+        return equipment.filter((item) => {
+            if (selectedCategory !== 'all' && item._category !== selectedCategory) return false;
+            if (!normalizedSearch) return true;
+
+            const searchableText = normalizeInventorySearch([
+                item.name,
+                item.category,
+                item.itemType,
+                item.traits,
+                item.rasgos,
+                item.trait,
+                item.description,
+                item.descripcion,
+                item.lore,
+                item.descripcionLore,
+                item.damage,
+                item.dano,
+                item.range,
+                item.alcance,
+                item.rareza,
+            ].filter(Boolean).join(' '));
+
+            return searchableText.includes(normalizedSearch);
+        });
+    }, [equipment, searchTerm, selectedCategory, rogueliteRole]);
+
+    const commitInventoryReorder = (fromIndex, toIndex) => {
+        if (!onReorderEquipment || fromIndex === toIndex) return;
+        if (
+            fromIndex < 0
+            || toIndex < 0
+            || fromIndex >= equipment.length
+            || toIndex >= equipment.length
+        ) return;
+
+        const reordered = [...equipment];
+        const [movedItem] = reordered.splice(fromIndex, 1);
+        reordered.splice(toIndex, 0, movedItem);
+        onReorderEquipment(reordered.map((item) => ({
+            category: item._category,
+            index: item._index,
+            sourceKey: item._inventorySourceKey,
+        })));
+    };
+
+    const moveInventoryItemByKeyboard = (item, delta) => {
+        const currentIndex = equipment.findIndex(
+            (candidate) => candidate._inventorySourceKey === item._inventorySourceKey,
+        );
+        if (currentIndex < 0) return;
+        const targetIndex = Math.max(0, Math.min(equipment.length - 1, currentIndex + delta));
+        commitInventoryReorder(currentIndex, targetIndex);
+    };
+
+    const beginInventoryReorder = (event, item) => {
+        if (!onReorderEquipment || (typeof event.button === 'number' && event.button !== 0)) return;
+        const currentIndex = equipment.findIndex(
+            (candidate) => candidate._inventorySourceKey === item._inventorySourceKey,
+        );
+        if (currentIndex < 0) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        inventoryDragCleanupRef.current?.();
+
+        const drag = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            currentIndex,
+            targetIndex: currentIndex,
+            dragging: false,
+        };
+
+        const cleanup = () => {
+            window.removeEventListener('pointermove', handlePointerMove);
+            window.removeEventListener('pointerup', finishDrag);
+            window.removeEventListener('pointercancel', finishDrag);
+            document.body.classList.remove('noma-class-inventory-reordering');
+            if (inventoryDragCleanupRef.current === cleanup) {
+                inventoryDragCleanupRef.current = null;
+            }
+        };
+
+        const handlePointerMove = (pointerEvent) => {
+            if (pointerEvent.pointerId !== undefined && drag.pointerId !== undefined && pointerEvent.pointerId !== drag.pointerId) return;
+            const distance = Math.hypot(pointerEvent.clientX - drag.startX, pointerEvent.clientY - drag.startY);
+            if (!drag.dragging && distance < 6) return;
+            if (!drag.dragging) {
+                drag.dragging = true;
+                document.body.classList.add('noma-class-inventory-reordering');
+            }
+            pointerEvent.preventDefault();
+
+            const hovered = document.elementFromPoint?.(pointerEvent.clientX, pointerEvent.clientY)
+                ?.closest?.('[data-class-inventory-index]');
+            const hoveredIndex = Number(hovered?.getAttribute('data-class-inventory-index'));
+            if (Number.isInteger(hoveredIndex) && hoveredIndex >= 0 && hoveredIndex < equipment.length) {
+                drag.targetIndex = hoveredIndex;
+            }
+            setInventoryDrag({
+                currentIndex: drag.currentIndex,
+                targetIndex: drag.targetIndex,
+            });
+        };
+
+        const finishDrag = (pointerEvent) => {
+            if (pointerEvent?.pointerId !== undefined && drag.pointerId !== undefined && pointerEvent.pointerId !== drag.pointerId) return;
+            if (drag.dragging && drag.targetIndex !== drag.currentIndex) {
+                commitInventoryReorder(drag.currentIndex, drag.targetIndex);
+            }
+            cleanup();
+            setInventoryDrag(null);
+        };
+
+        inventoryDragCleanupRef.current = cleanup;
+        window.addEventListener('pointermove', handlePointerMove, { passive: false });
+        window.addEventListener('pointerup', finishDrag);
+        window.addEventListener('pointercancel', finishDrag);
+    };
 
     // Filtrar catálogo según búsqueda
     const filteredCatalog = useMemo(() => {
+        if (rogueliteRole === 'player') return [];
+
         let catalog = [];
 
         if (selectedCategory === 'objects') {
@@ -495,7 +907,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                 (item.category && item.category.toLowerCase().includes(searchTerm.toLowerCase()))
             )
             .slice(0, 5);
-    }, [equipmentCatalog, selectedCategory, searchTerm, dndClass.storeItems, customItems, accessories]);
+    }, [equipmentCatalog, selectedCategory, searchTerm, customItems, accessories, rogueliteRole]);
 
     // Check if character has proficiency with a weapon
     const hasWeaponProficiency = (item) => {
@@ -513,6 +925,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
 
     // Get proficiency warning message for weapons
     const getWeaponProficiencyWarning = (item) => {
+        if (rogueliteRole === 'legacy' || rogueliteRole === 'campaign') return null;
         const weaponType = getWeaponProficiencyType(item);
         if (!weaponType) return null;
         if (hasWeaponProficiency(item)) return null;
@@ -523,6 +936,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
 
     // Get proficiency warning message for armor
     const getArmorProficiencyWarning = (item) => {
+        if (rogueliteRole === 'legacy' || rogueliteRole === 'campaign') return null;
         const armorType = getArmorProficiencyType(item);
         if (!armorType) return null;
         if (hasArmorProficiency(item)) return null;
@@ -533,12 +947,23 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
 
     // Handle equipping an item
     const handleEquipItem = (slot, item) => {
+        const proficiencyWarning = slot === 'body'
+            ? getArmorProficiencyWarning(item)
+            : slot === 'mainHand' || slot === 'offHand'
+                ? getWeaponProficiencyWarning(item)
+                : null;
+
+        if (proficiencyWarning) return;
+
         if (onUpdateEquipped) {
             // Initialize quantity for belt items if not present
             const newItem = slot.startsWith('belt_')
                 ? { ...item, quantity: item.quantity || 1 }
                 : item;
-            onUpdateEquipped(slot, newItem);
+            const options = rogueliteRole !== 'legacy' && (slot === 'mainHand' || slot === 'offHand')
+                ? { weaponSetIndex: selectedWeaponSet }
+                : undefined;
+            onUpdateEquipped(slot, newItem, options);
         }
         setActiveSlotSelector(null);
     };
@@ -546,7 +971,29 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
     // Handle unequipping an item
     const handleUnequipItem = (slot) => {
         if (onUpdateEquipped) {
-            onUpdateEquipped(slot, null);
+            const options = rogueliteRole !== 'legacy' && (slot === 'mainHand' || slot === 'offHand')
+                ? { weaponSetIndex: selectedWeaponSet }
+                : undefined;
+            onUpdateEquipped(slot, null, options);
+        }
+    };
+
+    // Sincronizar conjunto seleccionado con el activo si cambian las props
+    React.useEffect(() => {
+        if (rogueliteRole !== 'legacy' && activeWeaponSet !== undefined) {
+            setSelectedWeaponSet(activeWeaponSet);
+        }
+    }, [activeWeaponSet, rogueliteRole]);
+
+    const handleCycleWeaponSet = () => {
+        const nextSet = selectedWeaponSet === 0 ? 1 : 0;
+        setSelectedWeaponSet(nextSet);
+        setActiveSlotSelector(null);
+        setIsSwappingWeaponSet(true);
+        setTimeout(() => setIsSwappingWeaponSet(false), 350);
+
+        if (onUpdateEquipped) {
+            onUpdateEquipped('activeWeaponSet', nextSet);
         }
     };
 
@@ -569,7 +1016,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
         <div className="w-full h-full min-h-screen overflow-y-auto custom-scrollbar bg-[#09090b] pb-20 md:pb-0">
             <div className="p-4 pt-12 md:p-8 lg:p-12 max-w-7xl mx-auto">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 md:mb-8 border-b border-[#c8aa6e]/20 pb-4 gap-3">
-                    <h2 className="text-2xl md:text-4xl font-['Cinzel'] text-[#f0e6d2]">MAZO INICIAL</h2>
+                    <h2 className="text-2xl md:text-4xl font-['Cinzel'] text-[#f0e6d2]">{rogueliteRole === 'campaign' ? 'EQUIPO' : 'MAZO INICIAL'}</h2>
                     <div className="flex gap-3 md:gap-4 text-xs font-bold uppercase tracking-widest text-slate-500">
                         <button
                             onClick={() => setActiveTab('loadout')}
@@ -594,20 +1041,17 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                         {/* --- INVENTORY VIEW --- */}
                         {activeTab === 'inventory' && (
                             <div className="animate-in fade-in slide-in-from-left-4 duration-300">
-                                {/* Buscador de Equipamiento */}
+                                {/* Catálogo del máster / filtros locales del jugador */}
                                 <div className="mb-6 p-4 bg-[#161f32]/60 border border-[#c8aa6e]/20 rounded-lg">
                                     <h4 className="text-[#c8aa6e] font-['Cinzel'] text-sm tracking-widest mb-3">
-                                        AGREGAR AL INVENTARIO
+                                        {rogueliteRole === 'player' ? 'FILTRAR INVENTARIO' : 'AGREGAR AL INVENTARIO'}
                                     </h4>
 
                                     {/* Tabs de categoría */}
                                     <div className="flex flex-wrap gap-2 mb-3">
                                         {[
-                                            { id: 'weapons', label: 'Armas' },
-                                            { id: 'armor', label: 'Armaduras' },
-                                            { id: 'abilities', label: 'Habilidades' },
-                                            { id: 'objects', label: 'Objetos' },
-                                            { id: 'accessories', label: 'Accesorios' }
+                                            ...(rogueliteRole === 'player' ? [{ id: 'all', label: 'Todo' }] : []),
+                                            ...INVENTORY_CATEGORIES,
                                         ].map(cat => (
                                             <button
                                                 key={cat.id}
@@ -627,11 +1071,13 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                         type="text"
                                         value={searchTerm}
                                         onChange={(e) => setSearchTerm(e.target.value)}
-                                        placeholder="Buscar en catálogo..."
+                                        placeholder={rogueliteRole === 'player' ? 'Buscar en tu inventario...' : 'Buscar en catálogo...'}
+                                        aria-label={rogueliteRole === 'player' ? 'Buscar en tu inventario' : 'Buscar en catálogo'}
                                         className="w-full px-3 py-2 bg-slate-900/50 border border-[#c8aa6e]/30 rounded text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-[#c8aa6e]"
                                     />
 
                                     {/* Resultados de búsqueda */}
+                                    {rogueliteRole !== 'player' && (
                                     <div className="mt-3 max-h-48 overflow-y-auto custom-scrollbar space-y-2">
                                         {filteredCatalog.length > 0 ? (
                                             filteredCatalog.map((item, idx) => (
@@ -657,18 +1103,27 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                             </div>
                                         )}
                                     </div>
+                                    )}
                                 </div>
 
-                                <div className="flex items-center gap-3 mb-6">
-                                    <Shield className="w-5 h-5 text-[#c8aa6e]" />
-                                    <h3 className="text-[#c8aa6e] font-['Cinzel'] text-xl tracking-[0.3em] uppercase">
-                                        Inventario (Mochila)
-                                    </h3>
+                                <div className="mb-6 flex items-end justify-between gap-4 border-b border-slate-800/80 pb-3">
+                                    <div className="flex items-center gap-3">
+                                        <Shield className="w-5 h-5 text-[#c8aa6e]" />
+                                        <h3 className="text-[#c8aa6e] font-['Cinzel'] text-xl tracking-[0.3em] uppercase">
+                                            Inventario (Mochila)
+                                        </h3>
+                                    </div>
+                                    <span className="shrink-0 text-[10px] uppercase tracking-[0.22em] text-slate-600">
+                                        {filteredInventory.length} / {equipment.length}
+                                    </span>
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 auto-rows-fr">
-                                    {equipment.length > 0 ? (
-                                        equipment.map((item, index) => {
+                                <div
+                                    className="noma-class-inventory-grid grid grid-cols-1 gap-4 md:grid-cols-2"
+                                    data-testid="class-inventory-grid"
+                                >
+                                    {filteredInventory.length > 0 ? (
+                                        filteredInventory.map((item, index) => {
                                             // Determinar icono basado en itemType
                                             const getIcon = () => {
                                                 // Primero intentar usar itemType si existe
@@ -689,138 +1144,81 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                 return <Shield className="w-10 h-10 text-slate-400" />;
                                             };
 
-                                            const rarityColors = getRarityColors(item, rarityColorMap);
                                             const objectImage = getObjectImage(item, customEquipmentImages);
+                                            const isWeapon = item._category === 'weapons' || item.itemType === 'weapon';
+                                            const equipmentUsages = isWeapon
+                                                ? getWeaponUsages(item)
+                                                : [];
+                                            const handsRequired = isWeapon ? resolveEquipmentHandsRequired(item) : null;
+                                            const supportsActionCost = item._category === 'weapons' || item._category === 'abilities';
+                                            const actionCost = supportsActionCost
+                                                ? resolveActionCost(item.actionCost ?? item.consumption ?? item.consumo)
+                                                : null;
+                                            const visibleTraits = resolveVisibleTraits(item, handsRequired);
+                                            const proficiencyWarning = item._category === 'weapons'
+                                                ? getWeaponProficiencyWarning(item)
+                                                : item._category === 'armor'
+                                                    ? getArmorProficiencyWarning(item)
+                                                    : null;
+                                            const rarityAccent = getRarityAccent(item, rarityColorMap);
+                                            const categoryLabel = item.category
+                                                || INVENTORY_CATEGORIES.find((category) => category.id === item._category)?.label
+                                                || 'Objeto';
+                                            const equipmentIndex = equipment.findIndex(
+                                                (candidate) => candidate._inventorySourceKey === item._inventorySourceKey,
+                                            );
+                                            const canReorder = Boolean(onReorderEquipment && equipment.length > 1);
+                                            const isDragging = inventoryDrag?.currentIndex === equipmentIndex;
+                                            const isDropTarget = Boolean(
+                                                inventoryDrag
+                                                && inventoryDrag.targetIndex === equipmentIndex
+                                                && inventoryDrag.currentIndex !== equipmentIndex,
+                                            );
 
                                             return (
-                                                <div key={index} className="group bg-[#161f32] border border-slate-700 hover:border-[#c8aa6e] p-1 rounded-lg transition-all duration-500 cursor-pointer hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)] flex overflow-hidden relative h-full">
-
-                                                    {/* Dynamic Background Gradient & Particles (Hover Effect) */}
-                                                    <div
-                                                        className={`absolute inset-0 bg-gradient-to-r ${rarityColors.glow} via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-0`}
-                                                        style={rarityColors.glowStyle || undefined}
-                                                    ></div>
-
-                                                    {/* Stardust/Noise Texture Overlay */}
-                                                    <div className="absolute inset-0 opacity-0 group-hover:opacity-30 transition-opacity duration-700 z-0 pointer-events-none"
-                                                        style={{
-                                                            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.5'/%3E%3C/svg%3E")`,
-                                                            backgroundSize: '100px 100px'
-                                                        }}
-                                                    ></div>
-
-                                                    {/* Rarity Stripe */}
-                                                    <div
-                                                        className={`w-1 absolute left-0 top-0 bottom-0 z-20 ${rarityColors.stripe}`}
-                                                        style={rarityColors.stripeStyle || undefined}
-                                                    ></div>
-
-                                                    {/* Image/Icon Section */}
-                                                    <div className="w-24 bg-black/50 relative shrink-0 ml-2 flex flex-col z-10 backdrop-blur-sm overflow-hidden rounded-l">
-                                                        {objectImage && (
-                                                            <>
-                                                                <img
-                                                                    src={objectImage}
-                                                                    alt={item.name}
-                                                                    className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-opacity duration-500"
-                                                                />
-                                                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
-                                                            </>
-                                                        )}
-                                                        <div className="w-full h-full flex flex-col items-center justify-center border-r border-slate-700/50 relative z-20">
-                                                            {!objectImage && (
-                                                                <div className="text-3xl mb-2 drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">
-                                                                    {getIcon()}
-                                                                </div>
-                                                            )}
-                                                            {/* Rarity Label - Only show if exists */}
-                                                            {item.rareza ? (
-                                                                <span
-                                                                    className={`text-[0.6rem] uppercase font-bold ${rarityColors.text} text-center leading-tight px-1 drop-shadow-md`}
-                                                                    style={rarityColors.textStyle || undefined}
-                                                                >
-                                                                    {item.rareza}
-                                                                </span>
-                                                            ) : (
-                                                                !objectImage && <div className="w-8 h-[1px] bg-slate-700/50 mt-2"></div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Content */}
-                                                    <div className="flex-1 p-3 flex flex-col relative z-0 min-w-0">
-                                                        <div className="flex justify-between items-start mb-2">
-                                                            <h4 className="text-[#f0e6d2] font-bold text-sm font-['Cinzel'] tracking-wide group-hover:text-[#c8aa6e] transition-colors uppercase truncate pr-6">
-                                                                {item.name}
-                                                            </h4>
-                                                        </div>
-
-                                                        {/* Stats Grid */}
-                                                        <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] mb-3 border-b border-slate-700/50 pb-2">
-                                                            {/* Weapon/Ability Stats */}
-                                                            {(item.damage || item.dano) && (
-                                                                <div className="col-span-2 flex justify-between">
-                                                                    <span className="text-slate-500 uppercase font-bold">Daño:</span>
-                                                                    <span className="text-red-300 font-mono">{item.damage || item.dano}</span>
-                                                                </div>
-                                                            )}
-                                                            {(item.defense || item.defensa) && (
-                                                                <div className="col-span-2 flex justify-between">
-                                                                    <span className="text-slate-500 uppercase font-bold">Defensa:</span>
-                                                                    <span className="text-blue-300 font-mono">{item.defense || item.defensa}</span>
-                                                                </div>
-                                                            )}
-                                                            {(item.range || item.alcance) && (
-                                                                <div className="col-span-1">
-                                                                    <span className="text-slate-500 uppercase font-bold mr-1">Alc:</span>
-                                                                    <span className="text-slate-300">{item.range || item.alcance}</span>
-                                                                </div>
-                                                            )}
-                                                            {(item.consumption || item.consumo) && (
-                                                                <div className="col-span-1 text-right">
-                                                                    <span className="text-slate-500 uppercase font-bold mr-1">Coste:</span>
-                                                                    <span className="">{item.consumption || item.consumo}</span>
-                                                                </div>
-                                                            )}
-                                                        </div>
-
-                                                        {/* Traits */}
-                                                        {(item.traits || item.rasgos || item.trait) && (
-                                                            <div className="mb-2">
-                                                                <div className="flex flex-wrap gap-1">
-                                                                    {(item.traits || item.rasgos || item.trait).toString().split(',').map((t, i) => renderTrait(t, i))}
-                                                                </div>
-                                                            </div>
-                                                        )}
-
-                                                        {/* Description */}
-                                                        <div className="mt-auto pt-1">
-                                                            <p className="text-[10px] text-emerald-100/60 italic leading-relaxed font-serif border-l-2 border-emerald-500/20 pl-2">
-                                                                "{item.detail || item.description || 'Sin descripción.'}"
-                                                            </p>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Botón eliminar */}
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            onRemoveEquipment && onRemoveEquipment(item._index, item._category);
-                                                        }}
-                                                        className="absolute top-2 right-2 p-1 bg-red-500/10 hover:bg-red-500/30 text-red-400/70 hover:text-red-400 rounded opacity-0 group-hover:opacity-100 transition-all z-20"
-                                                        title="Eliminar"
-                                                    >
-                                                        <FiX className="w-3 h-3" />
-                                                    </button>
-
-                                                    {/* Hover Glow */}
-                                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 pointer-events-none"></div>
+                                                <div
+                                                    key={`${item.templateId || item.id || item.name || 'item'}-${item._inventorySourceKey || index}`}
+                                                    className="noma-class-inventory-entry min-w-0"
+                                                    data-class-inventory-index={equipmentIndex}
+                                                >
+                                                    <RogueliteInventoryCard
+                                                        item={item}
+                                                        image={objectImage}
+                                                        fallbackIcon={getIcon()}
+                                                        categoryLabel={categoryLabel}
+                                                        rarityAccent={rarityAccent}
+                                                        raritySoft={hexToRgba(rarityAccent, 0.34)}
+                                                        rarityFaint={hexToRgba(rarityAccent, 0.12)}
+                                                        actionCost={actionCost}
+                                                        defenseLabel={rogueliteRole === 'campaign' ? 'Defensa' : 'CD'}
+                                                        handsRequired={handsRequired}
+                                                        visibleTraits={visibleTraits}
+                                                        glossary={glossary}
+                                                        proficiencyWarning={rogueliteRole !== 'legacy' ? proficiencyWarning : null}
+                                                        equipmentUsages={equipmentUsages}
+                                                        copyCount={getInventoryCopyCount(item)}
+                                                        canDrag={canReorder}
+                                                        onDragPointerDown={canReorder ? (event) => beginInventoryReorder(event, item) : undefined}
+                                                        onDragKeyDown={canReorder ? (event) => {
+                                                            if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                                                            event.preventDefault();
+                                                            const delta = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1;
+                                                            moveInventoryItemByKeyboard(item, delta);
+                                                        } : undefined}
+                                                        dragTitle={canReorder ? 'Arrastra para ordenar la mochila' : undefined}
+                                                        isDragging={isDragging}
+                                                        isDropTarget={isDropTarget}
+                                                        canRemove={rogueliteRole !== 'player'}
+                                                        onRemove={() => onRemoveEquipment && onRemoveEquipment(item._index, item._category)}
+                                                    />
                                                 </div>
                                             );
                                         })
                                     ) : (
                                         <div className="col-span-2 text-center py-8 text-slate-500 italic">
-                                            No hay objetos en el inventario.
+                                            {equipment.length > 0
+                                                ? 'No hay objetos que coincidan con estos filtros.'
+                                                : 'No hay objetos en el inventario.'}
                                         </div>
                                     )}
                                 </div>
@@ -833,35 +1231,62 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                 <div className="space-y-8">
 
                                     {/* 1. MANOS (Hands) */}
-                                    <div>
-                                        <div className="flex items-center gap-3 mb-4">
-                                            <Sword className="w-5 h-5 text-[#c8aa6e]" />
-                                            <h3 className="text-[#c8aa6e] font-['Cinzel'] text-md tracking-[0.2em] uppercase">
-                                                Manos
-                                            </h3>
+                                    <div className={`relative ${['mainHand', 'offHand'].includes(activeSlotSelector) ? 'z-40' : 'z-20'}`}>
+                                        <div className="noma-weapon-set-header mb-4">
+                                            <div className="flex items-center gap-3">
+                                                <Sword className="w-5 h-5 text-[#c8aa6e]" />
+                                                <h3 className="text-[#c8aa6e] font-['Cinzel'] text-md tracking-[0.2em] uppercase">
+                                                    Manos
+                                                </h3>
+                                            </div>
+
+                                            {rogueliteRole !== 'legacy' && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleCycleWeaponSet}
+                                                    aria-label={`Cambiar a conjunto ${selectedWeaponSet === 0 ? 'II' : 'I'}`}
+                                                    title={`Cambiar a conjunto ${selectedWeaponSet === 0 ? 'II' : 'I'}`}
+                                                    className={`noma-weapon-set-switcher ${isSwappingWeaponSet ? 'is-swapping' : ''}`}
+                                                >
+                                                    <span className="noma-weapon-set-switcher__badge">
+                                                        {`CONJUNTO ${selectedWeaponSet === 0 ? 'I' : 'II'}`}
+                                                    </span>
+                                                    <RefreshCw className="w-3.5 h-3.5" />
+                                                </button>
+                                            )}
                                         </div>
-                                        <div className="grid grid-cols-2 gap-6">
+                                        <div key={`weapon-set-${selectedWeaponSet}`} className="grid grid-cols-2 gap-6 noma-weapon-slots-container">
                                             {[
-                                                { key: 'mainHand', label: 'Mano Hábil', badge: 'HÁBIL', badgeClass: 'bg-green-900/40 text-green-400' },
-                                                { key: 'offHand', label: 'Mano Torpe', badge: 'TORPE', badgeClass: 'bg-red-900/40 text-red-400' }
+                                                { key: 'offHand', label: 'Mano Torpe', badge: 'TORPE', badgeClass: 'is-off-hand' },
+                                                { key: 'mainHand', label: 'Mano Hábil', badge: 'HÁBIL', badgeClass: 'is-main-hand' }
                                             ].map(({ key, label, badge, badgeClass }) => {
-                                                const equippedItem = equippedItems[key];
+                                                const isOccupiedByTwoHanded = handOccupancy?.blockedSlot === key;
+                                                const occupyingItem = isOccupiedByTwoHanded ? handOccupancy.item : null;
+                                                const equippedItem = isOccupiedByTwoHanded ? null : resolveWeaponForm(selectedHandItems[key]);
+                                                const trickForm = equippedItem && hasWeaponTrick(equippedItem)
+                                                    ? getWeaponForms(equippedItem).find(form => form.id !== equippedItem.activeFormId) : null;
                                                 const proficiencyWarning = equippedItem ? getWeaponProficiencyWarning(equippedItem) : null;
-                                                const isSlotActive = activeSlotSelector === key;
+                                                const isSlotActive = !isOccupiedByTwoHanded && activeSlotSelector === key;
                                                 const rarityColors = equippedItem ? getRarityColors(equippedItem, rarityColorMap) : null;
 
                                                 const weaponImage = equippedItem ? getObjectImage(equippedItem, customEquipmentImages) : null;
 
                                                 return (
-                                                    <div key={key} className="relative group">
+                                                    <div key={key} className={`relative group ${isSlotActive ? 'z-50' : 'z-10'}`}>
                                                         {/* Slot Card */}
                                                         <div
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
+                                                                if (isOccupiedByTwoHanded) return;
                                                                 setActiveSlotSelector(isSlotActive ? null : key);
                                                             }}
-                                                            className={`h-52 border-2 rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer relative overflow-hidden p-3
-                                                                ${equippedItem
+                                                            role={isOccupiedByTwoHanded ? 'status' : undefined}
+                                                            aria-disabled={isOccupiedByTwoHanded || undefined}
+                                                            aria-label={isOccupiedByTwoHanded ? `${label} ocupada por ${occupyingItem.name}` : undefined}
+                                                            className={`noma-loadout-hand-slot ${trickForm ? 'noma-loadout-hand-slot--trick' : ''} ${trickForm && proficiencyWarning ? 'noma-loadout-hand-slot--trick-warning' : ''} h-52 border-2 rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer relative overflow-hidden p-3
+                                                                ${isOccupiedByTwoHanded
+                                                                    ? 'cursor-default border-[#c8aa6e]/30 bg-[#0b1120]'
+                                                                    : equippedItem
                                                                     ? proficiencyWarning
                                                                         ? 'border-orange-500/50'
                                                                         : `${rarityColors?.border || 'border-[#c8aa6e]/50'}`
@@ -871,15 +1296,37 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                             `}
                                                             style={equippedItem && !proficiencyWarning ? rarityColors?.borderStyle || undefined : undefined}
                                                         >
-                                                            {equippedItem ? (
+                                                            {isOccupiedByTwoHanded ? (
+                                                                <>
+                                                                    {getObjectImage(occupyingItem, customEquipmentImages) && (
+                                                                        <LoadingImage
+                                                                            src={getObjectImage(occupyingItem, customEquipmentImages)}
+                                                                            alt=""
+                                                                            aria-hidden="true"
+                                                                            imageClassName="absolute inset-0 h-full w-full object-cover opacity-25 grayscale"
+                                                                            skeletonClassName="bg-[#0b1120]"
+                                                                            showFailureFallback={false}
+                                                                        />
+                                                                    )}
+                                                                    <div className="absolute inset-0 bg-gradient-to-t from-[#0b1120]/95 via-[#0b1120]/60 to-[#0b1120]/30" />
+                                                                    <div className="noma-hand-occupied-content">
+                                                                        <EquipmentHandsIndicator usages={[{ hand: 'both', weaponSetIndex: selectedWeaponSet }]} />
+                                                                        <span className="noma-hand-occupied-content__label">A dos manos</span>
+                                                                        <span className="noma-hand-occupied-content__name">{occupyingItem.name}</span>
+                                                                        <span className="noma-hand-occupied-content__hint">Mano de apoyo</span>
+                                                                    </div>
+                                                                </>
+                                                            ) : equippedItem ? (
                                                                 <>
                                                                     {/* Weapon Image Background */}
                                                                     {weaponImage && (
                                                                         <>
-                                                                            <img
+                                                                            <LoadingImage
                                                                                 src={weaponImage}
                                                                                 alt={equippedItem.name}
-                                                                                className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-500 z-0"
+                                                                                imageClassName="absolute inset-0 z-0 h-full w-full object-cover opacity-60 group-hover:opacity-80"
+                                                                                skeletonClassName="bg-[#111827]"
+                                                                                showFailureFallback={false}
                                                                             />
                                                                             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10 z-0"></div>
                                                                         </>
@@ -920,34 +1367,39 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                         </span>
                                                                     )}
 
+
+
                                                                     {/* Name */}
-                                                                    <span className="text-[#f0e6d2] font-['Cinzel'] text-sm uppercase tracking-wider text-center px-2 font-bold mt-1 relative z-10">
+                                                                    <span className="noma-loadout-weapon-name text-[#f0e6d2] font-['Cinzel'] text-sm uppercase tracking-wider text-center px-2 font-bold mt-1 relative z-10">
                                                                         {equippedItem.name}
                                                                     </span>
 
                                                                     {/* Stats */}
-                                                                    <div className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 mt-2 text-[10px] relative z-10">
+                                                                    <dl className="noma-loadout-weapon-stats">
                                                                         {(equippedItem.damage || equippedItem.dano) && (
-                                                                            <span className="text-red-300">
-                                                                                <span className="text-slate-500">Daño:</span> {equippedItem.damage || equippedItem.dano}
-                                                                            </span>
+                                                                            <div>
+                                                                                <dt>Daño</dt>
+                                                                                <dd className="noma-loadout-weapon-stats__damage">{equippedItem.damage || equippedItem.dano}</dd>
+                                                                            </div>
                                                                         )}
                                                                         {(equippedItem.range || equippedItem.alcance) && (
-                                                                            <span className="text-slate-300">
-                                                                                <span className="text-slate-500">Alc:</span> {equippedItem.range || equippedItem.alcance}
-                                                                            </span>
+                                                                            <div>
+                                                                                <dt>Alcance</dt>
+                                                                                <dd>{equippedItem.range || equippedItem.alcance}</dd>
+                                                                            </div>
                                                                         )}
                                                                         {(equippedItem.consumption || equippedItem.consumo) && (
-                                                                            <span className="text-yellow-300">
-                                                                                <span className="text-slate-500">Coste:</span> {equippedItem.consumption || equippedItem.consumo}
-                                                                            </span>
+                                                                            <div>
+                                                                                <dt>Coste</dt>
+                                                                                <dd className="noma-loadout-weapon-stats__cost">{trickForm ? '🟡'.repeat(equippedItem.actionCost) : equippedItem.consumption || equippedItem.consumo}</dd>
+                                                                            </div>
                                                                         )}
-                                                                    </div>
+                                                                    </dl>
 
                                                                     {/* Traits */}
                                                                     {(equippedItem.traits || equippedItem.rasgos || equippedItem.trait) && (
-                                                                        <div className="flex flex-wrap justify-center gap-1 mt-2 relative z-10">
-                                                                            {(equippedItem.traits || equippedItem.rasgos || equippedItem.trait).toString().split(',').slice(0, 3).map((t, i) => renderTrait(t, i))}
+                                                                        <div className="noma-loadout-traits">
+                                                                            {(equippedItem.traits || equippedItem.rasgos || equippedItem.trait).toString().split(',').filter(t => t.trim().toLowerCase() !== 'truco').slice(0, trickForm ? 4 : 3).map((t, i) => renderTrait(t, i))}
                                                                         </div>
                                                                     )}
 
@@ -960,14 +1412,28 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                     )}
 
                                                                     {/* Unequip Button */}
+                                                                    {trickForm && (
+                                                                        <button
+                                                                            type="button"
+                                                                            className="noma-loadout-weapon-trick"
+                                                                            disabled={!onTransformWeapon || weaponTrickBusy}
+                                                                            onClick={event => { event.stopPropagation(); onTransformWeapon?.(equippedItem); }}
+                                                                            aria-label={`Transformar ${equippedItem.name} en ${trickForm.label}`}
+                                                                            title={`Transformar en ${trickForm.label} · Guarda los cambios para aplicarlo`}
+                                                                        >
+                                                                            <ArrowLeftRight aria-hidden="true" />
+                                                                        </button>
+                                                                    )}
                                                                     <button
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
                                                                             handleUnequipItem(key);
                                                                         }}
-                                                                        className="absolute top-2 left-2 p-1 bg-red-500/20 hover:bg-red-500/40 rounded text-red-400 opacity-0 group-hover:opacity-100 transition-opacity z-20"
+                                                                        className="noma-loadout-slot-remove"
+                                                                        aria-label={`Desequipar ${equippedItem.name}`}
+                                                                        title={`Desequipar ${equippedItem.name}`}
                                                                     >
-                                                                        <FiX className="w-3 h-3" />
+                                                                        <FiX aria-hidden="true" />
                                                                     </button>
                                                                 </>
                                                             ) : (
@@ -979,15 +1445,22 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                             )}
                                                         </div>
 
-                                                        {/* Hand Badge */}
-                                                        <div className="absolute top-2 right-2">
-                                                            <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded ${badgeClass}`}>
-                                                                {badge}
+                                                        {isOccupiedByTwoHanded && (
+                                                            <div
+                                                                aria-hidden="true"
+                                                                data-testid="two-handed-connector"
+                                                                data-connector-direction={key === 'offHand' ? 'right' : 'left'}
+                                                                className={`noma-two-handed-connector ${key === 'offHand' ? 'is-right' : 'is-left'}`}
+                                                            />
+                                                        )}
+                                                        <div className="noma-hand-slot-marker">
+                                                            <span className={`noma-hand-slot-marker__role ${isOccupiedByTwoHanded ? 'is-occupied' : badgeClass}`}>
+                                                                {isOccupiedByTwoHanded ? 'OCUPADA' : badge}
                                                             </span>
                                                         </div>
 
                                                         {/* Equipment Selector Dropdown */}
-                                                        {isSlotActive && (
+                                                        {isSlotActive && !isOccupiedByTwoHanded && (
                                                             <div
                                                                 onClick={(e) => e.stopPropagation()}
                                                                 className="absolute top-full left-0 right-0 mt-2 z-50 bg-[#0b1120] border border-[#c8aa6e]/30 rounded-lg shadow-xl max-h-60 overflow-y-auto"
@@ -999,24 +1472,30 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                 </div>
                                                                 {inventoryWeapons.length > 0 ? (
                                                                     inventoryWeapons.map((weapon, idx) => {
-                                                                        const isAlreadyEquipped =
-                                                                            (equippedItems.mainHand && equippedItems.mainHand._index === weapon._index) ||
-                                                                            (equippedItems.offHand && equippedItems.offHand._index === weapon._index);
+                                                                        const weaponUsages = getWeaponUsages(weapon);
+                                                                        const isAlreadyEquipped = weaponUsages.length > 0;
                                                                         const warning = getWeaponProficiencyWarning(weapon);
 
                                                                         return (
                                                                             <button
-                                                                                key={weapon.id || weapon.name || idx}
+                                                                                key={resolveEquipmentInstanceId(weapon) || weapon.id || weapon.name || idx}
                                                                                 onClick={() => handleEquipItem(key, weapon)}
-                                                                                disabled={isAlreadyEquipped}
+                                                                                disabled={isAlreadyEquipped || Boolean(warning)}
+                                                                                title={warning || undefined}
                                                                                 className={`w-full p-3 text-left flex items-center gap-3 hover:bg-[#c8aa6e]/10 transition-colors border-b border-slate-800 last:border-b-0
                                                                                     ${isAlreadyEquipped ? 'opacity-40 cursor-not-allowed' : ''}
-                                                                                    ${warning ? 'bg-orange-900/10' : ''}
+                                                                                    ${warning ? 'cursor-not-allowed bg-orange-950/20 opacity-60 hover:bg-orange-950/20' : ''}
                                                                                 `}
                                                                             >
-                                                                                <div className="w-8 h-8 flex items-center justify-center shrink-0 text-[#c8aa6e] bg-slate-900/50 rounded overflow-hidden border border-slate-700/50">
+                                                                                <div className="relative w-8 h-8 flex items-center justify-center shrink-0 text-[#c8aa6e] bg-slate-900/50 rounded overflow-hidden border border-slate-700/50">
                                                                                     {getObjectImage(weapon, customEquipmentImages) ? (
-                                                                                        <img src={getObjectImage(weapon, customEquipmentImages)} alt="" className="w-full h-full object-cover" />
+                                                                                        <LoadingImage
+                                                                                            src={getObjectImage(weapon, customEquipmentImages)}
+                                                                                            alt=""
+                                                                                            imageClassName="h-full w-full object-cover"
+                                                                                            skeletonClassName="bg-slate-900"
+                                                                                            showFailureFallback={false}
+                                                                                        />
                                                                                     ) : (
                                                                                         <Sword className="w-5 h-5" />
                                                                                     )}
@@ -1034,8 +1513,13 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                                         </div>
                                                                                     )}
                                                                                 </div>
-                                                                                {isAlreadyEquipped && (
-                                                                                    <span className="text-[10px] text-slate-500 uppercase">Equipado</span>
+                                                                                {warning ? (
+                                                                                    <span className="flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-[0.1em] text-orange-400">
+                                                                                        <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                                        No equipable
+                                                                                    </span>
+                                                                                ) : (
+                                                                                    <EquipmentHandsIndicator usages={weaponUsages} />
                                                                                 )}
                                                                             </button>
                                                                         );
@@ -1055,20 +1539,42 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                         </div>
                                     </div>
 
+                                    {weaponTrickError && <p className="noma-loadout-trick-error" role="alert">{weaponTrickError}</p>}
                                     {/* 2. ARMADURA (Armor) */}
-                                    <div>
+                                    {rogueliteRole === 'campaign' ? (
+                                        <CampaignProtectionSlots
+                                            equippedItems={equippedItems}
+                                            inventoryItems={equipment}
+                                            activeSlot={activeSlotSelector}
+                                            onToggleSlot={(slot) => setActiveSlotSelector((previous) => previous === slot ? null : slot)}
+                                            onEquip={handleEquipItem}
+                                            onUnequip={handleUnequipItem}
+                                            getImage={(item) => getCustomImage(item, customEquipmentImages)
+                                                || item.image || item.imagen || item.imageUrl || item.avatar
+                                                || getObjectImage(item, customEquipmentImages)}
+                                            getRarityColors={(item) => getRarityColors(item, rarityColorMap)}
+                                            renderTrait={renderTrait}
+                                        />
+                                    ) : (
+                                    <div className={`relative ${activeSlotSelector === 'body' ? 'z-40' : 'z-10'}`}>
                                         <div className="flex items-center gap-3 mb-4">
                                             <Shield className="w-5 h-5 text-[#c8aa6e]" />
                                             <h3 className="text-[#c8aa6e] font-['Cinzel'] text-md tracking-[0.2em] uppercase">
                                                 Cuerpo
                                             </h3>
                                         </div>
-                                        <div className="relative group">
+                                        <div className={`relative group ${activeSlotSelector === 'body' ? 'z-50' : 'z-10'}`}>
                                             {(() => {
                                                 const equippedArmor = equippedItems.body;
                                                 const proficiencyWarning = equippedArmor ? getArmorProficiencyWarning(equippedArmor) : null;
                                                 const isSlotActive = activeSlotSelector === 'body';
                                                 const rarityColors = equippedArmor ? getRarityColors(equippedArmor, rarityColorMap) : null;
+                                                const armorDefense = equippedArmor
+                                                    ? rogueliteRole === 'campaign' ? resolveCampaignArmorDefenseValue(equippedArmor) : resolveArmorDefenseValue(equippedArmor)
+                                                    : '';
+                                                const armorTraits = equippedArmor
+                                                    ? resolveVisibleTraits(equippedArmor, 1)
+                                                    : [];
 
                                                 // Helper to get armor image
                                                 const getArmorImage = (armorName) => {
@@ -1100,7 +1606,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                 e.stopPropagation();
                                                                 setActiveSlotSelector(isSlotActive ? null : 'body');
                                                             }}
-                                                            className={`h-32 border-2 rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer relative overflow-hidden p-3
+                                                            className={`noma-armor-slot-card border-2 rounded-lg flex flex-col items-center justify-center transition-all cursor-pointer relative overflow-hidden p-3
                                                                 ${equippedArmor
                                                                     ? proficiencyWarning
                                                                         ? 'border-orange-500/50'
@@ -1116,10 +1622,12 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                     {/* Armor Image Background */}
                                                                     {armorImage && (
                                                                         <>
-                                                                            <img
+                                                                            <LoadingImage
                                                                                 src={armorImage}
                                                                                 alt={equippedArmor.name}
-                                                                                className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-500 z-0"
+                                                                                imageClassName="absolute inset-0 z-0 h-full w-full object-cover opacity-60 group-hover:opacity-80"
+                                                                                skeletonClassName="bg-[#111827]"
+                                                                                showFailureFallback={false}
                                                                             />
                                                                             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10 z-0"></div>
                                                                         </>
@@ -1166,21 +1674,42 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                     )}
 
                                                                     {/* Name */}
-                                                                    <span className="text-[#f0e6d2] font-['Cinzel'] text-sm uppercase tracking-wider text-center px-2 font-bold relative z-10">
+                                                                    <span className="noma-armor-slot-card__name text-[#f0e6d2] font-['Cinzel'] text-sm uppercase tracking-wider text-center px-2 font-bold relative z-10">
                                                                         {equippedArmor.name}
                                                                     </span>
 
-                                                                    {/* Stats */}
-                                                                    {(equippedArmor.defense || equippedArmor.defensa) && (
-                                                                        <span className="text-[10px] text-blue-300 mt-1 relative z-10">
-                                                                            <span className="text-slate-500">Defensa:</span> {equippedArmor.defense || equippedArmor.defensa}
-                                                                        </span>
+                                                                    {/* Passive defense threshold */}
+                                                                    {armorDefense && (
+                                                                        <div
+                                                                            className="noma-armor-defense-readout"
+                                                                            role="img"
+                                                                            aria-label={rogueliteRole === 'campaign'
+                                                                                ? `Reducción de daño: ${armorDefense}`
+                                                                                : `CD ${armorDefense}: pierdes un bloque de Vida por cada ${armorDefense} de Presión`}
+                                                                        >
+                                                                            <div className="noma-armor-defense-emblem" aria-hidden="true">
+                                                                                <Shield />
+                                                                                <span className="noma-armor-defense-emblem__value">
+                                                                                    <small>{rogueliteRole === 'campaign' ? 'RD' : 'CD'}</small>
+                                                                                    <strong>{armorDefense}</strong>
+                                                                                </span>
+                                                                            </div>
+                                                                            <div className="noma-armor-defense-rule" aria-hidden="true">
+                                                                                <span>{rogueliteRole === 'campaign' ? 'Reducción de daño' : 'Defensa pasiva'}</span>
+                                                                                {rogueliteRole !== 'campaign' && (
+                                                                                    <p>
+                                                                                        <strong>1 bloque</strong>
+                                                                                        <small>cada {armorDefense} de Presión</small>
+                                                                                    </p>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
                                                                     )}
 
-                                                                    {/* Traits */}
-                                                                    {(equippedArmor.traits || equippedArmor.rasgos || equippedArmor.trait) && (
-                                                                        <div className="flex flex-wrap justify-center gap-1 mt-1 relative z-10">
-                                                                            {(equippedArmor.traits || equippedArmor.rasgos || equippedArmor.trait).toString().split(',').slice(0, 3).map((t, i) => renderTrait(t, i))}
+                                                                    {/* Passive protections */}
+                                                                    {armorTraits.length > 0 && (
+                                                                        <div className="noma-loadout-traits noma-armor-protections">
+                                                                            {armorTraits.slice(0, 3).map((trait, index) => renderTrait(trait, index))}
                                                                         </div>
                                                                     )}
 
@@ -1190,9 +1719,11 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                             e.stopPropagation();
                                                                             handleUnequipItem('body');
                                                                         }}
-                                                                        className="absolute top-2 right-2 p-1 bg-red-500/20 hover:bg-red-500/40 rounded text-red-400 opacity-0 group-hover:opacity-100 transition-opacity z-20"
+                                                                        className="noma-loadout-slot-remove"
+                                                                        aria-label={`Desequipar ${equippedArmor.name}`}
+                                                                        title={`Desequipar ${equippedArmor.name}`}
                                                                     >
-                                                                        <FiX className="w-3 h-3" />
+                                                                        <FiX aria-hidden="true" />
                                                                     </button>
 
                                                                     {/* Proficiency Warning */}
@@ -1226,20 +1757,28 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                     inventoryArmor.map((armor, idx) => {
                                                                         const isAlreadyEquipped = equippedItems.body && equippedItems.body._index === armor._index;
                                                                         const warning = getArmorProficiencyWarning(armor);
+                                                                        const armorOptionDefense = resolveArmorDefenseValue(armor);
 
                                                                         return (
                                                                             <button
                                                                                 key={armor.id || armor.name || idx}
                                                                                 onClick={() => handleEquipItem('body', armor)}
-                                                                                disabled={isAlreadyEquipped}
+                                                                                disabled={isAlreadyEquipped || Boolean(warning)}
+                                                                                title={warning || undefined}
                                                                                 className={`w-full p-3 text-left flex items-center gap-3 hover:bg-[#c8aa6e]/10 transition-colors border-b border-slate-800 last:border-b-0
                                                                                     ${isAlreadyEquipped ? 'opacity-40 cursor-not-allowed' : ''}
-                                                                                    ${warning ? 'bg-orange-900/10' : ''}
+                                                                                    ${warning ? 'cursor-not-allowed bg-orange-950/20 opacity-60 hover:bg-orange-950/20' : ''}
                                                                                 `}
                                                                             >
-                                                                                <div className="w-8 h-8 flex items-center justify-center shrink-0 text-[#c8aa6e] bg-slate-900/50 rounded overflow-hidden border border-slate-700/50">
+                                                                                <div className="relative w-8 h-8 flex items-center justify-center shrink-0 text-[#c8aa6e] bg-slate-900/50 rounded overflow-hidden border border-slate-700/50">
                                                                                     {getObjectImage(armor, customEquipmentImages) ? (
-                                                                                        <img src={getObjectImage(armor, customEquipmentImages)} alt="" className="w-full h-full object-cover" />
+                                                                                        <LoadingImage
+                                                                                            src={getObjectImage(armor, customEquipmentImages)}
+                                                                                            alt=""
+                                                                                            imageClassName="h-full w-full object-cover"
+                                                                                            skeletonClassName="bg-slate-900"
+                                                                                            showFailureFallback={false}
+                                                                                        />
                                                                                     ) : (
                                                                                         <Shield className="w-5 h-5" />
                                                                                     )}
@@ -1247,7 +1786,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                                 <div className="flex-1 min-w-0">
                                                                                     <div className="text-sm text-[#f0e6d2] font-medium truncate">{armor.name}</div>
                                                                                     <div className="flex gap-2 text-[10px]">
-                                                                                        {armor.defense && <span className="text-blue-300">Defensa: {armor.defense}</span>}
+                                                                                        {armorOptionDefense && <span className="text-blue-300">{rogueliteRole === 'campaign' ? 'Defensa' : 'CD'} {armorOptionDefense}</span>}
                                                                                         {armor.category && <span className="text-slate-500">{armor.category}</span>}
                                                                                     </div>
                                                                                     {warning && (
@@ -1257,7 +1796,12 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                                         </div>
                                                                                     )}
                                                                                 </div>
-                                                                                {isAlreadyEquipped && (
+                                                                                {warning ? (
+                                                                                    <span className="flex shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-[0.1em] text-orange-400">
+                                                                                        <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                                        No equipable
+                                                                                    </span>
+                                                                                ) : isAlreadyEquipped && (
                                                                                     <span className="text-[10px] text-slate-500 uppercase">Equipado</span>
                                                                                 )}
                                                                             </button>
@@ -1278,8 +1822,10 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                         </div>
                                     </div>
 
+                                    )}
+
                                     {/* 3. CINTURON (Belt - Consumables) */}
-                                    <div>
+                                    <div className={`relative ${activeSlotSelector?.startsWith('belt_') ? 'z-40' : 'z-10'}`}>
                                         <div className="flex items-center gap-3 mb-4">
                                             <GiBelt className="w-5 h-5 text-[#c8aa6e]" />
                                             <h3 className="text-[#c8aa6e] font-['Cinzel'] text-md tracking-[0.2em] uppercase">
@@ -1297,7 +1843,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                 const itemRarityColors = equippedItem ? getRarityColors(equippedItem, rarityColorMap) : null;
 
                                                 return (
-                                                    <div key={idx} className="relative">
+                                                    <div key={idx} className={`relative ${isSlotActive ? 'z-50' : 'z-10'}`}>
                                                         <div
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
@@ -1316,10 +1862,12 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                 <>
                                                                     {objectImage ? (
                                                                         <>
-                                                                            <img
+                                                                            <LoadingImage
                                                                                 src={objectImage}
                                                                                 alt={equippedItem.name}
-                                                                                className="absolute inset-0 w-full h-full object-cover opacity-80 transition-opacity group-hover:opacity-100"
+                                                                                imageClassName="absolute inset-0 h-full w-full object-cover opacity-80 group-hover:opacity-100"
+                                                                                skeletonClassName="bg-slate-900"
+                                                                                showFailureFallback={false}
                                                                             />
                                                                             <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors"></div>
                                                                         </>
@@ -1499,9 +2047,15 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                                 onClick={() => handleEquipItem(slotId, item)}
                                                                                 className="w-full p-3 text-left flex items-center gap-3 hover:bg-[#c8aa6e]/10 transition-colors border-b border-slate-800 last:border-b-0"
                                                                             >
-                                                                                <div className="w-8 h-8 flex items-center justify-center shrink-0 text-[#c8aa6e] bg-slate-900/50 rounded overflow-hidden border border-slate-700/50">
+                                                                                <div className="relative w-8 h-8 flex items-center justify-center shrink-0 text-[#c8aa6e] bg-slate-900/50 rounded overflow-hidden border border-slate-700/50">
                                                                                     {itemImg ? (
-                                                                                        <img src={itemImg} alt="" className="w-full h-full object-cover" />
+                                                                                        <LoadingImage
+                                                                                            src={itemImg}
+                                                                                            alt=""
+                                                                                            imageClassName="h-full w-full object-cover"
+                                                                                            skeletonClassName="bg-slate-900"
+                                                                                            showFailureFallback={false}
+                                                                                        />
                                                                                     ) : (
                                                                                         <span className="text-lg leading-none">📦</span>
                                                                                     )}
@@ -1565,7 +2119,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                     </div>
 
                                     {/* 4. ACCESORIOS (Accessories) */}
-                                    <div>
+                                    <div className={`relative ${activeSlotSelector?.startsWith('accessory_') ? 'z-40' : 'z-10'}`}>
                                         <div className="flex items-center gap-3 mb-4">
                                             <Gem className="w-5 h-5 text-[#c8aa6e]" />
                                             <h3 className="text-[#c8aa6e] font-['Cinzel'] text-md tracking-[0.2em] uppercase">
@@ -1581,7 +2135,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                 const accessoryImage = equippedAccessory ? getObjectImage(equippedAccessory, customEquipmentImages) : null;
 
                                                 return (
-                                                    <div key={slotNum} className="relative group">
+                                                    <div key={slotNum} className={`relative group ${isSlotActive ? 'z-50' : 'z-10'}`}>
                                                         <div
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
@@ -1601,10 +2155,12 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                     {/* Accessory Image Background */}
                                                                     {accessoryImage && (
                                                                         <>
-                                                                            <img
+                                                                            <LoadingImage
                                                                                 src={accessoryImage}
                                                                                 alt={equippedAccessory.name || equippedAccessory.nombre}
-                                                                                className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-500 z-0"
+                                                                                imageClassName="absolute inset-0 z-0 h-full w-full object-cover opacity-60 group-hover:opacity-80"
+                                                                                skeletonClassName="bg-[#111827]"
+                                                                                showFailureFallback={false}
                                                                             />
                                                                             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10 z-0"></div>
                                                                         </>
@@ -1649,7 +2205,7 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
 
                                                                     {/* Traits */}
                                                                     {(equippedAccessory.traits || equippedAccessory.rasgos || equippedAccessory.trait) && (
-                                                                        <div className="flex flex-wrap justify-center gap-1 mt-1 relative z-10">
+                                                                        <div className="noma-loadout-traits noma-loadout-traits--compact">
                                                                             {(equippedAccessory.traits || equippedAccessory.rasgos || equippedAccessory.trait).toString().split(',').slice(0, 3).map((t, i) => renderTrait(t, i))}
                                                                         </div>
                                                                     )}
@@ -1701,9 +2257,15 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                                                                     ${isAlreadyEquipped ? 'opacity-40 cursor-not-allowed' : ''}
                                                                                 `}
                                                                             >
-                                                                                <div className="w-8 h-8 flex items-center justify-center shrink-0 text-[#c8aa6e] bg-slate-900/50 rounded overflow-hidden border border-slate-700/50">
+                                                                                <div className="relative w-8 h-8 flex items-center justify-center shrink-0 text-[#c8aa6e] bg-slate-900/50 rounded overflow-hidden border border-slate-700/50">
                                                                                     {getObjectImage(accessory, customEquipmentImages) ? (
-                                                                                        <img src={getObjectImage(accessory, customEquipmentImages)} alt="" className="w-full h-full object-cover" />
+                                                                                        <LoadingImage
+                                                                                            src={getObjectImage(accessory, customEquipmentImages)}
+                                                                                            alt=""
+                                                                                            imageClassName="h-full w-full object-cover"
+                                                                                            skeletonClassName="bg-slate-900"
+                                                                                            showFailureFallback={false}
+                                                                                        />
                                                                                     ) : (
                                                                                         <Gem className="w-5 h-5" />
                                                                                     )}
@@ -1749,13 +2311,40 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                     </div>
 
                     {/* Right Column: Relic Slots (Vertical Stack) */}
-                    <div className="bg-[#0b1120] border border-[#c8aa6e]/20 rounded-xl p-6 shadow-2xl flex flex-col h-fit max-h-[850px] overflow-y-auto sticky top-8 [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-                        <h3 className="text-[#c8aa6e] font-['Cinzel'] text-lg tracking-widest mb-8 text-center flex items-center justify-center gap-2">
-                            <FiShield className="w-5 h-5" />
-                            TALENTOS
-                        </h3>
+                    <div
+                        data-testid="talents-sidebar"
+                        className={`noma-talents-shell noma-talents-shell--${rogueliteRole} flex flex-col h-fit sticky top-8 p-6 ${rogueliteRole === 'player' || rogueliteRole === 'campaign'
+                            ? 'max-h-none overflow-visible'
+                            : 'max-h-[850px] overflow-y-auto [&::-webkit-scrollbar]:hidden'
+                            }`}
+                        style={rogueliteRole === 'player' || rogueliteRole === 'campaign' ? undefined : { scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                    >
+                        {rogueliteRole === 'legacy' && (
+                            <h3 className="text-[#c8aa6e] font-['Cinzel'] text-lg tracking-widest mb-8 text-center flex items-center justify-center gap-2">
+                                <FiStar className="w-5 h-5" />
+                                TALENTOS
+                            </h3>
+                        )}
 
                         <div className="flex flex-col gap-8 items-center justify-between">
+                            {rogueliteRole !== 'legacy' ? (
+                                <RogueliteTalentsPanel
+                                    role={rogueliteRole}
+                                    classId={dndClass.id}
+                                    resource={dndClass.resource || {}}
+                                    talentCatalog={dndClass.talentCatalog || []}
+                                    equippedTalentIds={dndClass.equippedTalentIds || []}
+                                    equippedSkillIds={dndClass.equippedSkillIds || []}
+                                    abilityCatalog={abilityCatalog}
+                                    rarity={dndClass.talents?.rarity || 'rara'}
+                                    onResourceChange={onUpdateResource}
+                                    onCatalogChange={onUpdateTalentCatalog}
+                                    onEquippedTalentIdsChange={onUpdateEquippedTalentIds}
+                                    onEquippedSkillIdsChange={onUpdateEquippedSkillIds}
+                                    onRarityChange={(value) => onUpdateTalent && onUpdateTalent('rarity', value)}
+                                />
+                            ) : (
+                                <>
                             {/* Active Relic */}
                             <div className="relative group w-full flex flex-col items-center">
                                 <div className="relative z-10">
@@ -1987,9 +2576,11 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
 
                             {/* SEPARATOR */}
                             <div className="w-full h-[1px] bg-slate-800 my-1"></div>
+                                </>
+                            )}
 
                             {/* LOAD AND LIFE COUNTERS BLOCK */}
-                            {isCharacter ? (
+                            {isCharacter && rogueliteRole === 'legacy' ? (
                                 (() => {
                                     const maxVida = dndClass.stats?.vida?.max ?? dndClass.vida ?? 0;
                                     const isOverloaded = totalPhysicalLoad > maxVida;
@@ -2044,54 +2635,30 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
                                     );
                                 })()
                             ) : (
-                                <div className="w-full space-y-3">
-                                    <h4 className="text-[#c8aa6e] font-['Cinzel'] text-xs uppercase tracking-widest text-center">Competencias</h4>
+                                <div className="noma-talent-proficiencies w-full space-y-4">
+                                    <div className="noma-talent-proficiencies__header">
+                                        <h4 className="text-[#e7dac0] font-['Cinzel'] text-[0.7rem] font-bold uppercase tracking-[0.14em] text-center">Competencias</h4>
+                                    </div>
 
                                     {/* Weapons */}
-                                    <div>
-                                        <div className="text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider text-center">Armas</div>
-                                        <div className="flex flex-wrap gap-2 justify-center">
-                                            {['Simples', 'Marciales', 'Especiales'].map(type => {
-                                                const key = type === 'Simples' ? 'simple' : type === 'Marciales' ? 'martial' : 'special';
-                                                const isActive = summary.proficiencies?.weapons?.[key];
-                                                return (
-                                                    <button
-                                                        key={key}
-                                                        onClick={() => onUpdateProficiency && onUpdateProficiency('weapons', key)}
-                                                        className={`px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded border transition-all ${isActive
-                                                            ? 'bg-[#c8aa6e] border-[#c8aa6e] text-[#0b1120] shadow-[0_0_15px_rgba(200,170,110,0.4)]'
-                                                            : 'bg-transparent border-slate-700 text-slate-600 hover:border-slate-500 hover:text-slate-400'
-                                                            }`}
-                                                    >
-                                                        {type}
-                                                    </button>
-                                                )
-                                            })}
+                                    <section className="noma-talent-proficiencies__group space-y-2">
+                                        <div className="noma-talent-proficiencies__group-title text-center text-[10px] font-bold uppercase tracking-wider text-slate-500"><span>Armas</span></div>
+                                        <div className="mx-auto grid w-full max-w-[390px] grid-cols-3 gap-2">
+                                            {renderProficiencyOption('weapons', 'simple', 'Simples')}
+                                            {renderProficiencyOption('weapons', 'martial', 'Marciales')}
+                                            {renderProficiencyOption('weapons', 'special', 'Especiales')}
                                         </div>
-                                    </div>
+                                    </section>
 
                                     {/* Armor */}
-                                    <div>
-                                        <div className="text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider text-center">Armaduras</div>
-                                        <div className="flex flex-wrap gap-2 justify-center">
-                                            {['Ligera', 'Media', 'Pesada'].map(type => {
-                                                const key = type === 'Ligera' ? 'light' : type === 'Media' ? 'medium' : 'heavy';
-                                                const isActive = summary.proficiencies?.armor?.[key];
-                                                return (
-                                                    <button
-                                                        key={key}
-                                                        onClick={() => onUpdateProficiency && onUpdateProficiency('armor', key)}
-                                                        className={`px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded border transition-all ${isActive
-                                                            ? 'bg-[#c8aa6e] border-[#c8aa6e] text-[#0b1120] shadow-[0_0_15px_rgba(200,170,110,0.4)]'
-                                                            : 'bg-transparent border-slate-700 text-slate-600 hover:border-slate-500 hover:text-slate-400'
-                                                            }`}
-                                                    >
-                                                        {type}
-                                                    </button>
-                                                )
-                                            })}
+                                    <section className="noma-talent-proficiencies__group space-y-2">
+                                        <div className="noma-talent-proficiencies__group-title text-center text-[10px] font-bold uppercase tracking-wider text-slate-500"><span>Armaduras</span></div>
+                                        <div className="mx-auto grid w-full max-w-[390px] grid-cols-3 gap-2">
+                                            {renderProficiencyOption('armor', 'light', 'Ligera')}
+                                            {renderProficiencyOption('armor', 'medium', 'Media')}
+                                            {renderProficiencyOption('armor', 'heavy', 'Pesada')}
                                         </div>
-                                    </div>
+                                    </section>
                                 </div>
                             )}
                         </div>
@@ -2110,6 +2677,9 @@ const LoadoutView = ({ dndClass, isCharacter = false, equipmentCatalog, glossary
 };
 
 LoadoutView.propTypes = {
+    onTransformWeapon: PropTypes.func,
+    weaponTrickBusy: PropTypes.bool,
+    weaponTrickError: PropTypes.string,
     dndClass: PropTypes.shape({
         equipment: PropTypes.oneOfType([
             PropTypes.arrayOf(PropTypes.shape({
@@ -2124,7 +2694,12 @@ LoadoutView.propTypes = {
         equippedItems: PropTypes.shape({
             mainHand: PropTypes.object,
             offHand: PropTypes.object,
-            body: PropTypes.object
+            body: PropTypes.object,
+            activeWeaponSet: PropTypes.number,
+            weaponSets: PropTypes.arrayOf(PropTypes.shape({
+                mainHand: PropTypes.object,
+                offHand: PropTypes.object,
+            })),
         }),
         summary: PropTypes.shape({
             proficiencies: PropTypes.shape({
@@ -2134,6 +2709,7 @@ LoadoutView.propTypes = {
         }),
         talents: PropTypes.object
     }).isRequired,
+    rogueliteRole: PropTypes.oneOf(['legacy', 'master', 'player', 'campaign']),
     equipmentCatalog: PropTypes.shape({
         weapons: PropTypes.array,
         armor: PropTypes.array,
@@ -2142,9 +2718,14 @@ LoadoutView.propTypes = {
     rarityColorMap: PropTypes.objectOf(PropTypes.string),
     onAddEquipment: PropTypes.func,
     onRemoveEquipment: PropTypes.func,
+    onReorderEquipment: PropTypes.func,
     onUpdateTalent: PropTypes.func,
     onUpdateProficiency: PropTypes.func,
-    onUpdateEquipped: PropTypes.func
+    onUpdateEquipped: PropTypes.func,
+    onUpdateResource: PropTypes.func,
+    onUpdateTalentCatalog: PropTypes.func,
+    onUpdateEquippedTalentIds: PropTypes.func,
+    onUpdateEquippedSkillIds: PropTypes.func,
 };
 
 export default LoadoutView;

@@ -1,0 +1,57 @@
+<section id="md-utiles" aria-label="Material del escenario">
+  <nav class="ut-indice" aria-label="Material del cuaderno">
+    <button type="button" data-ut-page="forge" aria-pressed="true">Forja</button>
+    <button type="button" data-ut-page="areas" aria-pressed="false">Plantillas</button>
+    <button type="button" data-ut-page="items" aria-pressed="false">En la mesa</button>
+  </nav>
+  <p id="ut-pending" hidden><span></span> <button type="button" id="ut-cancel">Devolver al estuche</button></p>
+  <section id="ut-forge">
+    <label class="ut-search">Buscar en la Forja<input id="ut-search" type="search" autocomplete="off" maxlength="90" placeholder="Nombre de la pieza"></label>
+    <div class="ut-indexline"><label>Familia <select id="ut-family"><option value="">Todas</option><option value="weapons">Armas</option><option value="objects">Objetos</option><option value="armor">Armaduras</option><option value="accessories">Accesorios</option><option value="abilities">Habilidades</option></select></label><label><input type="checkbox" id="ut-secret"> En secreto</label></div>
+    <p class="ut-guidance">Lleva una pieza a una losa o a la peana que la recibe.</p>
+    <div id="ut-catalog" class="ut-woodrack" aria-label="Piezas de la Forja"></div>
+    <div class="ut-turnpage"><button type="button" id="ut-prev" aria-label="Página anterior">‹</button><output id="ut-count" aria-live="polite"></output><button type="button" id="ut-next" aria-label="Página siguiente">›</button></div>
+  </section>
+  <section id="ut-areas" hidden>
+    <p class="ut-guidance">Toma una plantilla y marca sus dos extremos en el mapa.</p>
+    <div id="ut-stencils" class="ut-stencils" aria-label="Plantillas de escenografía"></div>
+    <div class="ut-indexline"><label>Tinta <select id="ut-pigment"><option value="ochre">Ocre</option><option value="moss">Musgo</option><option value="rust">Almagre</option><option value="chalk">Tiza</option></select></label><label><input type="checkbox" id="ut-area-secret"> En secreto</label></div>
+    <label class="ut-bearing">Ascenso de la escalera <select id="ut-facing"><option value="n">Norte</option><option value="e">Este</option><option value="s">Sur</option><option value="w">Oeste</option></select></label>
+    <div id="ut-laid" class="ut-ledger" aria-label="Plantillas tendidas"></div>
+    <details id="ut-woods"><summary>Árboles del escenario</summary>
+      <div class="ut-tree-spec"><button type="button" id="ut-tree-grip" aria-label="Plantar el árbol elegido"><img id="ut-tree-image" alt="" draggable="false"><span>Plantar</span></button>
+        <label>Ejemplar<select id="ut-tree-model"></select></label></div>
+      <details class="ut-carving"><summary>Talla y visión</summary>
+        <label>Nombre<input id="ut-tree-name" maxlength="65"></label>
+        <div class="ut-indexline"><label>Ancho<input id="ut-tree-w" type="number" min="0.25" max="12" step="0.25" value="2"></label>
+          <label>Alto<input id="ut-tree-h" type="number" min="0.25" max="12" step="0.25" value="2"></label></div>
+        <div class="ut-indexline"><label>Giro <input id="ut-tree-angle" type="number" min="-360" max="360" step="15" value="0">°</label>
+          <label>Oculta <select id="ut-tree-vision"><option value="canopy">Copa y tronco</option><option value="trunk">Sólo tronco</option></select></label></div>
+        <label>Grosor del tronco <output id="ut-tree-ratio"></output><input id="ut-tree-trunk" type="range" min="10" max="100" value="35" step="5"></label>
+        <div class="ut-indexline"><label><input id="ut-tree-snap" type="checkbox" checked> Centrar en losa</label><label><input id="ut-tree-hidden" type="checkbox"> En secreto</label></div>
+      </details>
+      <div id="ut-tree-list" class="ut-ledger" aria-label="Árboles plantados"></div>
+      <div id="ut-tree-edit" class="ut-row-actions" hidden><button type="button" id="ut-tree-apply">Aplicar talla</button><button type="button" id="ut-tree-new">Tomar otro árbol</button></div>
+    </details>
+    <details id="ut-surface"><summary>Juntas y luz del tablero</summary>
+      <form>
+        <div class="ut-indexline"><label>Color <select name="pigment"><option value="chalk">Tiza</option><option value="ochre">Ocre</option><option value="rust">Almagre</option><option value="moss">Musgo</option></select></label>
+          <label>Trazo <select name="stroke"><option value="solid">Continuo</option><option value="dash">Guiones</option><option value="dot">Puntos</option></select></label></div>
+        <label>Intensidad de la junta<input name="strength" type="range" min="0" max="100" value="0"></label>
+        <label>Grosor de la junta<input name="thickness" type="range" min="1" max="5" value="1"></label>
+        <label>Oscuridad ambiental<input name="ambient" type="range" min="0" max="75" value="0"></label>
+        <button type="submit">Aplicar al tapete</button>
+      </form>
+    </details>
+  </section>
+  <section id="ut-items" hidden>
+    <label id="ut-pocket-label" class="ut-search">Inventario de <select id="ut-pocket" aria-label="Inventario de la peana"></select></label>
+    <h3 id="ut-pocket-title">Mi alforja</h3>
+    <p class="ut-guidance" id="ut-pocket-help">Lleva una tablilla a otra peana para entregársela, o déjala en una losa.</p>
+    <div id="ut-owned" class="ut-woodrack" aria-label="Contenido de la alforja"></div>
+    <h3 id="ut-floor-title">Sobre las losas</h3>
+    <div id="ut-ground" class="ut-woodrack" aria-label="Piezas sobre el mapa"></div>
+    <div id="ut-item-actions" class="ut-actions" hidden></div>
+  </section>
+  <output id="ut-message" class="ut-message" aria-live="polite"></output>
+</section>

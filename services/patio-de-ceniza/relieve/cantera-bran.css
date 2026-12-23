@@ -1,0 +1,170 @@
+/* El listón deja libre el campo de juego. El resto de los mandos de
+   dirección no participa en esta sala de una sola persona. */
+html[data-cantera] body[data-volumen] :is(#master-kit,#folio-mesa,#consultar-vision,#marks-open,#ver-estuche,#tallas){display:none!important}
+:is(#board,#mesa-en-volumen)[data-golpe]{cursor:var(--pluma-golpe,pointer)!important}
+#board[data-golpe=llevar],#mesa-en-volumen[data-golpe][data-drag]{cursor:grabbing!important}
+#pluma-orbital{position:absolute;inset:0 auto auto 0;width:180px;height:56px;z-index:53;pointer-events:none}
+body:not([data-orbita]) #pluma-orbital,#pluma-orbital[hidden]{display:none}
+#cantera,#reglas-cantera{
+  --oro:#ecd29d;--tinta:#281307;
+  color:var(--oro);font:500 15px/1.26 Georgia,serif;text-shadow:0 1px 2px #0e0502;
+}
+/* La información se lee sobre la veta de la mesa. El ratón y el dedo
+   siguen perteneciendo a las piezas, también al acercar la cámara. */
+#cantera{
+  position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:16;
+  width:min(660px,100vw - 460px);text-align:center;pointer-events:none;user-select:none;
+  text-shadow:0 1px 2px #150604,0 2px 6px #180d07;
+}
+#orden-cantera{display:flex;align-items:center;justify-content:center;gap:14px;font:600 12px 'Cinzel de clase',Georgia,serif;letter-spacing:.03em;color:#d9bd92;margin-bottom:3px}
+#orden-cantera span{display:inline-flex;align-items:center;gap:11px}
+#orden-cantera button{appearance:none;pointer-events:auto;background:none;border:0;padding:6px 2px;margin:-6px -2px;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit;text-shadow:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#c49c687a}
+#orden-cantera button:hover,#orden-cantera button:focus-visible{color:#fff3d4;text-decoration-color:currentColor}
+#orden-cantera span:before{display:block;content:'';width:5px;height:5px;transform:rotate(45deg);background:#946544;box-shadow:0 0 0 1px #281209}
+#orden-cantera span.actual{color:#ffcb98}
+#orden-cantera span.actual:before{background:#ff985e;box-shadow:0 0 5px #dd8125}
+#orden-cantera span.caido{text-decoration:line-through;color:#ac8772}
+#aviso-cantera{text-align:center;text-wrap:balance;font-style:italic;line-height:1.35;color:#f5e1bd}
+#aviso-cantera strong,#reglas-cantera h2{display:block;font:650 clamp(15px,1.3vw,20px) 'Cinzel de clase',Georgia,serif;color:#ffebbe;letter-spacing:.012em}
+#aviso-cantera strong{display:flex;align-items:center;justify-content:center;gap:10px}
+#aviso-cantera strong:before,#aviso-cantera strong:after{
+  content:'';height:5px;flex:0 1 54px;background:linear-gradient(to right,#ca975200,#ddad69);
+  clip-path:polygon(0 41%,88% 39%,94% 0,100% 50%,94% 100%,88% 61%,0 59%)
+}
+#aviso-cantera strong:after{transform:scaleX(-1)}
+#cantera:is([data-fase=riesgo],[data-fase=tirada],[data-fase=herida],[data-fase=defensa]) strong{color:#ffb48e}
+#cantera:is([data-fase=replica],[data-fase=victoria]) strong{color:#cfebcb}
+/* El cuaderno sólo aparece al pedir el detalle. El canto queda sujeto
+   al pasar las páginas y el retrato identifica a quien lanzó cada golpe. */
+#reglas-cantera{
+  --nogal:url('/velada/nogal-de-mesa.webp');
+  width:min(518px,96vw);max-width:96vw;max-height:88dvh;box-sizing:border-box;padding:0;
+  background:#342116 var(--nogal) center/cover;color:#322213;text-shadow:none;
+  line-height:1.41;font-size:16px;border:1px solid #d5ab6e;
+  box-shadow:0 0 0 3px #24150c,0 0 0 4px #785734,0 12px 30px #12060396;
+  overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  scrollbar-color:#997145 #331d11;scrollbar-width:thin;
+}
+#reglas-cantera::backdrop{background:#10090496}
+#reglas-cantera header{
+  position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;
+  padding:6px 12px 6px 23px;background:linear-gradient(#75462738,#100804a3),var(--nogal) center/cover;
+  border-bottom:1px solid #d5ae6a;box-shadow:0 2px 6px #170f08a8;
+}
+#reglas-cantera h2{font-size:21px;letter-spacing:.03em;margin:0;text-shadow:0 2px 2px #100701}
+#reglas-cantera button{
+  cursor:pointer;pointer-events:auto;min-height:44px;touch-action:manipulation;
+  border:1px solid #b78a53;color:#fce7bc;border-radius:4px;
+  font:650 14px 'Cinzel de clase',Georgia,serif;padding:5px 16px;text-shadow:0 1px 2px black;
+  background:linear-gradient(175deg,#32443d,#132522 70%,#1d2b24);
+  box-shadow:inset 0 0 0 2px #17201c,inset 0 0 0 3px #95774b82,0 2px 3px #0a0503;
+}
+#reglas-cantera header button{
+  position:relative;width:44px;display:grid;place-items:center;padding:0;
+  border-radius:50%;background:radial-gradient(ellipse at 42% 26%,#525a44,#15251e 75%);
+}
+#reglas-cantera header button:before,#reglas-cantera header button:after{
+  position:absolute;content:'';width:19px;height:2px;background:#ffe5af;
+  transform:rotate(45deg);box-shadow:0 1px 2px #160807;
+}
+#reglas-cantera header button:after{transform:rotate(-45deg)}
+#reglas-cantera :is(button,summary):hover{filter:brightness(1.23)}
+#reglas-cantera button:active{transform:translateY(2px)}
+#reglas-cantera section{
+  margin:0 8px 8px;padding:8px 22px 18px 26px;background:
+    linear-gradient(90deg,#65432966,transparent 4%,transparent 95%,#68421b30),
+    linear-gradient(93deg,#fff1ce78,#c48d321c),#e2cb9e var(--nogal) center/cover;
+  background-blend-mode:normal,normal,soft-light;
+  box-shadow:inset 1px 0 #f8dca8,inset 4px 0 #5032226e,-1px 2px 3px #1e0e05;
+}
+#reglas-cantera details{border-bottom:1px solid #6f422962}
+#reglas-cantera summary{
+  color:#582e1d;font:700 16px 'Cinzel de clase',Georgia,serif;
+  padding-block:13px;cursor:pointer;letter-spacing:.02em;
+}
+#reglas-cantera p{margin:0 0 12px}
+#reglas-cantera p b{color:#5d2415}
+#reglas-cantera section form{margin-top:15px;text-align:center}
+#golpes-cantera ol{padding:0;margin:0;list-style:none}
+#golpes-cantera li{
+  position:relative;border-top:1px solid #8a643e68;padding:13px 0 13px 57px;
+  font-variant-numeric:tabular-nums;line-height:1.36;
+}
+#golpes-cantera img{
+  position:absolute;top:15px;left:1px;width:42px;height:42px;object-fit:cover;
+  object-position:center 25%;border-radius:50%;border:2px solid #78512c;
+  box-shadow:0 0 0 1px #452512,0 2px 3px #1c130a69;
+}
+#golpes-cantera .propio img{border-color:#c49a46}
+#golpes-cantera .quien{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:17px}
+#golpes-cantera .quien small{font-size:13px;color:#76412b}
+#golpes-cantera .quien strong{margin-left:auto;font-size:16px}
+#golpes-cantera .herida,#golpes-cantera .rojo{color:#821f10}
+#golpes-cantera .cubre,#golpes-cantera .neto{color:#1b3d31}
+#golpes-cantera .origen{margin:4px 0}
+#golpes-cantera .origen span{display:inline-block}
+#golpes-cantera .origen span:not(:last-child):after{content:'·';color:#76412b;margin:0 6px}
+#golpes-cantera .neto{font-weight:600;font-size:15px}
+#golpes-cantera .vida{color:#633421;font-size:15px}
+#golpes-cantera .eco{margin-top:2px;font-style:italic;color:#603218}
+@media(max-width:540px){
+  #reglas-cantera{font-size:15px;max-height:92dvh}
+  #reglas-cantera header{padding:4px 8px 4px 15px}
+  #reglas-cantera h2{font-size:18px}
+  #reglas-cantera section{padding:3px 12px 12px 16px;margin:0 5px 5px}
+  #golpes-cantera li{padding:11px 0 12px}
+  #golpes-cantera img{width:28px;height:28px;top:11px}
+  #golpes-cantera .quien{font-size:15px;gap:5px;padding-left:41px;min-height:33px}
+  #golpes-cantera .quien strong{font-size:14px}
+}
+body[data-orbita] #cantera,body:not([data-volumen]) #cantera{display:none}
+@container ficha-bran (max-width:510px){
+  /* Conservar la superficie de cada corazón, cediendo el espacio entre
+     alojamientos al nombre de la reserva y a la cazoleta del préstamo. */
+  html[data-cantera] [data-ficha-manual] #player-mat #life-stones{
+    --life-cell:calc(var(--slab-vida-w) + .75px);
+    gap:1px;padding-inline:2px;
+  }
+}
+@container ficha-bran (max-width:344px){
+  html[data-cantera] [data-ficha-manual] #player-mat #vital-rack > .engraved-name:first-child{display:none}
+}
+/* Conservar libre la roseta grabada en la esquina de la mesa. */
+@media(min-width:956px) and (min-height:521px){
+  html[data-cantera] #duelo-bran{padding-inline-start:clamp(34px,3vw,54px)}
+}
+@media(min-width:1291px){
+  #cantera{width:min(660px,100vw - 822px)}
+}
+@media(max-width:1290px){
+  html[data-cantera] #duelo-bran button span{display:none}
+  #cantera{width:min(640px,100vw - 340px);font-size:14px}
+  #aviso-cantera strong{font-size:16px}
+}
+@media(max-width:860px){
+  #cantera{top:40px;width:calc(100vw - 16px)}
+  #orden-cantera{font-size:11px;gap:9px}
+  #aviso-cantera{font-size:14px;line-height:1.24}
+  #aviso-cantera strong{font-size:15px}
+}
+@media(max-width:540px){
+  #orden-cantera{font-size:clamp(9px,2.77vw,12px);gap:7px}
+  #orden-cantera span{gap:6px}
+  #aviso-cantera strong:before,#aviso-cantera strong:after{display:none}
+}
+/* Esta sala no tiene el botón Tallas. Devolver su sitio a la botonera
+   permite leer la iniciativa completa al girar el móvil. */
+@media(max-height:520px) and (orientation:landscape){
+  html[data-cantera] body[data-direccion] .mast{right:max(8px,env(safe-area-inset-right))}
+}
+@media(max-width:360px){
+  #aviso-cantera strong{font-size:clamp(13px,4vw,14px)}
+}
+@media(max-height:490px) and (max-width:860px){
+  #cantera{top:36px}
+  #orden-cantera{position:absolute;top:-25px;left:50%;transform:translateX(-50%);white-space:nowrap}
+  #orden-cantera button{padding:9px 5px;margin:-9px -5px}
+}
+@media(max-height:490px) and (max-width:780px){
+  #orden-cantera span{display:none}
+}

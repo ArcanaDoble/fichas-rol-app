@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="512" viewBox="0 0 1536 512">
+  <title>Tres cantoneras del dragón de Velada</title>
+  <!-- Planta en negro. La piedra está en verde y la taracea en rojo. -->
+  <rect width="1536" height="512"/>
+  <g fill="#00d000">
+    <!-- El nervio de un ala y dos cuernos recogidos en la esquina. -->
+    <path d="M56 185 Q37 142 44 58 Q56 36 96 41 C179 54 189 42 286 27 Q191 43 171 87 Q114 61 85 76 Q64 107 84 163 Q49 204 35 310 Q29 252 56 185Z"/>
+    <path d="M53 356 C79 128 189 56 449 39 C358 61 297 95 295 142 C234 120 183 165 186 215 C132 209 83 274 53 356Z"/>
+    <path d="M111 305 C157 227 276 199 354 97 Q319 217 239 225 Q225 211 192 221 Q173 225 111 305Z" transform="translate(-12 14) scale(.85)"/>
+  </g>
+  <g fill="red">
+    <path d="M38 451 C58 124 185 40 488 36 C228 55 80 133 38 451Z"/>
+    <path d="M48 53 Q89 80 132 66 Q88 83 82 92 L69 129 Q66 71 48 53Z"/>
+    <path d="M89 105 L127 89 L108 108 L91 139Z"/>
+    <path d="M74 344 Q123 227 183 216 C138 238 96 295 74 344Z"/>
+  </g>
+  <g transform="translate(512)" fill="#00de00">
+    <!-- Talla en cuarto de círculo con una única lengüeta de latón. -->
+    <path d="M45 260 C40 116 116 35 280 33 L369 36 C168 68 75 156 39 378Z"/>
+    <path d="M47 186 L48 83 L78 48 L184 48 C101 56 59 112 47 186Z"/>
+    <path d="M65 403 Q131 132 402 72 Q300 107 291 154 Q252 135 205 201 Q165 250 181 276 Q109 306 65 403Z"/>
+    <path fill="red" d="M42 441 C51 189 167 60 461 35 C209 82 96 163 42 441Z"/>
+    <path fill="red" d="M59 66 Q111 51 149 53 Q93 70 52 149Z"/>
+    <path fill="red" d="M97 108 L146 84 L117 118 L87 150Z"/>
+  </g>
+  <g transform="translate(1024)" fill="#00e100">
+    <!-- Una sola escama rematada en dos puntas. -->
+    <path d="M33 451 Q71 310 47 142 Q108 145 146 40 Q325 68 462 28 C210 97 93 214 33 451Z"/>
+    <path d="M53 109 Q82 91 107 42 L42 42Z"/>
+    <path d="M91 381 Q134 146 385 99 Q258 152 228 219 Q134 254 91 381Z"/>
+    <path fill="red" d="M54 477 C76 148 248 68 483 50 Q165 102 54 477Z"/>
+    <path fill="red" d="M57 54 Q84 89 117 78 Q86 98 77 126Z"/>
+    <path fill="red" d="M104 182 Q136 132 180 104 Q171 126 172 152 Q134 155 104 182Z"/>
+  </g>
+</svg>

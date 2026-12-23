@@ -1,0 +1,45 @@
+.token-inspector-portrait {
+    --inspector-ink: #0b1120;
+    background: var(--inspector-ink);
+}
+
+.token-inspector-portrait__art {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: clamp(10rem, 33vh, 16rem);
+    max-height: clamp(10rem, 33svh, 16rem);
+    pointer-events: none;
+}
+
+.token-inspector-portrait__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+}
+
+.token-inspector-portrait__art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to bottom, transparent, rgb(11 17 32 / .54) 45%, var(--inspector-ink)) bottom / 100% 3.25rem no-repeat,
+        linear-gradient(to bottom, rgb(11 17 32 / .82), rgb(11 17 32 / .34) 7%, transparent 23%),
+        linear-gradient(to right, rgb(11 17 32 / .84), rgb(11 17 32 / .45) 8%, rgb(11 17 32 / .12) 19%,
+            transparent 30%, transparent 74%, rgb(11 17 32 / .17) 90%, rgb(11 17 32 / .58));
+}
+
+.token-inspector-portrait__caption {
+    position: relative;
+    margin-top: -1.5rem;
+    padding: 0 1.5rem 1rem;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .token-inspector-portrait__image { transition: none; }
+}

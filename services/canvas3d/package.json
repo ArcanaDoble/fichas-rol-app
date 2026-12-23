@@ -1,0 +1,17 @@
+{
+  "name": "noma-canvas3d-room",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test *.test.cjs"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "7.11.6",
+    "cannon-es": "0.20.0",
+    "sharp": "0.34.5"
+  }
+}

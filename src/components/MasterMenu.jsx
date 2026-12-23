@@ -16,12 +16,45 @@ import {
     FiLayers
 } from 'react-icons/fi';
 import { FaSkull } from 'react-icons/fa';
+import { showCanvas3DInMasterMenu } from '../features/canvas/table3d/navigation';
+
+const canvasOption = {
+    id: 'canvas',
+    title: 'Canvas',
+    description: 'Tablero táctico principal con escenarios, tokens y combate automatizado.',
+    color: 'rose',
+    icon: FiLayout,
+    features: ['Escenarios', 'Tokens', 'Combate'],
+    isNew: true,
+};
+const boardOption = {
+    id: 'board',
+    title: 'Tablero',
+    description: 'Mesa táctica alternativa con grid, tokens y soporte inicial para cartas.',
+    color: 'amber',
+    icon: FiImage,
+    features: ['Cartas', 'Grid', 'Tokens'],
+    isNew: true,
+};
+const prototypeOption = {
+    id: 'canvas3d',
+    title: 'Canvas 3D',
+    description: 'Mesa de pruebas de Roguelike con fichas, equipo y dados en tres dimensiones.',
+    color: 'slate',
+    icon: FiCompass,
+    features: ['Roguelike', 'Prueba local'],
+    badge: 'Prototipo',
+};
 
 const MasterMenu = ({ onSelect, onBackToMain }) => {
     const [hoveredOption, setHoveredOption] = useState(null);
     const [selectedOption, setSelectedOption] = useState(null);
 
     const handleSelect = async (optionId) => {
+        if (optionId === 'parry-free') {
+            onSelect(optionId);
+            return;
+        }
         setSelectedOption(optionId);
         await new Promise(resolve => setTimeout(resolve, 300));
         onSelect(optionId);
@@ -29,12 +62,12 @@ const MasterMenu = ({ onSelect, onBackToMain }) => {
 
     const menuOptions = [
         {
-            id: 'initiative',
-            title: 'Sistema de Velocidad',
-            description: 'Control total del combate con iniciativa y gestión de participantes.',
-            color: 'cyan',
-            icon: FiZap,
-            features: ['Control Master', 'Tiempo Real', 'Turnos'],
+            id: 'parry-free',
+            title: 'Parry libre',
+            description: 'Elecciones secretas de ataque y parada para jugar en mesa.',
+            color: 'amber',
+            icon: FiUsers,
+            features: ['Campaña', 'Zonas secretas', 'Sin Canvas'],
             isNew: false,
         },
         {
@@ -64,24 +97,8 @@ const MasterMenu = ({ onSelect, onBackToMain }) => {
             features: ['Catálogo', 'Filtros', 'DnD'],
             isNew: true,
         },
-        {
-            id: 'canvas',
-            title: 'Canvas',
-            description: 'Tablero táctico principal con escenarios, tokens y combate automatizado.',
-            color: 'rose',
-            icon: FiLayout,
-            features: ['Escenarios', 'Tokens', 'Combate'],
-            isNew: true,
-        },
-        {
-            id: 'board',
-            title: 'Tablero',
-            description: 'Mesa táctica alternativa con grid, tokens y soporte inicial para cartas.',
-            color: 'amber',
-            icon: FiImage,
-            features: ['Cartas', 'Grid', 'Tokens'],
-            isNew: true,
-        },
+        canvasOption,
+        boardOption,
         {
             id: 'card_builder',
             title: 'Constructor de Cartas',
@@ -119,6 +136,15 @@ const MasterMenu = ({ onSelect, onBackToMain }) => {
             isNew: true,
         },
         {
+            id: 'roguelite_forge',
+            title: 'Forja Roguelite',
+            description: 'Crea, ajusta, duplica y prueba objetos del roguelite desde móvil o PC.',
+            color: 'amber',
+            icon: FiTool,
+            features: ['Objetos', 'Vista previa', 'Mobile'],
+            isNew: true,
+        },
+        {
             id: 'equipment_images',
             title: 'Gestor de Equipamiento',
             description: 'Gestiona las imágenes de armas, armaduras, objetos, habilidades y accesorios.',
@@ -145,21 +171,11 @@ const MasterMenu = ({ onSelect, onBackToMain }) => {
             features: ['Glosario', 'Ajustes', 'Dados'],
             isNew: false,
         },
+        ...(showCanvas3DInMasterMenu() ? [prototypeOption] : []),
     ];
 
     // Mapa de colores para estilos dinámicos
     const colorStyles = {
-        cyan: {
-            text: 'text-cyan-400',
-            groupHoverText: 'group-hover:text-cyan-400',
-            border: 'border-cyan-800',
-            groupHoverBorder: 'group-hover:border-cyan-400',
-            bg: 'from-cyan-500/10',
-            badge: 'bg-cyan-200 text-cyan-950',
-            iconColor: 'text-cyan-700 group-hover:text-cyan-400',
-            footerText: 'text-cyan-700 group-hover:text-cyan-400/80',
-            radialGradient: 'from-cyan-500/10'
-        },
         rose: {
             text: 'text-rose-400',
             groupHoverText: 'group-hover:text-rose-400',
@@ -328,8 +344,9 @@ const MasterMenu = ({ onSelect, onBackToMain }) => {
                         const styles = colorStyles[option.color] || colorStyles.slate;
 
                         return (
-                            <motion.div
+                            <motion.button
                                 key={option.id}
+                                type="button"
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.4, delay: index * 0.05 }}
@@ -337,7 +354,7 @@ const MasterMenu = ({ onSelect, onBackToMain }) => {
                                 onMouseEnter={() => setHoveredOption(option.id)}
                                 onMouseLeave={() => setHoveredOption(null)}
                                 className={`
-                                    group relative aspect-[3/4.2] cursor-pointer rounded-sm 
+                                    group relative aspect-[3/4.2] cursor-pointer rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c8aa6e]
                                     transition-all duration-500 ease-out 
                                     hover:-translate-y-2 hover:shadow-xl
                                     ${isSelected ? 'scale-95 opacity-80' : ''}
@@ -356,11 +373,10 @@ const MasterMenu = ({ onSelect, onBackToMain }) => {
                                             className={`relative z-10 ${styles.iconColor} group-hover:scale-110 transition-all duration-500 drop-shadow-2xl`}
                                         />
 
-                                        {/* New Badge within Image Area */}
-                                        {option.isNew && (
+                                        {(option.isNew || option.badge) && (
                                             <div className={`absolute top-4 right-4 z-20 flex items-center gap-1 ${styles.badge} px-3 py-1 text-[10px] font-bold uppercase tracking-widest shadow-lg`}>
-                                                <FiStar className="w-3 h-3 fill-current" />
-                                                <span>Nuevo</span>
+                                                {option.isNew && <FiStar aria-hidden="true" className="w-3 h-3 fill-current" />}
+                                                <span>{option.badge || 'Nuevo'}</span>
                                             </div>
                                         )}
                                     </div>
@@ -385,7 +401,7 @@ const MasterMenu = ({ onSelect, onBackToMain }) => {
                                     {/* Inner Border Highlight effect */}
                                     <div className="absolute inset-0 border border-white/5 pointer-events-none" />
                                 </div>
-                            </motion.div>
+                            </motion.button>
                         );
                     })}
                 </div>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141719">
+  <link rel="icon" href="data:,">
+  <title>Patio de Ceniza · NOMA</title>
+  <style>/* ESTILOS */</style>
+</head>
+<body>
+  <header class="mast">
+    <div class="brand"><svg viewBox="0 0 44 44" fill="none" class="sigil" aria-hidden="true"><path d="M22 2 26 13 37 7 31 18 42 22 31 26 37 37 26 31 22 42 18 31 7 37 13 26 2 22 13 18 7 7 18 13Z" stroke="currentColor"/><path d="m22 5 3.5 13.5L39 22l-13.5 3.5L22 39l-3.5-13.5L5 22l13.5-3.5Z" fill="currentColor"/><path d="m22 16 6 6-6 6-6-6Z" fill="#1a1a18"/></svg><b>NOMA</b><span>Roguelike</span></div>
+    <nav aria-label="Controles del encuentro">
+      <button id="audio" aria-label="Silenciar sonido" title="Silenciar sonido" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="m16 9 5 6m0-6-5 6"/></svg></button>
+      <button id="reset" title="Reiniciar encuentro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg><span>Reiniciar</span></button>
+    </nav>
+  </header>
+  <main id="scene">
+    <canvas id="board" tabindex="0" aria-label="Tablero de __HERO__ y el goblin. Espacio levanta la ficha, las flechas apuntan e Intro la suelta. D entra en Duelo con el enemigo al apuntar. Intro acepta una defensa. En excedente, C contraataca y las flechas e Intro reposicionan. Esc cancela." aria-describedby="hint">Tablero de __HERO__ y el goblin.</canvas>
+    <div class="scene-title"><div class="kicker"><i></i><span id="round-title">Sala del goblin · Ronda 1</span><i></i></div><h1>Patio de Ceniza</h1></div>
+    <div id="ground-loot" role="group" aria-label="Botín en el suelo"></div>
+    <button id="again" hidden>Repetir encuentro <span aria-hidden="true">↻</span></button>
+  </main>
+  <footer>
+    <div class="command-line">
+      <div class="hint" id="hint"><span class="hint-gem" aria-hidden="true">◆</span><div><strong id="hint-title"></strong><span id="hint-detail"></span></div></div>
+      <div id="hand-note"></div>
+    </div>
+    <div class="combat-hud">
+    <div class="fighter hero-panel">
+      <button class="portrait-button" id="change-hero" title="Cambiar retrato de __HERO__" aria-label="Cambiar retrato de __HERO__"><img id="hero-thumb" alt=""><span aria-hidden="true">✎</span></button>
+      <div><div class="label"><i></i>Guerrera</div><div class="name">__HERO__</div><div class="vitals" id="hero-vitals"></div></div>
+    </div>
+    <div class="action-tray" id="hand"><div class="reserve"><div class="label" id="dice-label">Reserva de __HERO__</div><div class="well"><div id="dice" role="group" aria-labelledby="dice-label"></div><div id="implements" role="group" aria-label="Dados de arma"></div></div></div>
+      <div id="bag-dock" hidden>
+        <button id="bag-toggle" type="button" aria-expanded="false" aria-controls="loot-inventory">
+          <span class="belt-bag" aria-hidden="true"></span><span><b>Bolsa de __HERO__</b><small id="bag-ledger"></small></span>
+        </button>
+        <section id="loot-inventory" aria-label="Inventario de __HERO__" inert>
+          <div class="bag-rig">
+            <div class="bag-flap" aria-hidden="true"><span class="flap-root"></span><span class="flap-tip"></span></div>
+            <div class="bag-fold" aria-hidden="true"></div>
+            <div class="bag-back" aria-hidden="true"></div>
+            <div class="bag-contents">
+              <div id="supplies" role="group" aria-label="Compartimentos de objetos">
+                <span class="inventory-slot"><span class="pocket-leather" aria-hidden="true"></span></span>
+                <span class="inventory-slot"><span class="pocket-leather" aria-hidden="true"></span></span>
+                <span class="inventory-slot"><span class="pocket-leather" aria-hidden="true"></span></span>
+              </div>
+              <button id="purse" type="button" title="Fondo común" aria-label="Fondo común, 0 de oro">
+                <span class="coin-pocket" aria-hidden="true">
+                  <span class="pocket-coins"><img alt="" draggable="false"><img alt="" draggable="false"></span>
+                  <span class="pocket-leather"><span class="pocket-stamp"><strong id="purse-gold">0</strong> de oro</span></span>
+                </span>
+              </button>
+            </div>
+            <div class="bag-lip" aria-hidden="true"></div>
+          </div>
+        </section>
+      </div>
+      <div class="turn-controls"><button id="end-turn" class="turn-button">Terminar turno</button></div></div>
+    <div class="fighter foe-panel">
+      <button class="portrait-button" id="change-foe" title="Cambiar retrato del goblin" aria-label="Cambiar retrato del goblin"><img id="foe-thumb" alt=""><span aria-hidden="true">✎</span></button>
+      <div><div class="label"><i></i>Daga y escudo</div><div class="name">Goblin</div><div id="foe-vitals" class="vitals"></div><div id="life"><i></i><i></i><i></i><i></i><i></i></div></div>
+    </div>
+    </div>
+  </footer>
+  <canvas id="hand-sprite" aria-hidden="true" hidden></canvas>
+  <div id="report" aria-live="polite" class="sr-only"></div>
+  <input id="portrait-file" type="file" accept="image/*" hidden>
+  <script>
+  (() => {
+  'use strict';
+  const assets = /* RECURSOS */;
+  /* MOTOR */
+  })();
+  </script>
+</body>
+</html>
