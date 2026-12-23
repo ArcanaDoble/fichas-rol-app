@@ -15,6 +15,8 @@ For NOMA UI/design work, read [DESIGN.md](DESIGN.md) and its relevant reference 
 
 Use the personal `noma-art-direction` skill when available; the repository guide remains usable without it. Impeccable is an optional design aid, subordinate to the user's visual references. Do not strip approved cards, gradients, glow, serif typography or animation to satisfy generic anti-pattern advice.
 
+The user's standing rule (22 December 2026) comes first: innovate, but put beauty, comfort and an organic feel in play ahead of any clever idea, and never ship anything generic or without personality. Show how a visual piece looks in place and ask whether it is beautiful before calling it done. See the first section of DESIGN.md.
+
 The HUD Combat weapon selector and its modifiers are protected: preserve their restored appearance and interactions unless the user explicitly requests changes to them. The current two-column combat-modal redesign was rejected; see DESIGN.md before treating existing code as visual authority. Cross-chat persistence comes from these project files, not from assuming another conversation remembers this discussion.
 
 ## Product Identity

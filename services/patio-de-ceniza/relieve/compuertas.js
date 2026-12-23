@@ -516,6 +516,7 @@ const compuertas = (() => {
       const minimum = coarse ? 32 : g.line ? 24 : 32;
       b.hidden =
         !available ||
+        (globalThis.velasDeMesa && !g.chest) ||
         unit < minimum ||
         p.x < 12 ||
         p.y < 12 ||

@@ -2,6 +2,7 @@
 from collections import deque
 
 import modo_roguelite as reglas
+import noche_de_velas as noche
 import pocion_mesa
 from cartografia_mesa import TableError, check_travel, duelists, gap, integer, numeric, require
 from encuentro_dirigido import base_size, fits, new_actor
@@ -16,6 +17,7 @@ RIVALES = {
 ENCUENTROS = {
     "goblins": ("La emboscada", [("arquero", 5, 1), ("lancero", 4, 2)]),
     "ogro": ("El paso del ogro", [("ogro", 3, 1)]),
+    "velas": ("La cripta sin luz", noche.RIVALES),
 }
 
 
@@ -35,22 +37,27 @@ def crear_rival(catalog, perfil, x, y):
 
 def preparar(db, room_id, room, catalog, combate):
     import sistemas_mesa as sistemas
-    require(isinstance(combate, str) and combate in ENCUENTROS, "Elige la emboscada o el ogro.")
+    require(isinstance(combate, str) and combate in ENCUENTROS, "Elige la emboscada, el ogro o la noche de velas.")
     titulo, rivales = ENCUENTROS[combate]
     sistemas.prepare(room)
     room["scene"]["name"] = titulo
     room["actors"][0].update(x=2, y=2)
     room["actors"][1:] = [crear_rival(catalog, *spec) for spec in rivales]
-    for x, y, modelo, ancho in ((0, 0, "fa-10-pino-azulado", 1.37),
-                                (5, 3, "fa-07-arbol-otono-rojo", 1.22)):
-        sistemas.command(db, room_id, room, dict(op="util.arbol", x=x, y=y, model=modelo,
-                         width=ancho, height=ancho, trunk=.22, vision="trunk"), True, "bran", catalog)
+    if combate == "velas":
+        noche.montar(db, room_id, room, catalog)
+    else:
+        for x, y, modelo, ancho in ((0, 0, "fa-10-pino-azulado", 1.37),
+                                    (5, 3, "fa-07-arbol-otono-rojo", 1.22)):
+            sistemas.command(db, room_id, room, dict(op="util.arbol", x=x, y=y, model=modelo,
+                             width=ancho, height=ancho, trunk=.22, vision="trunk"), True, "bran", catalog)
     room["cantera"] = dict(combate=combate, dados=[0, 0, 0], pendientes=0, serie=0,
                            corazones=[], defensas=[], sueltas=[None]*3, golpes=[], descarte=None,
                            intencion=None, ultimo=None, fusiones=0, exposiciones=0, gastados=0)
     room["roguelite"]["furyBoard"] = ["spent"] * 3
     sistemas._command(db, room_id, room, {"op": "rog.open"}, True, "bran", catalog)
     repartir(db, room_id, room, catalog, primero=True)
+    if combate == "velas":
+        noche.encender(room)
     room["log"].clear()
     room.pop("lastScenery", None)
     room["note"] = titulo
@@ -130,6 +137,8 @@ def fase(room):
         return "derrota"
     if not any(a["hp"] for a in room["actors"][1:]):
         return "victoria"
+    if c.get("velas") and not c["velas"]["abierta"]:
+        return "umbral"
     if room.get("attack"):
         hit = room["attack"]
         if hit["to"] != "bran":
@@ -151,10 +160,13 @@ def destinos(room, pasos, duelo):
     scene = room["scene"]
     b = room["actors"][0]
     celdas = []
+    a_la_vista = None
+    if noche.estado(room):
+        a_la_vista = noche.vistas(room) | {tuple(p) for p in noche.estado(room)["descubiertas"]}
     for y in range(max(0, b["y"]-pasos), min(scene["rows"], b["y"]+pasos+1)):
         for x in range(max(0, b["x"]-pasos), min(scene["cols"], b["x"]+pasos+1)):
             coste = max(abs(x-b["x"]), abs(y-b["y"]))
-            if not coste:
+            if not coste or a_la_vista is not None and (x, y) not in a_la_vista:
                 continue
             try:
                 otro = fits(room, b["id"], x, y, b["size"], b["hidden"], duel=duelo)
@@ -170,7 +182,7 @@ def destinos(room, pasos, duelo):
 def vista(room):
     c = room["cantera"]
     f = fase(room)
-    datos = {**c, "fase": f, "defensas": [d["index"] for d in c.get("defensas", [])]}
+    datos = {**c, **({"velas": noche.vista(room)} if c.get("velas") else {}), "fase": f, "defensas": [d["index"] for d in c.get("defensas", [])]}
     if f == "replica":
         hit = room["attack"]
         rival = reglas.piece(room, hit["from"])
@@ -181,6 +193,8 @@ def vista(room):
     elif f == "bran":
         w = room["roguelite"]["walk"]["bran"]
         datos["destinos"] = destinos(room, max(0, w["base"]+w["bonus"]-w["spent"]), True)
+    elif f == "umbral":
+        datos["destinos"] = destinos(room, noche.COLS, False)
     return datos
 
 
@@ -252,6 +266,8 @@ def avanzar(room, ejecutar):
     a = reglas.piece(room, room["active"])
     b = room["actors"][0]
     pasos = s["walk"][a["id"]]
+    if noche.estado(room):
+        return noche.turno(room, a, ejecutar)
     if a["id"] not in s["mainSpent"]:
         if pasos["spent"] < pasos["base"]:
             camino = ruta(room, a)
@@ -298,9 +314,18 @@ def jugar(db, room_id, room, cmd, gm, seat, catalog):
     def ejecutar(evento):
         return _command(db, room_id, room, evento, gm, seat, catalog)
 
-    if op.startswith("cantera."):
+    # Recoger los dados caídos sale solo y no decide nada. Si coincide con un
+    # gesto del jugador, llega tarde sin estorbar. La luz valida su propia sala.
+    if op.startswith("cantera.") and op != "cantera.recoger":
         require(cmd.get("serie") == c["serie"], "La situación ha cambiado.")
-    if op == "cantera.avanzar":
+    if op.startswith("vela."):
+        require(c.get("velas") and f in ("umbral", "bran") and not room.get("_barrido"), "Espera a tu turno.")
+        gesto = {"vela.llevar": noche.llevar, "vela.antorcha": noche.antorcha, "vela.puerta": lambda r, _: noche.abrir(r)}.get(op)
+        require(gesto, "Lleva la luz o abre la puerta.")
+        gesto(room, cmd)
+    elif f == "umbral" and op == "move":
+        noche.pasear(room, cmd, destinos(room, noche.COLS, False))
+    elif op == "cantera.avanzar":
         require(f == "avance", "Espera al rival.")
         limpiar(room)
         avanzar(room, ejecutar)
@@ -379,6 +404,8 @@ def jugar(db, room_id, room, cmd, gm, seat, catalog):
                         "Lanza un dado del arma que llevas en mano.")
                 require(gap(b, rival) <= 1,
                         "Acerca a Bran a una casilla del rival.")
+        if c.get("velas"):
+            noche.antes(room, cmd)
         if op == "pass":
             # Los dados que el jugador retiró del ataque vuelven al paño
             # antes del turno del enemigo. Ni se pagan ni se vuelven a tirar.
@@ -423,5 +450,7 @@ def jugar(db, room_id, room, cmd, gm, seat, catalog):
                 a["hidden"] = True
                 if a.get("duel"):
                     reglas.piece(room, a.pop("duel")).pop("duel", None)
+    if c.get("velas"):
+        noche.anotar(room)
     if op not in ("feltrest", "contacts"):
         c["serie"] += 1

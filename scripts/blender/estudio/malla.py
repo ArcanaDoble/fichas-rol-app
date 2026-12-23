@@ -183,7 +183,7 @@ def export(name, groups):
     (WEB/(name+'.bin')).write_bytes(body)
 
 
-def save(label, focus, span, location=(1.34,-2.16,1.52)):
+def save(label, focus, span, location=(1.34,-2.16,1.52), resolution=(1000,1000)):
     s=bpy.context.scene
     # Guardar una escena editable y encuadrada con los pigmentos dentro del .blend.
     for title,power,at,size,color in (
@@ -208,7 +208,7 @@ def save(label, focus, span, location=(1.34,-2.16,1.52)):
     data.ortho_scale=span
     obj.location=location
     obj.rotation_euler=(V(focus)-obj.location).to_track_quat('-Z','Y').to_euler()
-    s.render.resolution_x=s.render.resolution_y=1000
+    s.render.resolution_x, s.render.resolution_y = resolution
     s.render.resolution_percentage=100
     for area in bpy.context.screen.areas:
         if area.type=='VIEW_3D':

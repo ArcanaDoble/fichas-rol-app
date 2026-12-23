@@ -1,0 +1,170 @@
+/* El códice del máster: cordobán, pergamino, tinta y pan de oro. */
+body[data-sitios] #master-kit { --md-top: 64px; --tinta: #2c1d13; --rubrica: #8c2a1c; --sepia: #6b4a31; --hiedra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-7 -11.4 14 12.4'%3E%3Cpath d='M0 0C-1-1.2-2.8-1-4.2-.2C-5-1.2-6.2-3-6-4.2C-4.6-4-3.4-4.6-2.6-5.6C-2-7.4-.8-9 0-10C.8-9 2-7.4 2.6-5.6C3.4-4.6 4.6-4 6-4.2C6.2-3 5-1.2 4.2-.2C2.8-1 1-1.2 0 0Z' fill='%23cf9a3e' stroke='%23412a17' stroke-width='.8'/%3E%3C/svg%3E"); }
+body[data-sitios] #master-kit #md-book { width: min(616px, calc(100vw - 12px)); }
+body[data-sitios] #master-kit .md-cover { padding: 9px 11px 10px; border: 0; border-radius: 5px 7px 7px 5px;
+  background: linear-gradient(#e9c98a, #a9783a) 5px 5px / calc(100% - 10px) 1px no-repeat, linear-gradient(#a9783a, #7d5426) 5px calc(100% - 5px) / calc(100% - 10px) 1px no-repeat, linear-gradient(90deg, #e0bb78, #93682f) 5px 5px / 1px calc(100% - 10px) no-repeat, linear-gradient(90deg, #93682f, #e0bb78) calc(100% - 5px) 5px / 1px calc(100% - 10px) no-repeat, linear-gradient(90deg, #0000 46%, #1d090777 49.4%, #8a4334 50%, #1d090777 50.6%, #0000 54%), radial-gradient(120% 150% at 18% 0, #8a4234 0, #642b24 36%, #431b17 78%, #2f110f 100%);
+  box-shadow: inset 0 1px 0 #d08c6a66, inset 0 -2px 3px #0009, 0 2px 2px #0008, 0 16px 26px #000a; }
+body[data-sitios] #master-kit :is(.md-cover, .md-paper)::before, body[data-sitios] #master-kit :is(.md-cover, .md-paper)::after { display: none; }
+body[data-sitios] #master-kit .md-paper { display: block; height: min(446px, calc(100dvh - var(--md-top) - 66px)); background: none; border: 0; box-shadow: none; border-radius: 2px; isolation: isolate; color: var(--tinta); }
+body[data-sitios] #master-kit .cod-canto { position: absolute; inset: -1px -5px -3px; z-index: -2; border-radius: 3px; background: repeating-linear-gradient(90deg, #cdb78e 0 1px, #8f7750 1px 1.6px, #dccaa3 1.6px 2.4px); box-shadow: 0 2px 5px #000a; }
+
+/* Se abre con dos propiedades que mueve el compositor, sin perspectiva */
+body[data-sitios] #master-kit[data-open='true'] #md-book { animation: cod-abre .26s cubic-bezier(.16, .72, .22, 1) both; }
+body[data-sitios] #master-kit[data-closing='true'] #md-book { animation: cod-cierra .16s ease-in both; }
+@keyframes cod-abre { from { opacity: 0; transform: translateX(-34px); } 38% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes cod-cierra { to { opacity: 0; transform: translateX(-26px); } }
+
+/* Hojas: cada doble página trae su piel, su tinta y su oro */
+body[data-sitios] #master-kit #md-leaves { position: absolute; inset: 0; height: auto; max-height: none; overflow: hidden; border-radius: 2px; }
+body[data-sitios] #master-kit #md-leaves > .md-spread { position: absolute; inset: 0; display: block; overflow: hidden; min-height: 0; background: none; isolation: isolate; }
+body[data-sitios] #master-kit #md-leaves > .md-spread[hidden] { display: none; }
+body[data-sitios] #master-kit .md-spread::before, body[data-sitios] #master-kit .md-spread::after { display: none; }
+body[data-sitios] #master-kit :is(.cod-piel, .cod-tinta, .cod-oro) { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; pointer-events: none; }
+body[data-sitios] #master-kit .cod-piel { z-index: -2; background: #eadcbd var(--piel) 0 0 / 100% 100%; }
+body[data-sitios] #master-kit .cod-tinta { z-index: 2; }
+body[data-sitios] #master-kit .cod-oro { z-index: 3; -webkit-mask-image: linear-gradient(#0000, #0000); mask-image: linear-gradient(#0000, #0000); -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  background: radial-gradient(62px 62px at var(--lx, 28%) var(--ly, 14%), #fffbe6 0, #fff0b8d9 26%, #ffe08a55 58%, #0000 100%), linear-gradient(112deg, #a8752a 0, #e7be63 14%, #b88333 27%, #f3d583 41%, #a87429 55%, #e2b659 70%, #9a6825 84%, #d9ab50 100%); background-size: 100% 100%, 190px 170px; background-position: 0 0, var(--ox, 0) var(--oy, 0); }
+@media (prefers-reduced-motion: no-preference) {
+  body[data-sitios] #master-kit[data-open='true'] .md-spread:not(.md-hoja-sale, .md-hoja-entra) .cod-tinta { animation: cod-brota .85s cubic-bezier(.3, .6, .3, 1) both; }
+  @keyframes cod-brota { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+}
+
+/* Cabecera y pie, escritos sobre el pergamino */
+body[data-sitios] #master-kit .md-bookhead { position: absolute; z-index: 6; left: 50%; right: 0; top: 0; min-height: 0; padding: 15px 30px 0; border: 0; background: none; text-align: center; display: block; pointer-events: none; }
+body[data-sitios] #master-kit .md-bookhead::after { display: none; }
+body[data-sitios] #master-kit .md-bookhead button { pointer-events: auto; }
+body[data-sitios] #master-kit #md-running-title { display: none; }
+body[data-sitios] #master-kit #md-heading { font-size: 21px; font-weight: 600; line-height: 1.1; letter-spacing: .055em; color: var(--rubrica); text-shadow: 0 0 .5px #8c2a1c88; }
+body[data-sitios] #master-kit :is(#md-shut, .md-bookhead > #folio-cerrar) { color: #5b3f2a; opacity: .75; }
+body[data-sitios] #master-kit .md-colophon { position: absolute; z-index: 6; left: 0; right: 0; bottom: 1px; height: 30px; margin: 0; border: 0; padding: 0 8px; background: none; pointer-events: none; }
+body[data-sitios] #master-kit .md-colophon button { pointer-events: auto; height: 32px; color: var(--sepia); opacity: .75; }
+body[data-sitios] #master-kit .md-colophon button::after { display: none; }
+body[data-sitios] #master-kit .md-colophon button:disabled { opacity: 0; }
+body[data-sitios] #master-kit #md-pagination { visibility: hidden; }
+
+/* Izquierda: lo que miras. La lámina sale del pergamino y la letra la nombra */
+body[data-sitios] #master-kit .md-specimen { position: absolute; left: 0; top: 0; width: 50%; height: 100%; margin: 0; min-height: 0; overflow: hidden; background: none; border: 0; box-shadow: none; cursor: default; }
+body[data-sitios] #master-kit .md-specimen::after { display: none; }
+body[data-sitios] #master-kit :is(#md-plate-art, .cod-lamina-retrato) { position: absolute; inset: 4px 2px auto 12px; height: 78%; background-size: cover; background-position: calc(50% + var(--px, 0px)) calc(24% + var(--py, 0px)); background-repeat: no-repeat; mix-blend-mode: multiply; filter: saturate(.92) contrast(1.05);
+  --velo: linear-gradient(90deg, #0000 0, #000a 17%, #000 34%, #000 78%, #0008 100%), linear-gradient(#0000 0, #000c 13%, #000 27%, #000 60%, #0006 84%, #0000 98%); -webkit-mask-image: var(--velo); mask-image: var(--velo); -webkit-mask-composite: source-in; mask-composite: intersect; }
+body[data-sitios] #master-kit #md-plate-art { translate: var(--lado, 0) 0; }
+body[data-sitios] #master-kit #md-ronda > .cod-lamina-retrato { inset: 4px calc(50% + 2px) auto 12px; height: 59%; background-image: var(--arte); background-position: calc(50% + var(--px, 0px)) calc(12% + var(--py, 0px)); }
+body[data-sitios] #master-kit .cod-lamina-mapa { position: absolute; left: 34px; top: 20px; width: calc(50% - 54px); height: 48%; }
+body[data-sitios] #master-kit .cod-mapa { display: block; width: 100%; height: 100%; mix-blend-mode: multiply; }
+body[data-sitios] #master-kit .md-caption { position: absolute; inset: auto 14px 40px 34px; padding: 0; background: none; z-index: 5; display: block; }
+body[data-sitios] #master-kit :is(#md-species, .cod-nombre, #md-actor-name) { font: 600 var(--cuerpo, 33px)/54px "Cinzel de clase", Georgia, serif; letter-spacing: .02em; color: var(--tinta); margin: 0; white-space: nowrap; text-transform: none; text-align: left; }
+body[data-sitios] #master-kit :is(#md-species, .cod-nombre, #md-actor-name)::first-letter { font-family: "Pirata One", "Cinzel de clase", serif; font-weight: 400; font-size: 58px; line-height: 54px; color: #f4d98d; background: var(--versal-azul) center / 100% 100%; padding: 3px 11px 5px 10px; margin-right: 7px; float: left; text-shadow: 0 1px 0 #6b4514, 0 0 1px #6b4514; }
+body[data-sitios] #master-kit #md-escena .cod-nombre::first-letter { background-image: var(--versal-verde); }
+body[data-sitios] #master-kit #md-ronda #md-actor-name::first-letter { background-image: var(--versal-roja); }
+body[data-sitios] #master-kit :is(#md-equipment-line, .cod-lema, #md-actor-cd) { font: italic 400 14px/1.2 "Noto Serif", Georgia, serif; color: #5d4330; margin: -7px 0 0 2px; }
+body[data-sitios] #master-kit #md-profile { margin: 6px 0 0 2px; gap: 13px; color: #59412d; display: flex; }
+body[data-sitios] #master-kit #md-profile dd { color: var(--rubrica); font-weight: 700; }
+
+/* Derecha: los demás cuelgan de la parra */
+body[data-sitios] #master-kit :is(.md-script, .md-catalog-index, #md-catalog, .md-roster, .cod-frutos) { position: static; padding: 0; margin: 0; border: 0; background: none; max-height: none; overflow: visible; display: block; }
+body[data-sitios] #master-kit .md-index-top, body[data-sitios] #master-kit .md-script > .md-index-heading, body[data-sitios] #master-kit :is(#md-board-rule, #md-take-pawn) { display: none; }
+body[data-sitios] #master-kit #md-escena .cod-izquierda > fieldset { display: none; }
+body[data-sitios] #master-kit :is(.md-index-entry, .cod-fruto, #md-roster > button) { position: absolute; z-index: 4; left: var(--x, -99px); top: var(--y, -99px); width: var(--d, 60px); height: var(--d, 60px); min-height: 0; translate: -50% -50%; display: block; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; overflow: visible; color: var(--tinta); }
+body[data-sitios] #master-kit .md-index-entry { cursor: grab; touch-action: none; }
+body[data-sitios] #master-kit :is(.md-index-entry, .cod-fruto, #md-roster > button)::before { content: '' !important; display: block; position: absolute; inset: 3px; width: auto; height: auto; margin: 0; padding: 0; border: 0; clip-path: none; transform: none; opacity: 1; border-radius: 50%; background: #e4d3ae var(--arte) var(--foco, 50% 24%) / 126% auto no-repeat; box-shadow: inset 0 2px 5px #1b0f07cc, inset 0 -1px 2px #f7dba055; transition: transform .2s, box-shadow .2s; }
+body[data-sitios] #master-kit .cod-fruto::before { background-size: 92% auto; background-position: 50%; box-shadow: inset 0 1px 4px #1b0f0799; }
+body[data-sitios] #master-kit :is(.md-index-entry, #md-roster > button)::after { display: none; }
+body[data-sitios] #master-kit :is(.md-index-entry, .cod-fruto, #md-roster > button):is(:hover, :focus-visible)::before { transform: translateY(-3px) scale(1.045); box-shadow: inset 0 2px 4px #1b0f0777, 0 7px 9px #2a160a88; }
+body[data-sitios] #master-kit :is(.md-index-entry, .cod-fruto, #md-roster > button):focus-visible { outline: 0; }
+body[data-sitios] #master-kit [data-fuera]::before { background-image: var(--apunte) !important; box-shadow: inset 0 3px 7px #2a160a99, inset 0 0 0 40px #e6d6b288 !important; background-color: #e2d2ac !important; }
+body[data-sitios] #master-kit #md-roster > button img { display: none; }
+body[data-sitios] #master-kit :is(.md-index-name, .cod-rotulo, #md-roster > button > span) { position: absolute; left: 50%; top: calc(100% + 7px); translate: -50% 0; display: block; padding: 0; font: 600 12.5px/1 "Cinzel de clase", Georgia, serif; letter-spacing: .05em; color: var(--tinta); white-space: nowrap; text-align: center; }
+body[data-sitios] #master-kit #md-roster b { font: inherit; }
+body[data-sitios] #master-kit [aria-pressed='true'] :is(.md-index-name, b) { color: var(--rubrica); }
+body[data-sitios] #master-kit :is(.md-index-entry, #md-roster > button) small { display: block; font: italic 400 11px/1 "Noto Serif", Georgia, serif; letter-spacing: 0; color: #7a5a3e; white-space: nowrap; }
+body[data-sitios] #master-kit .md-index-entry small { position: absolute; left: 50%; top: calc(100% + 21px); translate: -50% 0; }
+body[data-sitios] #master-kit #md-roster small { margin-top: 2px; }
+body[data-sitios] #master-kit #md-roster [data-turno]::before { box-shadow: inset 0 2px 5px #1b0f07aa, 0 0 0 1px #ffe9ae, 0 0 13px 3px #f0a63acc; }
+
+/* Renglón de abajo: lo que se consulta de vez en cuando se abre en una cartela */
+body[data-sitios] #master-kit #md-ronda .md-round-head { display: block; position: absolute; z-index: 5; left: calc(50% + 32px); right: auto; top: 43px; margin: 0; padding: 0; border: 0; }
+body[data-sitios] #master-kit #md-round { font: italic 400 13px/1 "Noto Serif", Georgia, serif; color: #5d4330; letter-spacing: 0; }
+body[data-sitios] #master-kit details > summary { list-style: none; display: flex; align-items: center; gap: 7px; min-height: 26px; padding: 2px 0; border: 0; font: 400 13.5px/1.15 "Noto Serif", Georgia, serif; color: #4b3322; cursor: pointer; background: none; }
+body[data-sitios] #master-kit details > summary::-webkit-details-marker { display: none; }
+body[data-sitios] #master-kit details > summary::after { display: none; }
+body[data-sitios] #master-kit details > summary::before { content: ''; flex: none; width: 13px; height: 12px; background: var(--hiedra) center / contain no-repeat; rotate: 90deg; transition: rotate .16s; border: 0; }
+body[data-sitios] #master-kit details[open] > summary::before { rotate: 180deg; }
+body[data-sitios] #master-kit details > summary:is(:hover, :focus-visible) { color: var(--rubrica); outline: 0; }
+body[data-sitios] #master-kit .md-deployment { position: absolute; z-index: 5; left: calc(50% + 32px); right: 26px; bottom: 32px; margin: 0; padding: 0; border: 0; background: none; }
+body[data-sitios] #master-kit #md-staging { border: 0; margin: 0; }
+body[data-sitios] #master-kit #md-staging summary > span:last-child { margin-left: auto; font-style: italic; font-size: 12.5px; color: #6b4a31; max-width: none; }
+body[data-sitios] #master-kit :is(.md-options, .cod-cartela, .md-roster-page > details[open] > :not(summary)) { position: absolute; z-index: 9; bottom: 30px; left: 0; right: 0; max-height: 290px; overflow: auto; margin: 0; padding: 12px 14px; background: #f1e6cc; border: 1px solid #6b4a31; outline: 1px solid #b98a34; outline-offset: -4px; box-shadow: 0 6px 14px #2a160a70; scrollbar-width: thin; scrollbar-color: #9f865b #0000; }
+body[data-sitios] #master-kit .md-roster-page > details { position: absolute; z-index: 5; bottom: 32px; }
+body[data-sitios] #master-kit .md-roster-page > details:nth-of-type(1) { left: calc(50% + 25px); }
+body[data-sitios] #master-kit .md-roster-page > details:nth-of-type(2) { left: calc(50% + 87px); }
+body[data-sitios] #master-kit .md-roster-page > details:nth-of-type(3) { left: calc(50% + 153px); }
+body[data-sitios] #master-kit :is(.md-roster-page > details > summary, .cod-enlace) { font-size: 12.5px; gap: 5px; }
+body[data-sitios] #master-kit .md-roster-page > details[open] { z-index: 8; }
+body[data-sitios] #master-kit .md-roster-page > details[open] > :not(summary) { width: 236px; left: auto; right: auto; }
+body[data-sitios] #master-kit .md-roster-page > details:nth-of-type(n + 2)[open] > :not(summary) { left: -62px; }
+body[data-sitios] #master-kit .md-roster-page > details:nth-of-type(3)[open] > :not(summary) { left: -128px; }
+body[data-sitios] #master-kit .cod-enlace { position: absolute; z-index: 5; right: 17px; bottom: 32px; display: flex; align-items: center; gap: 7px; min-height: 26px; padding: 2px 0; border: 0; background: none; font: 400 13.5px/1.15 "Noto Serif", Georgia, serif; color: #4b3322; }
+body[data-sitios] #master-kit .cod-enlace::before { content: ''; width: 13px; height: 12px; background: var(--hiedra) center / contain no-repeat; rotate: 90deg; }
+body[data-sitios] #master-kit .cod-enlace:is(:hover, :focus-visible) { color: var(--rubrica); outline: 0; }
+body[data-sitios] #master-kit .cod-cajon { position: absolute; z-index: 5; right: 26px; bottom: 32px; }
+body[data-sitios] #master-kit .cod-cajon .cod-cartela { left: auto; right: 0; width: 236px; }
+body[data-sitios] #master-kit #md-escena .md-script > fieldset:has(#md-gold) { position: absolute; z-index: 5; left: calc(50% + 28px); bottom: 26px; margin: 0; padding: 0; border: 0; }
+body[data-sitios] #master-kit #md-escena .md-script > fieldset:has(#md-gold) legend { display: none; }
+body[data-sitios] #master-kit #md-gold { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0; font: 400 13.5px/1 "Noto Serif", Georgia, serif; color: #4b3322; }
+body[data-sitios] #master-kit #md-gold img { width: 30px; height: 30px; object-fit: contain; }
+
+/* Izquierda, bajo el nombre: el contenido corre dentro de la pauta */
+body[data-sitios] #master-kit #md-leaves :is(.cod-izquierda, .md-record) { position: absolute; z-index: 5; left: 34px; width: calc(50% - 50px); top: calc(48% + 34px); bottom: 34px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #b08a52 #0000; }
+body[data-sitios] #master-kit #md-leaves .md-record { top: calc(44% + 10px); }
+body[data-sitios] #master-kit #md-leaves .md-actor-title { display: block; position: relative; margin: 0; padding: 0; border: 0; min-height: 62px; }
+body[data-sitios] #master-kit #md-actor-cd { position: absolute; right: 6px; top: 24px; margin: 0; color: var(--rubrica); font-weight: 700; font-style: normal; }
+body[data-sitios] #master-kit .cod-lema { min-height: 22px; }
+body[data-sitios] #master-kit :is(.md-stamp, .md-tools button, .md-turn-controls button, .md-respond, .md-background-well button, #md-place-prop, #md-scenario-overwrite, .md-ability) { min-height: 32px; padding: 5px 11px; border: 1px solid #7a5430; border-radius: 0; background: #f3e8cf66; box-shadow: inset 0 0 0 2px #0000, inset 0 0 0 3px #c79a4a66; color: #5a2219; font: 600 12.5px/1.1 "Cinzel de clase", Georgia, serif; letter-spacing: .02em; text-shadow: none; }
+body[data-sitios] #master-kit :is(.md-stamp, .md-tools button, .md-turn-controls button, .md-background-well button, #md-place-prop):hover:not(:disabled) { background: #f0d797; color: var(--rubrica); }
+body[data-sitios] #master-kit .md-tools { display: flex; flex-wrap: wrap; gap: 7px; }
+
+/* Cintas de seda, las mismas que asoman del libro cerrado */
+body[data-sitios] #master-kit .md-ribbons { padding: 0 26px; gap: 12px; margin-top: -3px; }
+body[data-sitios] #master-kit .md-ribbons button { --seda: 88, 100, 74; flex: none; height: 42px; min-height: 0; min-width: 92px; padding: 3px 13px 10px; border: 0; border-radius: 0; color: #f6dfac; font: 600 13.5px/1 "Cinzel de clase", Georgia, serif; letter-spacing: .05em; text-shadow: 0 1px 1px #000a; box-shadow: none;
+  background: linear-gradient(90deg, #0000 5px, #efcf9488 5px 6px, #0000 6px calc(100% - 6px), #efcf9488 calc(100% - 6px) calc(100% - 5px), #0000 calc(100% - 5px)), linear-gradient(#0009 0, #0000 26%), linear-gradient(90deg, #0005, #ffffff14 30%, #ffffff1c 50%, #0002 78%, #0006), rgb(var(--seda)); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%); transform: none; translate: 0 -7px; transition: translate .2s; }
+body[data-sitios] #master-kit .md-ribbons button:is([aria-selected='true'], :hover, :focus-visible) { translate: 0 0; outline: 0; }
+body[data-sitios] #master-kit #md-tab-escena { --seda: 66, 86, 84; } body[data-sitios] #master-kit #md-tab-ronda { --seda: 141, 57, 38; }
+
+/* Hojas a las que se llega desde la campana, la barandilla o la gaveta: un pliego suelto, sin lomo que lo parta */
+body[data-sitios] #master-kit #md-mesa > .cod-piel { background-image: var(--piel-suelta); }
+body[data-sitios] #master-kit[data-chapter='mesa'] .md-bookhead { left: 0; }
+body[data-sitios] #master-kit #md-leaves > #md-mesa { overflow: hidden auto; padding: 48px 38px 40px; scrollbar-width: thin; scrollbar-color: #b08a52 #0000; }
+body[data-sitios] #master-kit #md-mesa :is(.md-script) { position: static; }
+body[data-sitios] #master-kit :is(#md-escena, #md-ronda) details { border: 0; margin: 0; padding: 0; background: none; box-shadow: none; }
+body[data-sitios] #master-kit :is(#md-escena, #md-ronda) details > summary { border: 0; box-shadow: none; }
+
+/* Una sola hoja: en el móvil el libro se lee página a página */
+body[data-sitios] #master-kit #md-book { zoom: var(--agranda, 1); }
+@media (max-width: 620px) {
+  body[data-sitios] #master-kit #md-book { width: calc(100vw - 8px); left: 3px; }
+  body[data-sitios] #master-kit .md-paper { height: min(640px, calc(100dvh - var(--md-top) - 74px)); }
+  body[data-sitios] #master-kit .md-cover { padding: 8px 9px 9px; background: linear-gradient(#e9c98a, #a9783a) 4px 4px / calc(100% - 8px) 1px no-repeat, linear-gradient(#a9783a, #7d5426) 4px calc(100% - 4px) / calc(100% - 8px) 1px no-repeat, linear-gradient(90deg, #e0bb78, #93682f) 4px 4px / 1px calc(100% - 8px) no-repeat, linear-gradient(90deg, #93682f, #e0bb78) calc(100% - 4px) 4px / 1px calc(100% - 8px) no-repeat, radial-gradient(120% 150% at 18% 0, #8a4234 0, #642b24 36%, #431b17 78%, #2f110f 100%); }
+  body[data-sitios] #master-kit .md-bookhead { left: 0; padding: 13px 48px 0; }
+  body[data-sitios] #master-kit #md-heading { font-size: 18px; }
+  body[data-sitios] #master-kit .md-specimen { width: 100%; height: calc(100% - var(--suelo)); }
+  body[data-sitios] #master-kit #md-plate-art { inset: 22px 4px auto 8px; height: calc(100% - 46px); background-position: calc(50% + var(--px, 0px)) 16%; }
+  body[data-sitios] #master-kit .md-caption { left: 32px; bottom: 8px; }
+  body[data-sitios] #master-kit #md-ronda > .cod-lamina-retrato { inset: 22px 4px auto 8px; height: calc(100% - var(--suelo) - 136px); }
+  body[data-sitios] #master-kit .cod-lamina-mapa { left: 34px; top: 40px; width: calc(100% - 56px); height: calc(100% - var(--suelo) - 214px); }
+  body[data-sitios] #master-kit #md-leaves :is(.cod-izquierda, .md-record) { left: 32px; width: calc(100% - 50px); top: auto; bottom: calc(var(--suelo) + 6px); height: 172px; }
+  body[data-sitios] #master-kit #md-ronda .md-round-head { left: 0; right: 0; top: 34px; text-align: center; }
+  body[data-sitios] #master-kit #md-staging > summary { display: flex; margin: 0; min-height: 36px; padding: 0; }
+  body[data-sitios] #master-kit .cod-enlace { bottom: 34px; min-height: 36px; right: 24px; }
+  body[data-sitios] #master-kit .md-deployment { left: 28px; right: 22px; bottom: 34px; }
+  body[data-sitios] #master-kit #md-escena .md-script > fieldset:has(#md-gold) { left: 24px; bottom: 27px; }
+  body[data-sitios] #master-kit .cod-cajon { bottom: 34px; }
+  body[data-sitios] #master-kit .md-roster-page > details { bottom: 34px; }
+  body[data-sitios] #master-kit .md-roster-page > details:nth-of-type(1) { left: 26px; }
+  body[data-sitios] #master-kit .md-roster-page > details:nth-of-type(2) { left: 108px; }
+  body[data-sitios] #master-kit .md-roster-page > details:nth-of-type(3) { left: 194px; }
+  body[data-sitios] #master-kit .md-roster-page > details:nth-of-type(3)[open] > :not(summary) { left: -110px; }
+  body[data-sitios] #master-kit :is(details > summary, .md-tools button, .md-stamp, .md-turn-controls button) { min-height: 36px; }
+  body[data-sitios] #master-kit .md-ribbons { padding: 0 18px; gap: 8px; }
+  body[data-sitios] #master-kit .md-ribbons button { flex: 1; min-width: 0; padding: 3px 6px 10px; height: 46px; }
+}
+body[data-sitios] #master-kit #md-escena #md-atlas > summary { display: flex; padding: 2px 0; }

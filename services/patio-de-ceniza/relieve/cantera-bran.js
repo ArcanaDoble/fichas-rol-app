@@ -9,6 +9,8 @@ const canteraBran=(()=>{
   const ocupa=(a,x,y)=>x>=a.x&&x<a.x+Math.max(1,a.size)&&y>=a.y&&y<a.y+Math.max(1,a.size);
   const distancia=(a,b)=>Math.max(0,...['x','y'].map(k=>Math.max(
     a[k]-b[k]-Math.max(1,b.size||1)+1,b[k]-a[k]-Math.max(1,a.size||1)+1)));
+  // Un rival sin alumbrar conserva su turno, pero no da su nombre.
+  const oculto=a=>!!a&&globalThis.velasDeMesa?.velada(a.id);
   const fin=()=>['victoria','derrota'].includes(c()?.fase);
   const suelo=()=>!flight&&!heldDie&&!benchGrip&&!classFrame.grip&&!peanasDirigidas.ocupada&&!dueloFisico.ocupa;
   function instalar(grupo,libro){
@@ -24,6 +26,7 @@ const canteraBran=(()=>{
     guia.innerHTML='<header><h2 id="titulo-cantera">La Furia de Bran</h2>'+
       '<form method="dialog"><button aria-label="Volver a la mesa"></button></form></header>'+
       '<section><details id="golpes-cantera"><summary>Últimos golpes</summary><ol></ol></details>'+
+      (globalThis.velasDeMesa?.reglas??'')+
       '<details id="reglas-bran"><summary>Cómo jugar</summary>'+
       '<p><b>Exponerse.</b> Una vez por ronda, antes de que tire el rival, puedes prestarle el d4 del cuenco rojo junto a Furia. Arrástralo al atacante o toca su dado de arma para que tire sin él. Aumenta su golpe y luego te lo quedas, incluso si evitas el daño.</p>'+
       '<p><b>Para defenderte.</b> Lleva un dado de Acción a Bran. Cada vez que la presión restante alcance tu CD pierdes una Vida. Para aceptar el ataque, toca uno de sus dados o arrástralo sobre Bran. La pluma indica qué puedes tocar. También puedes pulsar Intro. Si quieres rectificar, toca tu dado de defensa. Si te sobra defensa, devuelve el golpe o muévete con el dado sobrante.</p>'+
@@ -128,7 +131,7 @@ const canteraBran=(()=>{
   function cambiar(){
     const url=new URL(location.href);
     url.hash='';
-    url.searchParams.set('combate',c().combate==='ogro'?'goblins':'ogro');
+    url.searchParams.set('combate',c().combate==='goblins'?'ogro':'goblins');
     url.searchParams.delete('intento');
     location.assign(url.href);
   }
@@ -273,6 +276,7 @@ const canteraBran=(()=>{
         c().contraataque?'Perderá '+c().contraataque+' de Vida.':'El golpe queda por debajo de su CD.'};
     }
     if(d.x===b.x&&d.y===b.y)return {titulo:'Bran · '+espacio,pista:'Suelta aquí para quedarte.'};
+    if(c().fase==='umbral')return {titulo:espacio+' · Mover a Bran',pista:fin?'Con la puerta cerrada anda libre.':d.x>=c().velas.puerta.x?'Suéltalo en la puerta para abrirla.':'Hasta ahí no llega.'};
     if(!fin){
       if(quien?.size>=1)return {titulo:quien.name+' · Base '+quien.size+'×'+quien.size,
         pista:'Ocupa toda la base. Deja a Bran en una losa contigua.'};
@@ -302,6 +306,8 @@ const canteraBran=(()=>{
     let titulo='',pista='';
     const camino=ruta();
     if(camino)return camino;
+    const noche=globalThis.velasDeMesa?.frase();
+    if(noche)return noche;
     if(fase==='riesgo'||fase==='tirada'){
       titulo=a.name+' te ataca · '+i.arma+' · '+i.base+' + '+i.dados+(i.exponer?' + d4':'');
       pista=fase==='riesgo'&&dueloFisico.foco?'Clic para que tire. También puedes arrastrar su dado a Bran.':
@@ -411,12 +417,13 @@ const canteraBran=(()=>{
     if(!retablo)return;
     const f=c().fase;
     const {titulo,pista}=elegir();
-    const nuevo=JSON.stringify([f,titulo,pista,mesa.round,mesa.active,mesa.actors.map(x=>x.hp)]);
+    const nuevo=JSON.stringify([f,titulo,pista,mesa.round,mesa.active,mesa.actors.map(x=>oculto(x)?'?':x.hp)]);
     if(nuevo===firma)return;
     firma=nuevo;
     retablo.dataset.fase=f;
-    $('cambiar-cantera').textContent=c().combate==='ogro'?'↔ Goblins':'↔ Ogro';
-    $('cambiar-cantera').title='Combate nuevo contra '+(c().combate==='ogro'?'los goblins':'el ogro');
+    const alOgro=c().combate==='goblins';
+    $('cambiar-cantera').textContent=alOgro?'↔ Ogro':'↔ Goblins';
+    $('cambiar-cantera').title='Combate nuevo contra '+(alOgro?'el ogro':'los goblins');
     lista.replaceChildren();
     const ronda=document.createElement(c().ultimo?'button':'b');
     ronda.textContent='Ronda '+mesa.round;
@@ -430,6 +437,8 @@ const canteraBran=(()=>{
       const reg=document.createElement('span');
       reg.classList.toggle('caido',a.defeated);
       reg.classList.toggle('actual',mesa.active===a.id&&!fin());
+      // De quien no se ve no se dice nada. Tampoco que falta alguien.
+      if(oculto(a))continue;
       reg.textContent=a.name+' '+a.hp+'/'+a.maxHp+' · CD '+a.cd;
       reg.title=a.name+' · CD '+a.cd+' · '+a.offense+' + '+a.source.equipment[0].damage+' · Alcance '+a.alcance;
       lista.append(reg);
@@ -474,6 +483,7 @@ const canteraBran=(()=>{
   function recibir(a,prev){
     const antes=prev?.cantera;
     mesa=a;
+    globalThis.velasDeMesa?.recibir(a,prev);
     dueloFisico.recibir(a,prev);
     if(a.attack?.autoGuard&&(!prev?.attack?.autoGuard||a.attack.to!==prev.attack.to)){
       alertaHasta=performance.now()+1350;
@@ -491,7 +501,7 @@ const canteraBran=(()=>{
     }
     imprimir();
     if(antes?.serie!==c().serie||antes?.fase!==c().fase)
-      programar(recoge()?1650:!antes?265:c().fase==='tirada'?840:
+      programar(c().fase==='avance'&&oculto(rival(mesa.active))?70:recoge()?1650:!antes?265:c().fase==='tirada'?840:
         ['defensa','replica'].includes(antes.fase)?1790:antes.fase==='herida'?650:540);
   }
   function resumen(){
@@ -507,6 +517,6 @@ const canteraBran=(()=>{
       aporte:enCuenco(c())?screenPoint(puntoRojo()):null,
       guia:guia?.open,...elegir()};
   }
-  return {instalar,recibir,encuadrar,usar,origen,aporte,resumen,inspeccionar,arriesgar,aceptar,enviar,actualizarPista,
+  return {instalar,recibir,encuadrar,repasar:()=>{if(c())imprimir();},usar,origen,aporte,resumen,inspeccionar,arriesgar,aceptar,enviar,actualizarPista,
     puntoDeFusion:()=>origenFusion||puntoRojo(),defensaLista:()=>!document.hidden&&!guia?.open&&performance.now()>=alertaHasta};
 })();

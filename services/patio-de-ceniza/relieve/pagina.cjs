@@ -114,7 +114,7 @@ function directedRelief(page, { external = false } = {}) {
   insert(
     '</head>',
     '<style>' + source('tallas.css') + source('mesa.css') + source('ficha-bran.css') + source('guia-bran.css') +
-      source('estudio.css').replace('/velada/estudio/tapiz.webp', tapiz) + source('cantera-bran.css') + '</style></head>'
+      source('estudio.css').replace('/velada/estudio/tapiz.webp', tapiz) + source('cantera-bran.css') + source('velas.css') + source('sitios.css') + source('codice.css') + source('cartas.css') + source('luna.css') + '</style></head>'
   );
   // El Patio llamaba masterPrototype a dos cosas distintas. El mueble
   // profundo y su bandeja sí se comparten. La dirección de sala, nunca.
@@ -126,6 +126,10 @@ function directedRelief(page, { external = false } = {}) {
     [2,3,4].map(n=>`<option value="${n}">${n} × ${n}</option>`).join(''),
     '<option value=".5" selected>Normal · ½</option>'+
     [1,2,3,4].map(n=>`<option value="${n}">Grande · ${n} × ${n}</option>`).join(''));
+  // El sello de jefe sólo decide la taracea del canto. El tamaño de la
+  // criatura y el turno de iniciativa siguen siendo elecciones independientes.
+  insert(' Como refuerzo</label>', ' Como refuerzo</label>' +
+    '<label class="md-check" id="md-sello" hidden><input id="md-boss" type="checkbox"> Jefe</label>');
   // El bloque inicial incluye las ilustraciones y el motor de física.
   // Separarlo antes de montar los adaptadores evita copiarlo en cada inserción.
   const entry = html.indexOf('let camaraMapa=null;');
@@ -465,7 +469,7 @@ function directedRelief(page, { external = false } = {}) {
   // cambio de cámara se aplica a la escena, los contactos y las coordenadas.
   insert(
     'function layout(next=scale,target=focus){',
-    'let preAtlas=null;function layout(next=scale,target=focus){'
+    'let preAtlas=null,preLibro=null;function layout(next=scale,target=focus){'
   );
   insert(
     'if(grip.right<surface.left+22||grip.left>surface.right-22||grip.bottom<surface.top+16||grip.top>surface.bottom-22)',
@@ -484,7 +488,12 @@ function directedRelief(page, { external = false } = {}) {
       focus=ground((view.w/2-offset.x)/scale,(view.height/2-offset.y)/scale);
     }else{
       if(preAtlas){next=preAtlas.scale;target=preAtlas.focus;preAtlas=null;}
+      // El libro abierto aparta la mesa en vez de taparla y la devuelve al cerrarse.
+      const lado=globalThis.sitiosDeMesa?.corre;
+      if(preLibro){next=preLibro.scale;target=preLibro.focus;if(!lado)preLibro=null;}
+      else if(lado)preLibro={scale:next,focus:target};
       place(next,target,measure());
+      if(lado){({scale,offset}=globalThis.sitiosDeMesa.apartar(scale,offset));focus=ground((view.w/2-offset.x)/scale,(view.height/2-offset.y)/scale);}
     }
     present();`
   );
@@ -517,6 +526,16 @@ function directedRelief(page, { external = false } = {}) {
   insert('paintedRelief.sword(image,yaw,pitch)', 'image');
   // El canto del modelo mide 0,86 de diámetro. Dos peanas normales caben
   // en diagonal sin cambiar talla, cilindro ni radio de agarre al trabarse.
+  // El mismo óleo puede seguir en memoria al ocultar o herir a una criatura.
+  // Si el puesto cambia, actualizar también las piezas visibles en la lupa.
+  insert('piezasDirigidas.actualizar(prev,table);masterKit.update(table);',
+    `piezasDirigidas.actualizar(prev,table);masterKit.update(table);
+    if(cunosDeMesa.bestiario && document.getElementById('pruebas-talla')?.open)
+      cunosDeMesa.retratos.dispatchEvent(new Event('cambio'));`);
+  insert('art.set(a.art,portraitMedallion(img,.36,a.art));',
+    "art.set(a.art,cunosDeMesa.portrait(img,a.art));cunosDeMesa.retratos.dispatchEvent(new Event('cambio'));");
+  insert("const face=portraitMedallion(img,playerView&&role==='hero'?.06:.5,artKey);",
+    "const face=cunosDeMesa.estampas&&role==='hero'&&artKey==='branPawn'?cunosDeMesa.portrait(img,artKey):portraitMedallion(img,playerView&&role==='hero'?.06:.5,artKey);");
   section('  function station(a,all){','  function imageFor(a){',source('asiento-duelo.js')+'\n');
   insert('h.target={x,y};visualDirty=true;', 'h.target={x,y};h.encaje=hacerSitio(p.actor,h.target);visualDirty=true;');
   insert('const target=h?h.target:r||p.home;',
@@ -531,12 +550,24 @@ function directedRelief(page, { external = false } = {}) {
   // grande, devolver la pieza a su asiento sin saltar al interior de la base.
   insert('const pending={...a,...dst};p.pending=pending;',
     `const pasos=direccion.estado?.cantera?.destinos;
-    if(pasos&&a.id==='bran'&&!pasos.some(d=>d.x===dst.x&&d.y===dst.y))return;
+    if(pasos&&a.id==='bran'&&!pasos.some(d=>d.x===dst.x&&d.y===dst.y)){if(dst.x!==a.x||dst.y!==a.y)globalThis.velasDeMesa?.fuera(dst);return;}
     const pending={...a,...dst};p.pending=pending;
     if(duel&&h.encaje)entrando={...h.encaje,pending};`);
   insert('if(pieces.get(a.id)!==p||p.pending!==pending)return;',
     'if(entrando?.pending===pending)entrando=null;if(pieces.get(a.id)!==p||p.pending!==pending)return;');
-  insert('b.tamano=a.size;', 'b.tamano=a.size<1?.64:a.size*1.04;b.grande=a.size>=1;');
+  insert("const take=$('take-pawn');", `const take=$('take-pawn');
+    if(cunosDeMesa.bestiario && $('boss').dataset.specimen!==id){
+      $('sello').hidden=false;
+      $('boss').dataset.specimen=id;
+      $('boss').checked=cunosDeMesa.jefe(source);
+      placementNote();
+    }`);
+  insert("$('reinforcement').checked?'Refuerzo':'',size",
+    "$('reinforcement').checked?'Refuerzo':'',$('boss').checked?'Jefe':'',size");
+  insert("case 'md-size': case 'md-hidden':", "case 'md-boss': case 'md-size': case 'md-hidden':");
+  insert("participating:!$('reinforcement').checked", "participating:!$('reinforcement').checked," +
+    "...(cunosDeMesa.bestiario?{boss:$('boss').checked}:{})");
+  insert('b.tamano=a.size;', 'b.tamano=cunosDeMesa.size(a.size);b.grande=a.size>=1;');
   insert('sizes.hero=a.size;', 'sizes.hero=b.tamano;');
   insert('sizes.foe=enemy.actor.size;', 'sizes.foe=enemy.body.tamano;');
   insert('position:copy(b),scale:a.size', 'position:copy(b),scale:b.tamano');
@@ -572,7 +603,7 @@ function directedRelief(page, { external = false } = {}) {
       const b=p.body;
       return {x:b.x,y:b.y,z:b.z,tamano:b.tamano};
     }
-    return {imageFor,station,asiento,perfilGarra,actualizar,referencia,actorEn:findAt,start,`);
+    return {imageFor,station,asiento,perfilGarra,actualizar,referencia,actorEn:w=>globalThis.sitiosDeMesa?.en(w)||findAt(w),start,`);
   insert('const c=centro(actor),r=Math.max(.34,actor.size*.39)+die.size+.06;',
     'const c=peanasDirigidas.asiento(actor.id)||centro(actor),r=(c.tamano||actor.size)*.41+die.size+.06;');
   insert('function planos(die,actor,index){',
@@ -822,6 +853,41 @@ function directedRelief(page, { external = false } = {}) {
     'return {start,recoger,soltar,returnLoan,',
     'return {trayBox,compartments,shelfHandles,paintHousing,paintInsert,chestSlots,samplePose,chestRim,chestBevel,get transition(){return transition;},get drawer(){return drawer;},start,recoger,soltar,returnLoan,'
   );
+  // Las piedras de la colección comparten la bandeja, la mano y el descarte del estuche.
+  insert('get drawer(){return drawer;},start,', 'get drawer(){return drawer;},cambiar:changeDrawer,familias:byFamily,start,');
+  insert("engrave(g,'Dados',r.x", "engrave(g,coleccionDeDados.titulo(drawer),r.x");
+  insert("engrave(g,'D'+d.sides,x,y", "if(!drawer.piedra)engrave(g,'D'+d.sides,x,y");
+  insert('const age=d.refill==null?1:', 'if(coleccionDeDados.falta(d))return null; const age=d.refill==null?1:');
+  insert('if(elapsed-d.refill<.43||transition)continue;', 'if(elapsed-d.refill<.43||transition||coleccionDeDados.falta(d))continue;');
+  insert('const pick=chestSlots(r).find(({zone})=>hits(zone,p));', 'const pick=chestSlots(r).find(({zone})=>hits(zone,p)); if(pick&&coleccionDeDados.falta(pick.d))return true;');
+  insert('chestSlots(r).find(s=>hits(s.zone,pt));', 'chestSlots(r).find(s=>hits(s.zone,pt)&&!coleccionDeDados.falta(s.d));');
+  insert('function prepareHandful(h,touch){', 'function prepareHandful(h,touch){ if(coleccionDeDados.activa&&coleccionDeDados.devolver(h))return true;');
+  insert('function returnLoan(h,gesture){', `function returnLoan(h,gesture){
+    if(coleccionDeDados.guardar(h,gesture,trayBox(box()),id=>{consumed.add(id);visualDirty=true;return()=>{consumed.delete(id);visualDirty=true;};}))return true;`);
+  insert('const d=h.source,zone=area(gesture.point);', 'const d=h.source,zone=area(gesture.point); if(coleccionDeDados.regalar(h,client))return;');
+  insert(":'Dado de acción · '+h.source.value,", ":coleccionDeDados.nombre(h)||'Dado de acción · '+h.source.value,");
+  insert('const dest=area(tablePoint(client));', 'if(coleccionDeDados.indicar(h,client))return; const dest=area(tablePoint(client));');
+  // La luna ocupa el sitio de la caja: mismos dados, mismas órdenes, otra forma.
+  insert('get drawer(){return drawer;},cambiar:', 'get drawer(){return drawer;},muestra:specimen,cambiar:');
+  insert('  function box(){', '  function box(){ if(lunaDeDados.activa)return lunaDeDados.caja();');
+  insert('  function workspace(){', '  function workspace(){ if(lunaDeDados.activa)return lunaDeDados.terreno();');
+  insert('  function compartments(r=box()){', '  function compartments(r=box()){ if(lunaDeDados.activa)return lunaDeDados.bocas();');
+  insert('  function area(p){', "  function area(p){ if(lunaDeDados.activa)return lunaDeDados.contiene(p,.04)?'discard':null;");
+  insert('  function chestSlots(r=box()){', '  function chestSlots(r=box()){ if(lunaDeDados.activa)return lunaDeDados.huecos(specimen);');
+  insert('  function shelfHandles(r){', '  function shelfHandles(r){ if(lunaDeDados.activa)return [];');
+  insert('  function entersChute(gesture){', '  function entersChute(gesture){ if(lunaDeDados.activa)return lunaDeDados.recibe(gesture);');
+  insert('  function changeDrawer(family){', '  function changeDrawer(family){ if(lunaDeDados.activa){lunaDeDados.elegir(family?.id);return;}');
+  insert('  function takeFromChest(e){', '  function takeFromChest(e){ if(lunaDeDados.activa)return lunaDeDados.recoger(e,{muestra:specimen,nuevo:newDie,coger:(d,c,id,t,p)=>{const ok=grab(d,c,id,t,p);if(ok)liftDieFromPocket(heldDie,p);return ok;}});');
+  insert('  function drawOnTable(items){', '  function drawOnTable(items){ if(lunaDeDados.activa){for(const v of discards)items.push({consumido:{d:v.d,p:v.body.position,q:v.body.quaternion,rim:chestRim+lift}});return;}');
+  insert('  function fitSheet(frame,leaf){', '  function fitSheet(frame,leaf){ if(lunaDeDados.activa){contactRegions=[];return;}');
+  insert('  function consume(d,model){', '  function consume(d,model){ lunaDeDados.guardado?.();');
+  insert('    const r=box(),slots=chestSlots(),center=screenCenter(r,chestRim+lift),s=view.tile;', '    caja:{ if(lunaDeDados.activa){removeBody(chassis);chassis=null;break caja;} const r=box(),slots=chestSlots(),center=screenCenter(r,chestRim+lift),s=view.tile;');
+  insert('shelfBodies.clear();for(const b of wanted)shelfBodies.add(b);', 'shelfBodies.clear();for(const b of wanted)shelfBodies.add(b); }');
+  insert('onChest=hits(r,pt);', 'onChest=lunaDeDados.activa?lunaDeDados.contiene(pt):hits(r,pt);');
+  insert("dest==='discard'?'Suéltalo en la boca de descarte.'", "dest==='discard'?(lunaDeDados.activa?'Suéltalo aquí para guardarlo.':'Suéltalo en la boca de descarte.')");
+  insert("direccion.aviso('El dado de la ficha queda en Reposo.');", "direccion.aviso(lunaDeDados.activa?'Ese dado es de la ficha y se queda en la mesa.':'El dado de la ficha queda en Reposo.');");
+  // El pie del estuche es un mando: la madera libre de alrededor sigue moviendo la cámara.
+  insert('usaInstrumento:e=>!!armed||', 'usaInstrumento:e=>!!armed||coleccionDeDados.toca(e)||');
   // Los objetos que ya proyectan sombra en la mesa se retiran de la lámina.
   // El visor de sobremesa puede mantener la ilustración a resolución de origen.
   // Ambos recorridos comparten el encaje del Patio, la niebla y las mismas zonas.
@@ -865,7 +931,7 @@ function directedRelief(page, { external = false } = {}) {
   );
   insert(
     'return {actualizar,lamina,relieve,coordinates,',
-    'return {get papel(){return background&&encajeIlustracion(background,scene);},grabados:emblems,editando:()=>!!grip||!!editorPiece(),actualizar,lamina,relieve,coordinates,'
+    'return {get papel(){return background&&encajeIlustracion(background,scene);},grabados:emblems,editando:()=>!!grip||!!editorPiece(),actualizar,lamina,relieve,niebla,coordinates,'
   );
   insert(
     'for(const p of scene.props)miniature(g,p);',
@@ -1152,8 +1218,11 @@ function directedRelief(page, { external = false } = {}) {
   // Los gestos nacidos en el libro conservan su propia captura de puntero.
   insert(
     'return {start,update,open,close,inspect,placeBackground,',
-    'return {get enMano(){return gesture?.moving?gesture:null;},start,update,open,close,inspect,placeBackground,'
+    'return {get enMano(){return gesture?.moving?gesture:null;},catalogo:()=>catalog.map(c=>({id:c.id,nombre:c.name,arte:artPath(c.art)})),cargar:()=>loadCatalog(),empunar:press,start,update,open,close,inspect,placeBackground,'
   );
+  insert("textAt('Ficha ›',", "textAt(globalThis.cartasDelMaster?'Carta ›':'Ficha ›',");
+  // En el códice, tocar un medallón es mirarlo; sacarlo a la mesa es arrastrarlo.
+  insert("if (g.type === 'die') roll(g.spec);", "if (g.handle.dataset.mdEntry) return;if (g.type === 'die') roll(g.spec);");
   insert(
     'api.previewPlacement?.(g.intent,x,y);',
     '{const at=camaraLibre.desdeCuaderno({x,y});api.previewPlacement?.(g.intent,at.x,at.y);}'
@@ -1230,7 +1299,7 @@ function directedRelief(page, { external = false } = {}) {
   insert(
     'return {iniciar,paso,arm,rotulos,mandar,',
     `return {
-      leerMapa,instrumento:()=>armed?.op,
+      leerMapa,previewPlacement,scenePoint,getCatalog,seleccionar:select,instrumento:()=>armed?.op,
       puestos:()=>master?Object.keys(links):[],
       abrirPuesto(id){
         if(!master||!table?.practiceSeats||!table.scene.published||!Object.hasOwn(links,id))return;
@@ -1309,6 +1378,9 @@ function directedRelief(page, { external = false } = {}) {
     "new URL('/Jugador.html',location.href)",
     "new URL('/velada/Jugador.html',location.href)"
   );
+  // La invitación lleva la colección mientras esté de prueba.
+  insert("new URL('/velada/Jugador.html',location.href)",
+    "new URL('/velada/Jugador.html'+(q=>q.length?'?'+q.join('&'):'')(['sitios','coleccion','luna','centro'].flatMap(k=>{const v=new URLSearchParams(location.search).get(k);return v==null?[]:[k+'='+encodeURIComponent(v)];})),location.href)");
   insert(
     "if(['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&data.lan)url.hostname=data.lan;",
     ''
@@ -1369,15 +1441,35 @@ function directedRelief(page, { external = false } = {}) {
   // El dueño de esta sala de prueba sigue siendo el máster para que pueda
   // lanzar dados de rivales, pero sólo levanta su peana durante su turno.
   insert('if(!direccion.puedeMover(p.actor))return true;',
-    "if(direccion.estado?.cantera&&(p.actor.id!=='bran'||direccion.estado.cantera.fase!=='bran'))return true;if(!direccion.puedeMover(p.actor))return true;");
+    "if(direccion.estado?.cantera&&(p.actor.id!=='bran'||!['bran','umbral'].includes(direccion.estado.cantera.fase))){if(!h.avisado){h.avisado=true;globalThis.velasDeMesa?.porque(p.actor);}return true;}if(!direccion.puedeMover(p.actor))return true;");
   insert('if(table.attack?.to===id&&(master||puedeMover(a))){',
-    'if(table.cantera){canteraBran.inspeccionar(a);return;}if(table.attack?.to===id&&(master||puedeMover(a))){');
+    'if(table.cantera){if(!globalThis.velasDeMesa?.elegir(a))canteraBran.inspeccionar(a);return;}if(table.attack?.to===id&&(master||puedeMover(a))){');
   // El reparto se cuenta en la madera para que las etiquetas de peana
   // no tapen las caras que todavía hay que repartir.
   insert("guardTag(a.name+' · '+n,{x:p.x,y:p.y+r*view.q+8},color[i],usados);",
     "if(!mesa.cantera)guardTag(a.name+' · '+n,{x:p.x,y:p.y+r*view.q+8},color[i],usados);");
   insert("const limit=(v,min,max)=>min>max?(min+max)/2:clamp(v,min,max);",
     "if(document.documentElement.hasAttribute('data-cantera'))top-=Math.max(100,view.height*.2)/scale;const limit=(v,min,max)=>min>max?(min+max)/2:clamp(v,min,max);");
+  // Lo que nadie ha descubierto enseña el reverso de la losa, la misma carta
+  // del cielo en reposo, durante los arrastres y en la noche de velas.
+  section("const fog=new Set(scene.fog.map(([x,y])=>x+','+y));", 'function editorPiece(){',
+    `niebla(g,scene.fog,!master);
+    }
+    g.restore();
+  }
+  const niebla=(g,cells,ajena)=>cartaDelCielo.losas(g,cells,ajena,columns,rows);
+  `);
+  // Una vela por jugador. Los rivales que nadie alumbra siguen en la sala,
+  // pero ni se dibujan ni se pueden tocar. Fuera de ese ensayo no cambia nada.
+  insert('const a=p.actor;if(a.defeated&&!bracedForBlow(id))continue;',
+    'const a=p.actor;if((a.defeated&&!bracedForBlow(id))||globalThis.velasDeMesa?.velada(id))continue;');
+  insert('return [...pieces.values()].filter(p=>!p.actor.defeated).map(p=>{',
+    'return [...pieces.values()].filter(p=>!p.actor.defeated&&!globalThis.velasDeMesa?.velada(p.actor.id)).map(p=>{');
+  // El estuche se recoge: en esa mesa no se dibuja ni se abre por accidente.
+  insert('if(!hits(r,p))return false;', 'if(globalThis.velasDeMesa||!hits(r,p))return false;');
+  // La carta de la luz está encima de la del escudo y se coge ella.
+  insert('if(!ready||e.button!==0||!e.isPrimary||benchGrip)return;',
+    "if(!ready||e.button!==0||!e.isPrimary||benchGrip||e.target.closest?.('.luz-contacto'))return;");
   // El mismo dado pasa del borde de la peana al lanzamiento físico. El
   // acabado granate es visual y no marca el dado como crítico.
   insert('const job=lanzamiento={op,actor:a.id,index:opts.index,clave,',
@@ -1624,12 +1716,18 @@ function directedRelief(page, { external = false } = {}) {
       `const troquelMandos=${source('mandos.json')};`,
       source('relojeria.js'),
       source('arqueta.js').replace("'/velada/cofre-tallado.bin'", JSON.stringify(chestUrl)),
+      source('velas.js'),
+      source('centro.js'),
+      source('dragon.js'),
+      source('canteras.js'),
+      source('parajes.js'),
       source('terrenos.js'),
       `const catalogoEsculturas=${JSON.stringify(sculptures)};`,
       source('esculturas.js'),
       source('pigmentos.js'),
       source('materiales.js'),
       source('peanas.js'),
+      source('coleccion.js'),
       source('ebanisteria.js'),
       source('escala.js'),
       source('cartografia.js'),
@@ -1661,8 +1759,13 @@ function directedRelief(page, { external = false } = {}) {
       source('zonas.js'),
       source('muestrario.js'),
       source('tiradores.js'),
+      source('luna.js'),
       source('mobiliario.js'),
       source('cuaderno.js'),
+      source('sitios.js'),
+      source('codice.js'),
+      source('naipes.js'),
+      source('cartas.js'),
       source('estandarte.js'),
       source('escena.js'),
       source('manipular.js'),
@@ -1688,6 +1791,7 @@ function directedRelief(page, { external = false } = {}) {
       source('voz-mesa.js'),
       source('contraste.js'),
       source('estudio.js'),
+      'coleccionDeDados.start();lunaDeDados.start?.();',
       'init().then(abrirDetalleInicial).catch(error=>',
     ].join('\n')
   );

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="4096" height="104" viewBox="0 0 4096 104">
+  <title>El camino de la sierra · matriz de grabado para el canto de las fichas grandes</title>
+  <rect width="4096" height="104" fill="black"/>
+  <defs>
+    <!-- La misma plancha da una sola vuelta al torno. En negro queda la madera a la vista. -->
+    <g id="torre" stroke-width="2.1" fill="black">
+      <path d="M-9 4V-24L-12-27V-30H-8L-7-28H-5V-31H0V-28H4V-30H9V-27L7-24V4"/>
+      <path d="M-7-24H7 M2-23V1 M-4-20V-16 M-4-10V-6" fill="none"/>
+    </g>
+    <g id="aguja" fill="black" stroke-width="1.9">
+      <path d="M-7 0V-29L-9-33L-7-34L-4-42L0-56L4-41L8-32L6-29V1"/>
+      <path d="M-7-32H7M-2-29V-3 M2-26V-22 M2-14V-10 M-1-52V-36" fill="none"/>
+    </g>
+    <g id="fortaleza">
+      <use xlink:href="#aguja" transform="translate(-24 -3) scale(.8 .79)"/>
+      <use xlink:href="#aguja" transform="translate(11 -10) scale(1.05)"/>
+      <use xlink:href="#torre" transform="translate(28 1) scale(.8)"/>
+      <path d="M-2-39V-61Q-14-67-19-62L-27-67L-23-56Q-12-60-2-55" stroke-width="1.8"/>
+      <use xlink:href="#torre" transform="translate(-4 -1) scale(1.12 1.4)"/>
+      <path d="M-34-4L-19-6V-19H-15V-16H-10V-20H-5V-16H0V-19H5V-16H9V-19H13V-16H17V-20H23V-11L40-1V9H-39Z" fill="black" stroke-width="2"/>
+      <path d="M-19-12H22 M-11 0V-7M-7-6V-1 M-2 2V-5Q3-14 8-5V2M14-7V2 M18 3V-6M-32-3L-25 2" stroke-width="1.7"/>
+      <use xlink:href="#torre" transform="translate(-29 2) scale(.6 .72)"/>
+    </g>
+    <g id="pino" fill="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1">
+      <path d="M0-77L-3-63L-6-58L-2-59L-6-49L-10-47L-5-47L-3-48L-7-41L-12-37L-9-37L-4-39L-10-31L-15-29L-7-29L-5-31L-9-25L-17-21L-9-21L-5-24L-11-17L-19-12L-9-14L-5-16L-13-7L-21-4L-10-3L0-7L7-5L20-4L11-9L6-15L14-12L19-13L9-20L6-23L15-20L19-22L10-26L5-32L16-29L8-36L4-42L12-39L7-44L4-51L9-49L4-56L2-61L6-59L3-66Z"/>
+      <path d="M0 1V-65 M-1-28L-7-24 M0-18L9-14 M0-38L6-34 M0-49L-4-44 M0-13L-8-7" fill="none"/>
+    </g>
+    <g id="soto">
+      <use xlink:href="#pino" transform="translate(0 1) scale(.48)"/>
+      <use xlink:href="#pino" transform="translate(75 -1) scale(-.71 .65)"/>
+      <use xlink:href="#pino" transform="translate(20) scale(-.66 .81)"/>
+      <use xlink:href="#pino" transform="translate(46 1) scale(.95 1.09)"/>
+      <use xlink:href="#pino" transform="translate(64) scale(.38 .47)"/>
+      <use xlink:href="#pino" transform="translate(92) scale(-.55 .68)"/>
+      <use xlink:href="#pino" transform="translate(110) scale(.39 .42)"/>
+    </g>
+    <g id="picos" stroke-width="1.9" fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M0 0L42-10L66-21L86-26L107-37L117-37L143-55L161-48L193-28L202-31L222-19L249-13L269 0"/>
+      <path d="M6 4L47-6L71-13L83-13L113-19L143-55L134-30L145-27L159-13 M139-37L151-44L155-35L165-31L160-39L187-24L193-28 M145-52L148-47 M126-41L118-29L109-28L88-18 M223-19L199-18L179-6L132 0"/>
+      <path stroke-width="1.2" d="M58-3L82-9L92-9L99-11 M106-8L124-19L131-31 M117-9L126-12L135-24 M131-13L137-20L144-18 M122-32L103-22 M102-29L82-21 M141-37L148-41 M148-38L159-28 M167-23L184-15L190-16 M165-21L178-14 M193-24L177-19M213-14L181-3M211-11L198-4M224-9L210-4M226-8L241-5"/>
+    </g>
+    <g id="loma" stroke-width="2" fill="black">
+      <path d="M-168 38L-121 28L-87 25L-64 17L-35 5L-28 7L-15 0L-4-2L17 2L22 7L45 11L52 16L68 16L95 27L113 29L155 38Z"/>
+      <path fill="none" d="M-133 36L-90 31L-70 27L-57 28L-32 19L-24 13L-9 4L2 3L-8 9L-17 19L-35 34 M-16 32L-2 17L10 15L19 8L33 13L55 29L85 33 M17 35L33 27L58 34 M60 20L75 26L81 26 M106 32L135 36"/>
+      <path stroke-width="1.35" fill="none" d="M-77 25L-46 17M-51 26L-25 10 M-47 20L-37 12M-63 35L-30 23 M-55 35L-38 28M-34 25L-12 9 M-20 27L-6 15L0 14L9 8 M-13 34L-3 27L17 19 M0 32L25 20 M-1 35L19 28 M14 13L18 11L26 14M34 22L48 25 M43 16L58 24 M20 36L38 32"/>
+    </g>
+    <g id="puente" stroke-width="2" fill="black">
+      <path d="M-84-5Q-4-8 86-5V31H77Q56-15 40 14L36 31H31C28-12-26-12-30 31H-35Q-49-18-73 28L-75 31H-84Z"/>
+      <path d="M-81-1Q-7-3 83-1 M-78 27Q-52-16-33 22Q-23-3 0-1Q27 0 34 22Q53-18 83 26 M-33 22V31 M34 22V31" fill="none"/>
+      <use xlink:href="#torre" transform="translate(-74 -5) scale(.77 .95)"/>
+      <use xlink:href="#aguja" transform="translate(74 -4) scale(.84)"/>
+    </g>
+    <g id="aves" stroke-width="2.1">
+      <path d="M0 0Q7-1 10 5Q15 0 20 1 M29-8Q35-7 37-3Q41-7 47-8 M49 2Q55 3 57 7Q63 3 66 4"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="#fff" stroke-linejoin="round" stroke-linecap="round">
+    <g opacity=".8">
+      <use xlink:href="#picos" transform="translate(0 92) scale(1.38 .94)"/>
+      <use xlink:href="#picos" transform="translate(666 89) scale(-1.5 1.22)"/>
+      <use xlink:href="#picos" transform="translate(612 81) scale(1.6 .83)"/>
+      <use xlink:href="#picos" transform="translate(862 84) scale(1.58 1.08)"/>
+      <use xlink:href="#picos" transform="translate(1518 89) scale(-1.54 .93)"/>
+      <use xlink:href="#picos" transform="translate(1788 87) scale(-1.74 1.14)"/>
+      <use xlink:href="#picos" transform="translate(1600 90) scale(1.75 1.23)"/>
+      <use xlink:href="#picos" transform="translate(2078 85) scale(-1.44 .74)"/>
+      <use xlink:href="#picos" transform="translate(2011 86) scale(1.22 1.17)"/>
+      <use xlink:href="#picos" transform="translate(2550 89) scale(-1.49 1.06)"/>
+      <use xlink:href="#picos" transform="translate(2368 92) scale(1.47 1.43)"/>
+      <use xlink:href="#picos" transform="translate(2689 91) scale(1.55 .88)"/>
+      <use xlink:href="#picos" transform="translate(3170 87) scale(-1.35 1.22)"/>
+      <use xlink:href="#picos" transform="translate(3139 85) scale(1.53 .75)"/>
+      <use xlink:href="#picos" transform="translate(3637 88) scale(-1.56 1.08)"/>
+      <use xlink:href="#picos" transform="translate(3410 91) scale(1.76 1.18)"/>
+      <use xlink:href="#picos" transform="translate(4028 93) scale(-1.45 .9)"/>
+    </g>
+    <use xlink:href="#pino" transform="translate(35 93) scale(.52 .47)"/>
+    <use xlink:href="#soto" transform="translate(60 94) scale(1.3 .99)"/>
+    <use xlink:href="#soto" transform="translate(303 93) scale(-1 .68)"/>
+    <use xlink:href="#aves" transform="translate(320 29)"/>
+    <use xlink:href="#torre" transform="translate(524 65) scale(1.27 1.51)"/>
+    <use xlink:href="#loma" transform="translate(523 64) scale(1.3 .8)"/>
+    <use xlink:href="#puente" transform="translate(831 56) scale(1.13)"/>
+    <use xlink:href="#loma" transform="translate(693 54) scale(.8 1.08)"/>
+    <use xlink:href="#loma" transform="translate(947 54) scale(-.76 1.08)"/>
+    <use xlink:href="#soto" transform="translate(1160 92) scale(-1.24 .92)"/>
+    <use xlink:href="#soto" transform="translate(1167 92) scale(1.3 .66)"/>
+    <use xlink:href="#loma" transform="translate(1435 63) scale(1.6 .83)"/>
+    <use xlink:href="#soto" transform="translate(1453 94) scale(1.41 .89)"/>
+    <use xlink:href="#soto" transform="translate(1610 92) scale(1.34 .53)"/>
+    <use xlink:href="#aves" transform="translate(1893 36)"/>
+    <use xlink:href="#fortaleza" transform="translate(2021 58) scale(1.23 .8)"/>
+    <use xlink:href="#loma" transform="translate(2019 56) scale(1.24 1.01)"/>
+    <use xlink:href="#soto" transform="translate(2330 94) scale(-1.26 .87)"/>
+    <use xlink:href="#soto" transform="translate(2330 94) scale(.97 .67)"/>
+    <use xlink:href="#pino" transform="translate(2466 93) scale(.66 .48)"/>
+    <use xlink:href="#loma" transform="translate(2644 69) scale(1.55 .65)"/>
+    <use xlink:href="#soto" transform="translate(2714 95) scale(1.3)"/>
+    <use xlink:href="#soto" transform="translate(2866 95) scale(1.29 .79)"/>
+    <use xlink:href="#aves" transform="translate(3100 32) scale(-1 1)"/>
+    <use xlink:href="#puente" transform="translate(3220 71) scale(-1.55 .71)"/>
+    <use xlink:href="#loma" transform="translate(3080 68) scale(.83 .68)"/>
+    <use xlink:href="#loma" transform="translate(3352 68) scale(-1.06 .68)"/>
+    <use xlink:href="#soto" transform="translate(3388 95) scale(1.17 .77)"/>
+    <use xlink:href="#soto" transform="translate(3630 96) scale(-1.05 .56)"/>
+    <use xlink:href="#aguja" transform="translate(3725 67) scale(1.48 1.02)"/>
+    <use xlink:href="#loma" transform="translate(3721 64) scale(1.17 .79)"/>
+    <use xlink:href="#soto" transform="translate(4016 94) scale(-1.37 .99)"/>
+    <use xlink:href="#pino" transform="translate(4044 94) scale(.53 .48)"/>
+    <path d="M0 95H4096" stroke-width="2"/>
+  </g>
+</svg>

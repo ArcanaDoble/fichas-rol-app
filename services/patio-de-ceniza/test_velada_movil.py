@@ -201,7 +201,10 @@ class Navegador(unittest.TestCase):
         status, _, page = self.request("/velada/Jugador.html")
         self.assertEqual(status, 200)
         paths = re.findall(rb'/velada/estudio/[\w-]+\.bin\?v=[0-9.\-]+', page)
-        expected = {"vendaje", "pergamino", "talentos", "pocion", "fresno"}
+        expected = {"vendaje", "pergamino", "talentos", "brasero", "luces", "pocion", "fresno", "peanas",
+                    "peanas-ligeras", "monedas", "monedas-ligeras",
+                    "bestiario", "bestiario-ligero",
+                    "cantera-ruinas", "cantera-roca", "cantera-hielo", "cantera-lava"}
         self.assertEqual({urlsplit(p.decode()).path for p in paths},
                          {f"/velada/estudio/{name}.bin" for name in expected})
         for path in paths:
@@ -220,6 +223,7 @@ class Navegador(unittest.TestCase):
         self.assertEqual(status, 200)
         paths = re.findall(rb'/velada/(?:texturas|laminas|estudio)/[\w/.-]+\.webp\?v=[0-9.\-]+', page)
         self.assertTrue(any(p.startswith(b'/velada/estudio/cinto.webp?v=') for p in paths))
+        self.assertTrue(any(p.startswith(b'/velada/estudio/sierra.webp?v=') for p in paths))
         self.assertEqual({urlsplit(p.decode()).path for p in paths}, set(mobile.MATERIALS))
         for key in paths:
             url = key.decode()

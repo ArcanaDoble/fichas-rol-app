@@ -1,0 +1,41 @@
+/* La luna de los dados. El contacto sigue la media silueta que asoma. */
+#luna-dados {
+  position: absolute;
+  z-index: 6;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 0 999px 999px 0;
+  touch-action: manipulation;
+}
+#luna-dados[data-lado='abajo'] {
+  border-radius: 999px 999px 0 0;
+  z-index: 8;
+}
+#luna-dados[hidden] {
+  display: none;
+}
+#luna-dados:focus-visible {
+  outline: 1.5px solid #f3d690;
+  outline-offset: 2px;
+}
+body[data-luna] #ver-estuche {
+  display: none !important;
+}
+/* En el móvil sale por abajo: las cartas repartidas le dejan el sitio. */
+#cartas {
+  transition:
+    transform 0.32s cubic-bezier(0.2, 0.75, 0.25, 1),
+    opacity 0.2s;
+}
+@media (max-width: 760px), (orientation: portrait) {
+  body[data-luna-fuera] #cartas {
+    transform: translateY(250px);
+    opacity: 0;
+  }
+  body[data-luna-fuera] #cartas :is(.carta, .mazo) {
+    pointer-events: none;
+  }
+}

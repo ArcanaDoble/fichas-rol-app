@@ -110,14 +110,15 @@ const sendaDeCombate=(()=>{
   }
   function pasosPosibles(m,escala){
     const origen=m.actors.find(a=>a.id==='bran');
-    const destino=peanasDirigidas.destinos().find(p=>p.id==='bran');
+    const alzada=peanasDirigidas.destinos().find(p=>p.id==='bran'),noche=globalThis.velasDeMesa;
+    const destino=alzada||noche?.apuntada;
     const inicio=project(origen.x,origen.y,.015);
     const peana=peanasDirigidas.asiento('bran');
-    const mano=destino&&project(peana.x,peana.y,peana.z+.115*peana.tamano);
+    const mano=alzada&&project(peana.x,peana.y,peana.z+.115*peana.tamano);
     // Las marcas son tinta en la piedra y quedan por debajo de la pieza
     // levantada, aunque se esté pasando sobre otra casilla al arrastrar.
     const bajoLaMano=(x,y)=>mano&&Math.hypot(mano.x-x,(mano.y-y)/view.q)<view.tile*.39;
-    const s=Math.min(escala,view.tile*.011);
+    const s=Math.min(escala,view.tile*.011)*(noche?1.45:1);
     for(const d of m.cantera.destinos||[]){
       const fin=project(d.x,d.y,.018);
       const enCamino=destino?.x===d.x&&destino?.y===d.y;
@@ -137,7 +138,7 @@ const sendaDeCombate=(()=>{
       ctx.save();
       ctx.translate(x,y);
       ctx.rotate(a+Math.PI*.5);
-      ctx.globalAlpha*=enCamino?1:.59;
+      ctx.globalAlpha*=enCamino?1:noche?.82:.59;
       huella(-4*s,0,.7*s,true,true);
       huella(4*s,-5*s,.7*s,false,true);
       ctx.restore();
@@ -340,9 +341,10 @@ const sendaDeCombate=(()=>{
       }
       if(k<1)requestAnimationFrame(()=>{visualDirty=true;});
     }
-    const arrastrando=c.fase==='bran'&&peanasDirigidas.ocupada&&peanasDirigidas.destinos().some(p=>p.id==='bran');
-    if(arrastrando||c.fase==='replica'&&mesaRoguelite.replicaFisica()?.sujeta)pasosPosibles(m,escala);
-    if(c.fase==='bran'&&!arrastrando){
+    const propio=c.fase==='bran'||c.fase==='umbral';
+    const arrastrando=propio&&peanasDirigidas.ocupada&&peanasDirigidas.destinos().some(p=>p.id==='bran');
+    if(arrastrando||globalThis.velasDeMesa?.elegido||c.fase==='replica'&&mesaRoguelite.replicaFisica()?.sujeta)pasosPosibles(m,escala);
+    if(propio&&!arrastrando){
       const w=m.roguelite.walk,n=w.base+w.bonus-w.spent;
       const p=centro(b),y=p.y+radius*view.tile*b.tamano*view.q+10*escala;
       const total=Math.min(4,w.base+w.bonus);

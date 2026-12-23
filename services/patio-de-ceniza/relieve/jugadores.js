@@ -228,14 +228,15 @@ const miradaDeMesa = (() => {
       const body = {
         ...resting(),
         ...peanasDirigidas.station(a, projected.actors),
-        tamano: a.size,
+        tamano: cunosDeMesa.size(a.size),
+        grande: a.size >= 1,
       };
       visible.push({
         body,
         pawnFace: faceSpace(body),
         role: a.kind === 'hero' ? 'hero' : 'foe',
         key: a.id,
-        size: a.size,
+        size: body.tamano,
         portrait: peanasDirigidas.imageFor(a),
         alpha: 1,
         turn: projected.active === a.id,

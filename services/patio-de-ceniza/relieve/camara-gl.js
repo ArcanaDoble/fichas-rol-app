@@ -101,21 +101,25 @@ function crearCamaraGL(taller) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   let reliefVersion = -1,
-    terrainVersion = -1;
+    terrainVersion = -1,
+    velaVersion = -1;
   gl.activeTexture(gl.TEXTURE4);
   gl.bindTexture(gl.TEXTURE_2D, levels);
-  // Inicializar las cuatro franjas a la vez. A partir de aquí se suben sólo
+  // La noche de velas añade una quinta franja. En el resto son cuatro.
+  const noche = globalThis.velasDeMesa,
+    bandas = noche ? 5 : 4;
+  // Inicializar las franjas a la vez. A partir de aquí se suben sólo
   // las que hayan cambiado al mover una pieza, levantar piedra o trazar.
   gl.texImage2D(
     gl.TEXTURE_2D,
     0,
     gl.RGBA8,
     relieveLosas.stride,
-    4 * relieveLosas.stride,
+    bandas * relieveLosas.stride,
     0,
     gl.RGBA,
     gl.UNSIGNED_BYTE,
-    new Uint8Array(16 * relieveLosas.stride ** 2)
+    new Uint8Array(4 * bandas * relieveLosas.stride ** 2)
   );
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -256,6 +260,12 @@ function crearCamaraGL(taller) {
       if (item.tiles) item.bounds.d += 0.65;
     }
     list.push(item);
+  }
+  // Mantener en la GPU algo que ahora no se ve, sin dibujarlo: lo que está
+  // guardado aparece al momento cuando se saca.
+  function conservar(model, ...skins) {
+    if (model) liveMeshes.add(model);
+    for (const tex of skins) if (tex) liveMaterials.add(tex);
   }
   // Entregar el original directamente a la GPU. Si excede los límites del
   // puesto, se usa la misma composición acotada que en el lienzo clásico.
@@ -654,6 +664,29 @@ function crearCamaraGL(taller) {
       gl.activeTexture(gl.TEXTURE0);
       terrainVersion = relieveDeZonas.version;
     }
+    globalThis.centroDeMesa?.enviar(gl, u);
+    if (noche) {
+      if (ambientOnly) noche.temblar();
+      noche.enviar(gl, u);
+      if (velaVersion !== noche.version) {
+        const { stride } = relieveLosas;
+        gl.activeTexture(gl.TEXTURE4);
+        gl.bindTexture(gl.TEXTURE_2D, levels);
+        gl.texSubImage2D(
+          gl.TEXTURE_2D,
+          0,
+          0,
+          4 * stride,
+          stride,
+          stride,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          noche.banda
+        );
+        gl.activeTexture(gl.TEXTURE0);
+        velaVersion = noche.version;
+      }
+    }
     if (reliefVersion !== relieveLosas.version) {
       const { stride, signal, version } = relieveLosas;
       gl.activeTexture(gl.TEXTURE4);
@@ -675,7 +708,7 @@ function crearCamaraGL(taller) {
     if (film.width !== c.width) film.width = c.width;
     if (film.height !== c.height) film.height = c.height;
     gl.uniform2f(u.tableSpan, view.cols, view.rows);
-    const { sunset, moon } = farolDeMesa.lighting;
+    const { sunset, moon } = noche?.NOCHE || farolDeMesa.lighting;
     const anchor = farolDeMesa.home;
     const dx = 0.51 + sunset * 0.93 - moon * 1.16,
       dy = 0.43 - sunset * 0.15 + moon * 0.38;
@@ -701,6 +734,7 @@ function crearCamaraGL(taller) {
       stamp,
       terrainVersion,
       reliefVersion,
+      velaVersion,
       c.z,
       stand
         ? [
@@ -775,6 +809,7 @@ function crearCamaraGL(taller) {
   return {
     ...taller,
     add,
+    conservar,
     sinMano,
     sobreDecorado,
     begin,

@@ -41,6 +41,84 @@ Para comprobar las pistas sin guía con ratón, tacto simulado y teclado, usa `n
 
 El caso `impacto` coteja el resultado, la cara del dado y el apoyo en dos puestos. Para probar los tres desenlaces con un reloj controlado, ejecuta `node --test scripts/test_velada_impacto.cjs`. Los casos `cinturon`, `cinturonTacto` y `toques` detienen la confirmación de Atletismo y de la bebida para comprobar que un segundo gesto no gasta otra pieza. El caso `cura` comparte el gasto entre dos puestos y verifica que tras recargar sólo queda un d4 de curación. En `curaLibre` y `curaLibreTacto` se contrasta cada cara superior con la Vida de Bran y se devuelven las piezas por separado. Los casos `tallas` y `tallasTacto` recorren las dos caras de cada sello y comparan las mallas del cinturón en las dos orientaciones.
 
+### Cobre y Pátina
+
+La [ficha de Bran en Tallas](http://127.0.0.1:43218/velada/?talla=peanas) usa D de serie. Desde el 23 de diciembre lo llevan todas las fichas, y al cambiar de canto cambia en todas, también en la cripta y en los dos enlaces de comparación.
+
+En **Tallas → Peanas** compara [A · Cobre](http://127.0.0.1:43218/velada/?ficha=bran&duelo=1&detalle=1&combate=ogro&talla=peanas&peanas=cobre) con [D · Pátina](http://127.0.0.1:43218/velada/?ficha=bran&duelo=1&detalle=1&combate=ogro&talla=peanas&peanas=patina). Arrastra para inclinar la pieza y pulsa **B** para cambiar de canto. En **Tamaños** Bran mide media casilla y el adversario de la derecha admite ½, 1×1, 2×2, 3×3 y 4×4. Cerrar la lupa devuelve al mismo encuentro.
+
+El [estudio de Blender](../../docs/design/references/velada-estudio/Monedas.blend) muestra cobre estriado y madera oscura con bronce. El óleo de Bran está incrustado. En Cycles, el material de D lee la sombra guardada en la coordenada U y sigue la veta de la madera. El visor de la mesa calcula ambos acabados en `pigmentos.js`. Cada archivo VEL1 conserva tres mallas en ese orden, contando el disco plano de pintura como tercera. La mesa coloca en él el retrato correspondiente y sólo desplaza la ilustración al levantar la pieza. Así se conservan las facciones al cambiar de cámara y los retratos propios usan el mismo soporte. La malla de detalle ocupa 469 KiB y la ligera 139 KiB. La ranura de bronce de D pertenece al perfil de ambas. [Ver a Bran en la cripta](../../docs/design/references/velada-velas/bran-patina.jpg) · [Ver la ficha en vertical](../../docs/design/references/velada-velas/bran-tallas.png) · [Comparar los perfiles de A y D](../../docs/design/references/velada-velas/bran-perfil.jpg).
+
+Para regenerar las dos densidades de la malla, ejecuta desde la raíz con Blender 4.5.
+
+```bash
+blender -b --factory-startup --python-exit-code 1 -P scripts/blender/estudio/monedas.py
+node --test scripts/test_velada_peanas.cjs
+```
+
+El [giro con bajorrelieve](../../docs/design/references/velada-estudio/Cobre-y-relieve.mp4) y la [lámina anterior](../../docs/design/references/velada-estudio/Cobre-y-relieve.png) quedan como referencia. Para consultar esos seis moldes ocultos en el archivo de Blender, añade `-- --estudio-relieve` al comando. Sólo ese estudio necesita [las cotas](estudio/cotas_peanas.npz). [profundidad_peanas.py](estudio/profundidad_peanas.py) permite recalcularlas con una copia local de [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d). Este paso es opcional.
+
+### Canto del bestiario
+
+En [Tallas junto a Bran](http://127.0.0.1:43218/velada/?ficha=bran&duelo=1&detalle=1&combate=ogro&talla=peanas&huella=1&peanas=bestiario&acabado=completa) pulsa **B** o elige [1 · liso](../../docs/design/references/velada-peanas/ogro-liso.jpg), [2 · paisaje de jefe](../../docs/design/references/velada-peanas/ogro-grabado.jpg), [3 · nombre](../../docs/design/references/velada-peanas/ogro-nombre.jpg), [4 · vida](../../docs/design/references/velada-peanas/ogro-vida.jpg) o [5 · conjunto](../../docs/design/references/velada-peanas/ogro-conjunto.jpg). En el conjunto, la corona o **J** alterna la muestra de [jefe](../../docs/design/references/velada-peanas/ogro-jefe.jpg). El giro y la posición se conservan. Bran mantiene su canto D de bronce y madera. El visor aprovecha el paño en [vertical](../../docs/design/references/velada-peanas/vertical.png) cuando puede ampliar ambas fichas al menos un 10 % y las compara [lado a lado](../../docs/design/references/velada-peanas/horizontal.png) en la Deck.
+
+La lupa permite tocar una división del esmalte para ensayar una herida o una cura. La vida real se toma de la vista de cada puesto. Si es secreta queda el nombre solo. Las criaturas de 1×1 o más usan hasta veinte divisiones. Con más vida, el canal se llena de forma proporcional. Solo los jefes llevan el paisaje, incluso si miden media casilla. Cada rival visible conserva su propio ensayo aunque comparta retrato con otro. [Escalas en mesa](../../docs/design/references/velada-peanas/tamanos.jpg) · [Perfil](../../docs/design/references/velada-peanas/perfil.jpg) · [Detalle](../../docs/design/references/velada-peanas/canal.jpg).
+
+[Bestiario.blend](../../docs/design/references/velada-estudio/Bestiario.blend) incluye [el retrato del ogro](../../docs/design/references/velada-peanas/ogro-taller.png), el paisaje y tres placas intercambiables. Cambia la propiedad **Jefe** de **Moneda de bestiario** para probar el grabado en vista de materiales. Para cambiar el esmalte, activa en el esquema solo una placa en el visor y en el render. El [script de Blender](estudio/bestiario.py) exporta cinco mallas por calidad. La mesa dibuja el cuerpo de radio 0,43, el óleo plano y como máximo una de las placas. El diámetro y el espesor conservan la misma proporción desde ½ hasta 4×4.
+
+[La sierra](estudio/sierra.svg) da una vuelta completa a la madera. En el archivo VEL1, U guarda la oclusión del perfil y V recorre el intervalo de 0 a 0,25. La unión trasera comparte posición y normal. El material WebGL reconstruye la altura con la coordenada Z de la pieza. En Blender, la segunda capa de UV permite editar el paisaje independientemente de la veta.
+
+Las texturas vienen preparadas. Si se modifica el paisaje, regenera el WebP con librsvg y FFmpeg. Si se modifica el rotulado, regenera las tres muestras de Blender con [esmalte.cjs](estudio/esmalte.cjs) y Chromium de Playwright. El juego pinta sus propias placas en vivo. Después exporta con Blender 4.5 y comprueba la mesa con el servidor en marcha.
+
+```bash
+rsvg-convert scripts/blender/estudio/sierra.svg | ffmpeg -y -v error -i - -c:v libwebp -lossless 1 services/patio-de-ceniza/relieve/estudio/sierra.webp
+node scripts/blender/estudio/esmalte.cjs
+blender -b --factory-startup --python-exit-code 1 -P scripts/blender/estudio/bestiario.py
+node --test scripts/test_velada_peanas.cjs
+```
+
+### Fuego de la cripta
+
+[Farol y antorcha](../../docs/design/references/velada-estudio/Luces%20de%20Bran.blend) · [Brasero](../../docs/design/references/velada-estudio/Brasero.blend) · [Encendido en el tablero](../../docs/design/references/velada-velas/lumbre.mp4)
+
+```bash
+blender -b --factory-startup --python-exit-code 1 -P scripts/blender/estudio/luces_mesa.py
+blender -b --factory-startup --python-exit-code 1 -P scripts/blender/estudio/brasero.py
+```
+
+Para ver las piezas en Blender usa la vista renderizada. [Los materiales de taller](estudio/acabados_taller.py) reproducen la fibra del mango, la tela chamuscada y el desgaste del hierro y del bronce. El farol se guarda apagado para poder examinar la mecha a través del cristal. El fuego se anima en la mesa.
+
+[forja_lumbre.py](estudio/forja_lumbre.py) guarda en las coordenadas UV del hierro y del latón la sombra de contacto y el desgaste. En el vidrio, la estopa y la leña se conservan las coordenadas de superficie. El orden de exportación importa para la animación.
+
+- `luces.bin` contiene soporte, farol con mecha y cera, vidrio, mango y estopa. El asa es el origen del farol. La llama se apoya en la mecha y lo acompaña al balancearse.
+- `brasero.bin` contiene cuenco, cama de brasas y leña. Cada columna de fuego nace en una posición de esa cama. Si cambia la altura de los troncos, revisar también `boca` y `hogares` en [velas.js](../../services/patio-de-ceniza/relieve/velas.js).
+
+Los archivos de Blender sirven para editar el modelo. El vidrio, la luz y las llamas se ven en el navegador. Los scripts de la antigua simulación de 64 fotogramas se conservan como referencia.
+
+### Peanas de héroes y enemigos
+
+En [Tallas → Peanas con Alas y Fauce](http://127.0.0.1:43218/velada/?talla=peanas&peanas=alas) elige una ficha de la mesa, inclina el retrato y acerca la cámara con la rueda o con dos dedos. **Voltear** (`V`) muestra el reverso. En las fichas de ½, **Ver con gemas** y **Ver sin gemas** (`B`) alternan los engastes sin cambiar el ángulo ni la ampliación. La elección también se ve al cerrar Tallas y sólo dura en esa pestaña hasta recargar. Usa `&peanas=gemas` para empezar con las piedras montadas o `&peanas=anterior` para comparar el aro original con la talla sin gemas.
+
+**Tamaños** muestra el mismo retrato en cinco peanas. También se puede entrar directamente con [el ogro en 1×1](http://127.0.0.1:43218/velada/?ficha=bran&duelo=1&detalle=1&combate=ogro&talla=peanas&huella=1) o [el muestrario en 4×4](http://127.0.0.1:43218/velada/?talla=peanas&huella=4). Usa `huella=0.5`, `1`, `2`, `3` o `4` junto a `talla=peanas`. Al cambiar el tamaño se mantienen el giro y la ampliación. **Fichas** vuelve a las piezas visibles. El muestrario nunca mueve ni redimensiona al actor de la partida.
+
+En la cara frontal de las figuras grandes, arrastra las escamas o pulsa **Mayús + ←/→** para girar sólo la serpiente. El aro tiene 40 posiciones. **Centrar** restaura el giro, la escala y la inclinación. El gesto del borde se desactiva de canto y del revés. En la mesa la serpiente se desplaza un poco al levantar la peana y vuelve a su sitio al soltarla. La preferencia de movimiento reducido desactiva ese movimiento y la inercia en la lupa.
+
+[Escena editable](../../docs/design/references/velada-estudio/Peanas.blend) · [Alas y Fauce en Cycles](../../docs/design/references/velada-estudio/Peanas.png) · [Ouroboros en Cycles](../../docs/design/references/velada-estudio/Ouroboros.png) · [Giro y tamaños en la lupa](../../docs/design/references/velada-estudio/Ouroboros.mp4) · [Generador](estudio/peanas.py)
+
+- [Alas y Fauce](estudio/labra_peanas.py) corresponden a las fichas de ½. Las plumas combinan nervaduras centrales y dos surcos. Los colmillos nacen de una mandíbula continua de cobre. Los engastes opcionales, los reversos y las grapas de selección son piezas independientes.
+- [Ouroboros](estudio/orlas_peanas.py) lleva tres filas de escamas de bronce, un perfil estriado y una cabeza por cada casilla de lado entre 1×1 y 4×4. En Blender, abre la escena **Ouroboros**, selecciona **Aro de la serpiente** y ajusta la propiedad personalizada **Cabezas** entre 1 y 4. Gira ese objeto sobre Z para mover la orla con el retrato fijo. El navegador reconstruye el torno a partir de un cuadrante y la trenza a partir de un octavo. Comparte las mallas entre criaturas y conserva el radio de contacto de 0,43 en [las embestidas](../../services/patio-de-ceniza/relieve/asiento-duelo.js).
+
+El material 222 recibe el retrato. Los metales usan los índices 211–221 y 223–233. En la capa UV «Luz de la talla», U es la oclusión precalculada. V mide el avance de las incisiones en las plumas (por encima de 0,53) o la posición en el bisel de los colmillos (por debajo de 0,46). El resto del metal conserva 0,5. El material atenúa el rayado al alejar la cámara. Fluido y Ahorro usan `peanas-ligeras.bin` sin reversos. La lupa carga `peanas.bin` con los dos sellos. Si falla la carga, queda el aro anterior.
+
+Regenera sólo estas piezas con Blender 4.5 desde la raíz del proyecto. El generador reescribe el archivo de estudio y los dos moldes. Guarda antes en otro archivo las ediciones manuales que quieras conservar.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python scripts/blender/estudio/peanas.py
+node --test scripts/test_velada_peanas.cjs
+```
+
+La prueba verifica el contorno en 64 direcciones, el cierre de la malla, los retratos, las dos resoluciones y la ausencia de descargas repetidas. Para probar también el cambio de cuño y el tacto simulado con Chromium, define `VELADA_URL` con el origen de una mesa de prueba ya iniciada, por ejemplo `http://127.0.0.1:43241`, y vuelve a ejecutar la prueba con Playwright disponible.
+
 ### Regenerar las tallas
 
 Se pueden editar el [fresno B4](../../docs/design/references/velada-estudio/Fresno%20B4.blend), la [poción](../../docs/design/references/velada-estudio/Poci%C3%B3n%20de%20Bran.blend), el [vendaje](../../docs/design/references/velada-estudio/Vendaje%20de%20Bran.blend), el [pergamino](../../docs/design/references/velada-estudio/Pergamino%20de%20Bran.blend) y los [cuatro talentos](../../docs/design/references/velada-estudio/Talentos%20de%20Bran.blend). Conserva una copia si los retocas a mano. Los generadores de Blender 4.5 vuelven a escribir las escenas y sus mallas binarias. [Láminas, referencias y textos de generación](../../docs/design/references/velada-estudio/pigmentos.md).
@@ -58,6 +136,24 @@ blender -b --factory-startup --python-exit-code 1 --python scripts/blender/estud
 ## Tablero D
 
 La [mesa de juego](../../docs/design/references/velada-losas/mesa-d.png) lleva la pizarra de B, el marco de C y las cajas curvas de D. [Abrir el servidor de prueba](abrir_tablero.pyw) · [Ver una partida de prueba](../../docs/design/references/velada-losas/Tablero-D.mp4) · [Comparar C y D](http://127.0.0.1:43236/velada/?mandos=tallados) · [Escenas editables de Partida y Cartografía](../../docs/design/references/velada-losas/Tablero-D.blend) · [Reproducir la talla y las pruebas](tablero/README.md).
+
+### Losetas con relieve
+
+[Generar los cinco tableros](parajes/README.md) y [verlos en el plano habitual de juego](../../docs/design/references/velada-canteras/README.md). La prueba se abre con `?tablero=ruinas&muestra=relieve`.
+
+### Dragón de Velada
+
+[Abrir el comparador](http://127.0.0.1:43218/velada/?centro=dragon&muestra=dragon) con Velada en marcha. Se alterna con **B** o con un toque en la letra junto a Partida. Para observar el dibujo entero en la mesa inicial, mueve el duende de D2 a E1. Cambiar de acabado conserva la posición de las fichas y la cámara.
+
+La talla vive en el [material de las losas](../../services/patio-de-ceniza/relieve/dragon.js). Reutiliza la malla de Blender y el canal de textura de la rosa. [El estudio del dragón](../../docs/design/references/velada-dragon/viento.png) es una ilustración original generada con ImageGen. [Las tres esquinas](losas/dragon-esquinas.svg) son trazados propios. [El generador](losas/dragon.cjs) convierte ambos en un atlas WebP sin pérdida. La mitad izquierda codifica sombra, altura y latón. La derecha almacena la normal y el pulido. Las cuatro esquinas reflejan también las normales. Al cambiar las dimensiones, el tablero busca la orientación más cercana a la original que libre el ojo, la ceja y el hocico de las juntas.
+
+El juego ya incluye el atlas. Para regenerarlo desde la raíz se necesitan Node, FFmpeg, `rsvg-convert` y `cwebp`. Para probar el navegador, inicia Velada y deja Playwright disponible en el proyecto o indica su ruta en `PLAYWRIGHT_MODULE`.
+
+```bash
+node scripts/blender/losas/dragon.cjs
+node --test scripts/test_velada_dragon.cjs
+VELADA_URL=http://127.0.0.1:43218 node --test --test-concurrency=1 scripts/test_velada_centro.cjs scripts/test_velada_dragon.cjs
+```
 
 ## Cofre B1 tallado
 

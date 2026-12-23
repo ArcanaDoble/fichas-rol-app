@@ -44,6 +44,9 @@ def view(room, gm, seat="bran", native_map=False):
             import ensayo_furia
             result["cantera"] = ensayo_furia.vista(room)
         result["utiles"] = utiles_canvas.proyectar(room, gm, seat)
+        if gm and room.get("cantera", {}).get("velas"):
+            import noche_de_velas
+            noche_de_velas.velar(room, result)
         if room.get("pruebaBotin"):
             import ensayo_botin
             ensayo_botin.proyectar(room, result, gm)

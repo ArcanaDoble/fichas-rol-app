@@ -46,13 +46,17 @@ const relieveDeZonas = (() => {
     airInterval = 50;
   function breeze(economico, software) {
     lastBreeze = performance.now();
+    // La lectura se hace dentro del fotograma. Dejar 3 ms de margen evita
+    // perder el segundo refresco de 60 Hz al dibujar la llama (el tercero en ahorro).
     airInterval = software
       ? 148
-      : economico
-        ? 84
-        : clouds.size || water || river || lake
-          ? 47
-          : 78;
+      : globalThis.velasDeMesa?.llamarada
+        ? (economico ? 47 : 30)
+        : economico
+          ? 84
+          : clouds.size || water || river || lake
+            ? 47
+            : 78;
     return reduced.matches ? 0 : lastBreeze * 0.001;
   }
   const steps = new Map(),
@@ -389,6 +393,7 @@ const relieveDeZonas = (() => {
       return n;
     }
     compassVisibility = 1;
+    const radius = globalThis.centroDeMesa?.radio?.(reticula()) ?? 0.783;
     for (let k = 0; k < stride * stride; k++) {
       const tile = cells.get(k),
         rim = front.has(k),
@@ -409,7 +414,7 @@ const relieveDeZonas = (() => {
           0,
           Math.abs(Math.floor(k / stride) + 0.5 - reticula().rows * 0.5) - 0.5
         );
-        if (x * x + y * y < 0.783 * 0.783)
+        if (x * x + y * y < radius * radius)
           compassVisibility = Math.min(
             compassVisibility,
             Math.max(0, 1 - progress / 196)
@@ -556,7 +561,8 @@ const relieveDeZonas = (() => {
   }
   function contact(items) {
     wetBasin();
-    if (!water && !river && !lake && !pitch.size && !spikes.size) return;
+    const tallas = !!globalThis.centroDeMesa?.montar && !!canteria?.rose;
+    if (!tallas && !water && !river && !lake && !pitch.size && !spikes.size) return;
     nextContacts.fill(0);
     for (const k of connected) nextContacts[k * 4 + 3] = 128;
     // Medir la base real en su vuelo. Sólo ceden las piedras y juncos que
@@ -579,7 +585,7 @@ const relieveDeZonas = (() => {
           i++
         ) {
           const k = surface(i, j);
-          if (cells.get(k)?.kind !== 1 && !spikes.has(k) && !pitch.has(k))
+          if (!tallas && cells.get(k)?.kind !== 1 && !spikes.has(k) && !pitch.has(k))
             continue;
           const dx = p.x - i - 0.5,
             dy = p.y - j - 0.5;
@@ -650,6 +656,7 @@ const relieveDeZonas = (() => {
       previous?.props !== scene?.props ||
       previous?.focus !== focus ||
       previous?.test !== muestrario.test ||
+      previous?.trazo !== globalThis.centroDeMesa?.trazo ||
       previous?.ill !== cartografiaDirigida.ilustrado ||
       previous?.grab !== grab ||
       trace ||
@@ -693,6 +700,7 @@ const relieveDeZonas = (() => {
         focus,
         grab,
         test: muestrario.test,
+        trazo: globalThis.centroDeMesa?.trazo,
         ill: cartografiaDirigida.ilustrado,
       };
     }
@@ -2035,7 +2043,7 @@ const relieveDeZonas = (() => {
     }
   }
   function onCamera(c, outside) {
-    if (fuegoDeMesa.animated(c, outside)) return true;
+    if (globalThis.velasDeMesa?.arde || fuegoDeMesa.animated(c, outside)) return true;
     const r = { x: 0, y: 0, z: 0.27, w: 0.51, h: 0.51, d: 0.47 };
     for (const keys of [swells, clouds, pitch]) {
       for (const k of keys) {
@@ -2054,6 +2062,7 @@ const relieveDeZonas = (() => {
     get takesAir() {
       return (
         (clouds.size ||
+          globalThis.velasDeMesa?.arde ||
           fuegoDeMesa.fires ||
           water ||
           river ||

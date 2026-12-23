@@ -4,6 +4,8 @@ import math
 import re
 import secrets
 
+import coleccion_mesa
+from bestiario_mesa import boss_inlay
 from cartografia_mesa import (SCENE_OPS, TableError, blocked_edges, check_travel, checked_cell, checked_pose, duelists, edit_scene, effective_fog,
                               extent, fits_terrain, get_scene, integer, new_scene, pose_cell, project_scene, require, use_door, visible_actor, wall_cells)
 from material_mesa import (captured_dice, checked_cast_key, checked_die_pose, change_material, change_treasure, covered, mounting, prepare_material,
@@ -223,6 +225,7 @@ def make_roll(room, actor, sides, label, critical=False, capture=(None, None, No
 def lend_die(room, a, pool, cmd, scene):
     key = cmd.get("specimen")
     match = re.fullmatch(r"(accion|arma|critico|mesa)/d([1-9][0-9]?)", key) if isinstance(key, str) else None
+    match = match or coleccion_mesa.clave(key)
     require(a["kind"] == "hero" and match and int(match[2]) in SIDES, "Elige un dado del estuche para tu puesto.")
     sides = int(match[2])
     value = integer(cmd.get("value"), 1, sides)
@@ -238,13 +241,14 @@ def lend_die(room, a, pool, cmd, scene):
         point = reserve_position(cmd)
         require(point is not None, "Deja el dado sobre la reserva.")
         location = {"position": point}
-    finish = {"arma": "steel", "critico": "critical"}.get(match[1]) or {
+    finish = {"arma": "steel", "critico": "critical", **{k: k for k in coleccion_mesa.PIEDRAS}}.get(match[1]) or {
         4: "rust", 6: "ivory", 8: "jade", 10: "amber", 12: "lapis", 20: "obsidian"
     }[sides]
     roll = make_roll(room, a, sides, "Reserva personal", capture=(value, pose, None, checked_cast_key(cmd)))
     roll.update(finish=finish, bankKey=key)
     pool.append(dict(sides=sides, value=value, use=target, target=None, rollId=roll["id"],
-                     bankKey=key, finish=finish, placement=cmd.get("event"), **location))
+                     bankKey=key, finish=finish, placement=cmd.get("event"),
+                     **({"prestado": True} if cmd.get("prestado") is True else {}), **location))
 
 
 def play_handful(room, actor, pool, cmd, scene, gm):
@@ -395,6 +399,10 @@ def projection(room, gm, seat="bran", native_map=False):
             actors.append(dict(a, defeated=a["hp"] <= 0))
         else:
             actors.append({**{k: a[k] for k in publicly_known}, "defeated": a["hp"] <= 0})
+        # El paisaje es visible en el canto sólo si la propia ficha es visible.
+        # El puesto ajeno no recibe la plantilla, el rol ni la cifra de vida.
+        if a["kind"] == "enemy" and a.get("boss", boss_inlay(a.get("source") or {})):
+            actors[-1]["boss"] = True
         actors[-1]["duelos"] = [key for key in duelists(room, a, edges) if key in ids]
         if gm:
             actors[-1]["canUndoMove"] = a["id"] in room.get("lastMoves", {})
@@ -455,6 +463,7 @@ def projection(room, gm, seat="bran", native_map=False):
         "material": visible_material(room, fog) if gm or seat == "bran" else None,
         "loot": visible_treasure(room, fog, shared_only=not gm and seat != "bran"),
         "log": log[-40:],
+        "coleccion": coleccion_mesa.proyectar(room, gm, seat),
     }
 
 
@@ -498,6 +507,9 @@ def _apply(room, cmd, gm, catalog, owner="bran"):
         fits(room, None, x, y, size, hidden)
         n = room["counters"].get(source["id"], 0) + 1
         a = new_actor(source, x, y, size, hidden, n)
+        if "boss" in cmd:
+            require(type(cmd["boss"]) is bool, "Indica si el enemigo lleva el grabado de jefe.")
+            a["boss"] = cmd["boss"]
         a["participating"] = cmd.get("participating", True)
         require(type(a["participating"]) is bool, "Indica si participa en combate.")
         room["counters"][source["id"]] = n
@@ -510,6 +522,14 @@ def _apply(room, cmd, gm, catalog, owner="bran"):
     a = find(room, cmd.get("actor", owner), gm)
     require(gm or a["id"] == owner, "Esa ficha corresponde a otro puesto.")
     pool = room["pool"] if a["id"] == "bran" else room.get("playerPools", {}).get(a["id"], [])
+    if op in ("lend", "handful"):
+        # Quién presta lo decide el servidor, no el mensaje.
+        coleccion_mesa.permiso(room, a, pool, cmd, gm)
+        cmd = {**cmd, "prestado": gm, **({"dice": [{**e, "prestado": gm} if isinstance(e, dict) else e for e in cmd["dice"]]}
+                                         if isinstance(cmd.get("dice"), list) else {})}
+    if op == "regalar":
+        require(gm, "Esta acción corresponde al máster.")
+        return coleccion_mesa.regalar(room, a, cmd)
     if op == "loot":
         return change_treasure(room, cmd, gm, () if gm else effective_fog(room, owner),
                                shared_only=not gm and owner != "bran")

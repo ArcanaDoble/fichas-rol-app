@@ -158,7 +158,8 @@ const relieveLosas = (() => {
     }
     return (
       (heights[Math.floor(p.x) + stride * Math.floor(p.y)] * level) / 255 +
-      relieveDeZonas.at(p, footprint)
+      relieveDeZonas.at(p, footprint) +
+      (globalThis.velasDeMesa?.cota(p) ?? 0)
     );
   }
   function contact(p) {

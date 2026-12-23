@@ -126,5 +126,7 @@ const esculturasVelada = (() => {
       t.add(t.mesh(key, model), t.skin(image, () => image), base, basis);
     return true;
   }
-  return { cargar, consultar, plantar, pocion, fresno, redoma, cinto, grabados, disponible, tallar, muestrasCinto, muestrasPocion };
+  // Consultar el estado de una talla sin disparar una descarga sólo por medirla.
+  const cargada = receta => listas.has(receta.modelo);
+  return { cargar, consultar, cargada, plantar, pocion, fresno, redoma, cinto, grabados, disponible, tallar, muestrasCinto, muestrasPocion };
 })();

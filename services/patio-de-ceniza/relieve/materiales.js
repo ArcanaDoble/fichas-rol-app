@@ -49,12 +49,17 @@ function crearTallerDeRelieve(
     );
   const lean = software || portable;
   const program = gl.createProgram();
+  const defines = [
+    lean ? '#define SOFTWARE' : '',
+    cunosDeMesa.estampas ? '#define CUNOS_LISOS' : '',
+    cunosDeMesa.bestiario ? '#define BESTIARIO' : '',
+  ].filter(Boolean).join('\n');
   function shader(kind, source) {
     const s = gl.createShader(kind);
     gl.shaderSource(
       s,
-      lean
-        ? source.replace('#version 300 es', '#version 300 es\n#define SOFTWARE')
+      defines
+        ? source.replace('#version 300 es', '#version 300 es\n' + defines)
         : source
     );
     gl.compileShader(s);
@@ -89,9 +94,11 @@ function crearTallerDeRelieve(
     out vec3 local;
     out vec3 N;
     out vec2 uv;
+    out float contact;
     out vec4 moon;
     flat out vec4 relief;
     flat out vec4 layer;
+    ${globalThis.velasDeMesa?.shader.vertexDecl ?? ''}
     flat out int kind;
     #ifdef SOFTWARE
     uniform vec3 alloy;
@@ -103,7 +110,17 @@ function crearTallerDeRelieve(
       kind=int(part+.5);
       // La ilustración completa se desliza bajo el aro sobre un único plano.
       // El margen de sangre cubre la ventana sin estirar rasgos ni extremidades.
-      if(kind==2)uv=.5+(st-.5)*.966-gaze;
+      contact=1.;
+      if(kind==222){
+        // Ventana del troquel. Luz fija en la talla y una única estampa móvil.
+        kind=2;
+        contact=st.x;
+        uv=.5+local.xy*(.966/.776)-gaze;
+      }else if(kind==2)uv=.5+(st-.5)*.966-gaze;
+      #ifdef CUNOS_LISOS
+      // Retrato rígido. Al sostener la pieza se desplaza el óleo entero bajo el labio.
+      if(kind==236)uv=.5+local.xy/.84-clamp(gaze,vec2(-.009),vec2(.009));
+      #endif
       if(kind==59||kind==60)uv=step(vec2(1.),st);
       if(kind==75){
         // Ascuas en diez poses breves. En reposo se recogen en el hogar.
@@ -128,6 +145,7 @@ function crearTallerDeRelieve(
       moon=vec4(0.);
       relief=vec4(0.);
       layer=vec4(0.);
+      ${globalThis.velasDeMesa?.shader.vertexCero ?? ''}
       if(liftTiles<0.){
         int sampleId=int(-liftTiles);
         float type=sampleId==5||sampleId==11?1.:sampleId==12?5.:sampleId>=6?0.:float(sampleId);
@@ -185,12 +203,15 @@ function crearTallerDeRelieve(
           if(kind==16&&relief.y==2.)local.z+=.242*p;
           if(kind==16&&relief.y==3.)local.z+=(.065+layer.r/255.)*p;
         }
+        ${roomView ? (globalThis.centroDeMesa?.shader.vertex ?? '') : ''}
         local.z+=cell.r*liftTiles;
+        ${globalThis.velasDeMesa?.shader.vertex ?? ''}
         vec3 data=floor(cell.gba*255.+.5);
         float side=max(1.,mod(data.z,32.));
         moon=vec4((fract(point.xy)+data.xy)/side-.5,cell.r,step(32.,data.z));
       }
       world=basis*local+offset;
+      ${globalThis.velasDeMesa?.shader.vertexMundo ?? ''}
       if(casting){
         // El mapa de profundidad sólo precisa la posición y la máscara
         // de recorte. Ningún brillo participa en la silueta de la sombra.
@@ -258,9 +279,11 @@ function crearTallerDeRelieve(
     in vec3 local;
     in vec3 N;
     in vec2 uv;
+    in float contact;
     in vec4 moon;
     flat in vec4 relief;
     flat in vec4 layer;
+    ${globalThis.velasDeMesa?.shader.fragDecl ?? ''}
     flat in int kind;
     #ifdef SOFTWARE
     in vec3 filt;
@@ -352,6 +375,7 @@ function crearTallerDeRelieve(
       vec3 surface=base*(1.-.12*inside*phase)+tint*.135*halo*phase;
       return mix(surface,moonlight,phase*band*mix(.7,.93,glint));
     }
+    ${roomView ? (globalThis.centroDeMesa?.shader.funciones ?? '') : ''}
     // El reflejo de dos ventanas largas y una banda de luz en la pared de enfrente.
     // Paleta de la fundición, en el mismo orden que el perfil de Blender.
     vec3 inlayStock(int m){
@@ -402,7 +426,7 @@ function crearTallerDeRelieve(
       vec3 milkGlass=vec3(1.,.854,.61);
       return tone<.555?mix(amber,milkGlass,tone/.555):mix(milkGlass,vec3(.572,.747,1.),(tone-.555)/.445);
     }
-    vec3 byLantern(vec3 col,vec3 p,vec3 n,vec3 sight,float shade,float shine,float micro){
+    ${globalThis.velasDeMesa ? globalThis.velasDeMesa.shader.luz : `vec3 byLantern(vec3 col,vec3 p,vec3 n,vec3 sight,float shade,float shine,float micro){
       float dusk=hour.x,night=hour.y;
       float ink= smoothstep(.49,.94,dot(col,vec3(.27,.62,.11)));
       float art=kind<=2||kind==35||kind==16?.78:kind==8||kind==37?.47:kind==19||kind==13?.34:0.;
@@ -455,6 +479,7 @@ function crearTallerDeRelieve(
       }
       return col;
     }
+    `}
     // Vidrio lechoso, opalina y un pequeño cielo tallado por dentro.
     vec3 opaline(vec3 localPoint,vec3 n,vec3 sight,vec3 env,float micro){
       vec3 p=normalize(localPoint-vec3(0.,0.,.609));
@@ -522,6 +547,22 @@ function crearTallerDeRelieve(
       for(int i=0;i<12;i++)s+=texture(shadows,vec3(spot+spread*taps[i],z));
       return s/14.;
     }
+    ${labraDePeanas}
+    vec3 contactoBrea(vec3 col,vec2 tablePoint){
+      // Únicamente el canto en contacto con la brea. La cara ilustrada
+      // conserva siempre su color y al alzar la moneda el barniz se retira.
+      if(oilRim>0. && local.z<.12 && all(greaterThanEqual(tablePoint,vec2(0.))) && all(lessThan(tablePoint,tableSpan))){
+        int flags=int(texelFetch(tileLevels,ivec2(floor(tablePoint))+ivec2(0,${ladoMaximo}),0).a*255.+.5);
+        if((flags&64)!=0){
+          float wet=stoneNoise(vec3(local.xy*18.,.85));
+          float oil=local.z-(.035+.058*wet+.007*sin(dot(local.xy,vec2(47.,31.))+.84*driftTime))*oilRim;
+          float lip=1.-smoothstep(.0,.004,abs(oil+.005));
+          vec3 varnish=vec3(.014,.009,.006)+.23*col+vec3(.235,.191,.147)*lip*(.29+wet);
+          col=mix(col,varnish,1.-smoothstep(.0,.005,oil));
+        }
+      }
+      return col;
+    }
     ${acabadoDeArqueta}
     ${roomView ? relieveDeZonas.shader : ''}
     void main() {
@@ -532,6 +573,11 @@ function crearTallerDeRelieve(
       bool cutout=(kind>=8&&kind<=17)||(kind>=46&&kind<=48)||(kind>=181&&kind<=183);
       if(casting&&!cutout){pixel=vec4(0.);return;}
       vec2 stockUV=joinery?1.-abs(fract(uv*.5)*2.-1.):uv;
+      #ifdef BESTIARIO
+      // Desenvolver el canto por la unión trasera. El grabado y el nogal
+      // comparten pasada, mipmaps y la misma superficie incluso en la lupa.
+      if(kind==235&&uv.y<.3)stockUV=vec2(4.*uv.y,(.084-local.z)/.065);
+      #endif
       vec4 lacquer=texture(skin,stockUV,-.64);
       float strata=lacquer.a;
       if(carved||joinery)lacquer.a=1.;
@@ -567,11 +613,32 @@ function crearTallerDeRelieve(
       vec3 right=across;
       vec3 L=hall?normalize(vec3(-sunSlope,1.)):normalize(-.51*right-.43*cross(up,right)+up);
       vec3 n=normalize(N);
+      ${globalThis.velasDeMesa?.shader.solidos ?? ''}
+      if((kind>=211&&kind<=221)||(kind>=223&&kind<=233)||(kind>=237&&kind<=239)){
+        vec3 coin=acunar(n,L);
+        #ifdef CUNOS_LISOS
+          if(alloy.b>.95&&kind>=237)coin+=vec3(.17,.115,.077)*smoothstep(.093,.108,local.z)*uv.x;
+        #endif
+        pixel=vec4(contactoBrea(coin,tablePoint),hall?opacity:1.);
+        return;
+      }
+      #ifdef CUNOS_LISOS
+      if((kind>=234&&kind<=236)
+        #ifdef BESTIARIO
+          ||kind==255
+        #endif
+      ){
+        pixel=vec4(contactoBrea(cameo(n,L,lacquer.rgb),tablePoint),hall?opacity:1.);
+        return;
+      }
+      #endif
       vec3 t=kind>=8?lacquer.rgb:texture(skin,uv,-1.15).rgb;
+      if(kind==2)t*=contact;
       int metalId=int(uv.x*10.);
       if(engaged&&metalId==5)metalId=14;
       if(joinery&&kind==45)t=inlayStock(metalId);
       float leaf=0.,filigree=0.,alloyRose=0.;
+      ${roomView && globalThis.centroDeMesa?.shader.canto ? `if(carved&&kind==12){${globalThis.centroDeMesa.shader.canto}}` : ''}
       if(hall && kind==11) {
         ${roomView ? 'if(!carved&&rocks.x>0.)t=serpentine(t);' : ''}
         // La junta se desplaza al ensayar otra medida. El grabado sigue
@@ -579,7 +646,7 @@ function crearTallerDeRelieve(
         vec2 baseXY=carved?local.xy*vec2(basis[0].x,basis[1].y):local.xy;
         vec2 corner=min(baseXY,tableSpan-baseXY);
         vec2 centre=baseXY-tableSpan*.5;
-        if(rocks.w>0.&&max(abs(centre.x),abs(centre.y))<.808){
+        ${globalThis.centroDeMesa && roomView ? `if(carved){${globalThis.centroDeMesa.shader.dibujo}}\n` : ''}if(${globalThis.centroDeMesa && roomView ? 'false&&' : ''}rocks.w>0.&&max(abs(centre.x),abs(centre.y))<.808){
           if(carved) {
             // Dos pases en un solo atlas del troquel de Blender. En las
             // juntas se conserva la normal del canto, no la del grabado.
@@ -603,7 +670,7 @@ function crearTallerDeRelieve(
             t=mix(t,seal.rgb,filigree);
           }
         }
-        if(max(corner.x,corner.y)<.75){
+        if(${globalThis.centroDeMesa && roomView ? 'false&&' : ''}max(corner.x,corner.y)<.75){
           vec4 sprig=texture(mineral,corner/vec2(1.5,.75),-.26);
           leaf=sprig.a;
           filigree=max(filigree,leaf);
@@ -621,6 +688,7 @@ function crearTallerDeRelieve(
         t=mix(t,lines.rgb,lines.a);
       }
       ${pigmentosVelada}
+      ${globalThis.velasDeMesa?.shader.pigmento ?? ''}
       ${roomView ? 'if(kind>=51 || (relief.x>0.&&(kind==8||kind==11||kind==12))){if(landscape(t,n,L))return;}' : 'if(kind>=80){float shine; pixel=vec4(noble(n,L,normalize(eye),shine),1.);return;}'}
       // La veta se corta en el propio sólido, antes de trazar los signos.
       // La misma muestra cruza cara, cuarto de vuelta y cara vecina sin costura.
@@ -663,6 +731,7 @@ function crearTallerDeRelieve(
         vec4 field=texture(fire,tablePoint/tableSpan);
         col+=lampTint(field.a)*field.r*(.43+.93*hour.y+.31*hour.x)*(.17+.85*col);
       }
+      ${globalThis.velasDeMesa?.shader.ligera ?? ''}
       if(kind==39)col=opaline(local,normalize(N),eye,vec3(.26),0.);
       if(kind==41)col=mix(vec3(.99,.31,.05),vec3(1.,.93,.48),max(0.,dot(normalize(N),eye)));
       if(moon.z>0.&&(kind==8||kind==11))col=eclipse(col,t,eye,0.);
@@ -838,6 +907,7 @@ function crearTallerDeRelieve(
           shine=mix(shine,shine.ggg,.04);
           metal=mix(metal,shine,gold);
           col=mix(col,metal*ao,filigree);
+          ${roomView ? (globalThis.centroDeMesa?.shader.acabado ?? '') : ''}
         }
       } else if (kind==11) {
         // Textura de las losas sin luz de cámara horneada.
@@ -982,6 +1052,7 @@ function crearTallerDeRelieve(
         }
       }
       #endif
+      ${globalThis.velasDeMesa?.shader.emision ?? ''}
       // La selección calienta los cantos del dado sin blanquear las
       // cifras. El nombre bordado conserva contraste en la cara en sombra.
       if(signal>0.){
@@ -992,18 +1063,7 @@ function crearTallerDeRelieve(
         }else if(kind==8)col=mix(col,t*1.14,.49*signal);
         else if(kind==3||kind==5)col+=vec3(.24,.062,.025)*signal;
       }
-      // Únicamente el canto en contacto con la brea. La cara ilustrada
-      // conserva siempre su color y al alzar la moneda el barniz se retira.
-      if(oilRim>0. && local.z<.12 && all(greaterThanEqual(tablePoint,vec2(0.))) && all(lessThan(tablePoint,tableSpan))){
-        int flags=int(texelFetch(tileLevels,ivec2(floor(tablePoint))+ivec2(0,${ladoMaximo}),0).a*255.+.5);
-        if((flags&64)!=0){
-          float wet=stoneNoise(vec3(local.xy*18.,.85));
-          float oil=local.z-(.035+.058*wet+.007*sin(dot(local.xy,vec2(47.,31.))+.84*driftTime))*oilRim;
-          float lip=1.-smoothstep(.0,.004,abs(oil+.005));
-          vec3 varnish=vec3(.014,.009,.006)+.23*col+vec3(.235,.191,.147)*lip*(.29+wet);
-          col=mix(col,varnish,1.-smoothstep(.0,.005,oil));
-        }
-      }
+      col=contactoBrea(col,tablePoint);
       if(kind==15){
         float fade=smoothstep(42.,122.,length(world));
         col=mix(col,vec3(.041,.032,.029),fade);
@@ -1051,6 +1111,8 @@ function crearTallerDeRelieve(
       'convergence',
       'blockers',
       'economical',
+      ...(globalThis.velasDeMesa?.nombres ?? []),
+      ...(globalThis.centroDeMesa?.nombres ?? []),
     ].map((n) => [n, gl.getUniformLocation(program, n)])
   );
   if (compararAcabado)
@@ -1239,7 +1301,9 @@ function crearTallerDeRelieve(
     if (film.width < w) film.width = 2 ** Math.ceil(Math.log2(w));
     if (film.height < h) film.height = 2 ** Math.ceil(Math.log2(h));
     gl.viewport(0, 0, w, h);
-    gl.scissor(0, 0, w, h);
+    // Al reducir esta vista, drawImage interpola también los texeles limítrofes
+    // del lienzo compartido. Borrar un margen evita restos del modelo anterior.
+    gl.scissor(0, 0, w + 4, h + 4);
     gl.enable(gl.SCISSOR_TEST);
     if (!keep) gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.bindVertexArray(model.vao);
@@ -1714,13 +1778,27 @@ function crearTallerDeRelieve(
     );
     const texture = skin(portrait, () => portrait);
     const alloy = role === 'hero' ? [0.88, 0.714, 0.465] : [0.79, 0.49, 0.39];
-    const front = faceRelief();
-    const annulus = bezel();
-    expose(annulus, texture, dims, eye, alloy, half, half, res, res);
-    // El retrato y el marco se escriben en el mismo búfer de profundidad.
+    const cast = cunosDeMesa.model(mesh, role, !preview, marks, preview?.cells, !!preview, portrait, preview?.piece);
+    if (cast?.painting && marks & pawnMark.selected) alloy[2] = 1;
+    const inner = cunosDeMesa.inset(cast, dims);
     gl.uniform2fv(u.gaze, parallax(dims, face.sostenida));
-    gl.bindVertexArray(front.vao);
-    gl.drawArrays(gl.TRIANGLES, 0, front.count);
+    const edge = cast?.canto ? skin(cast.canto, () => cast.canto) : texture;
+    expose(cast?.rim || bezel(), edge, inner, eye, alloy, half, half, res, res);
+    if (cast) {
+      const ring = cunosDeMesa.twist(dims, preview?.ring);
+      for (const piece of [cast.painting, cast.feet, cast.bands, cast.serpents, cast.seal, cast.clips, ...cast.jewels]) {
+        if (!piece) continue;
+        const mount = piece === cast.feet ? dims
+          : piece === cast.bands || piece === cast.serpents ? ring : inner;
+        expose(piece, texture, mount, eye, alloy, half, half, res, res, -50, '', true);
+      }
+      if (cast.plate) expose(cast.plate.mesh, cast.plate.texture(skin), inner, eye, alloy, half, half, res, res, -50, '', true);
+      marks &= ~pawnMark.selected;
+    } else {
+      const front = faceRelief();
+      gl.bindVertexArray(front.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, front.count);
+    }
     g.drawImage(
       film,
       0,

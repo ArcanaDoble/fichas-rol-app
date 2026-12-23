@@ -1,10 +1,9 @@
-// El mismo perfil que se tornea en escena.js marca hasta dónde puede
-// avanzar el atacante. En diagonal toca antes la garra que el aro circular.
+// Perfil exclusivo de la comparativa anterior. Las tallas actuales tienen canto circular.
 const perfilGarra=[[.33,-.176],[.425,-.174],[.465,-.127],[.473,-.094],
   [.562,-.036],[.562,.036],[.473,.094],[.465,.127],[.425,.174],[.33,.176]];
 function cantoEn(b,dir){
   let r=.43; // Radio exterior del bisel, en unidades de la talla.
-  if(b.grande){
+  if(b.grande && Math.round(b.tamano)===1 && typeof cunosDeMesa!=='undefined' && cunosDeMesa.anterior){
     const x=Math.abs(dir.x),y=Math.abs(dir.y);
     const u=(x+y)*Math.SQRT1_2,v=(y-x)*Math.SQRT1_2;
     for(const [a,c] of perfilGarra)r=Math.max(r,a*u+c*v);

@@ -298,6 +298,9 @@ const camaraLibre = (() => {
       brujulaDeMesa.sincronizar();
       cuadernoDelPatio.place(projected);
       farolDeMesa.position((p) => projected(p));
+      globalThis.sitiosDeMesa?.position((p) => projected(p));
+      globalThis.lunaDeDados?.position?.((p) => projected(p));
+      globalThis.velasDeMesa?.colocar((p) => projected(p));
       instrumentosDeCanto.position(projected, hand3d.pick);
       compuertas.position((p) => projected(p), hand3d.pick);
       practicaDoble?.point(projected);
@@ -383,6 +386,9 @@ const camaraLibre = (() => {
     if (cambioDeVista || drag || tween) sendaDeCombate.ocultarOrbita();
     renderer.draw(camera);
     farolDeMesa.position((p) => projected(p));
+    globalThis.sitiosDeMesa?.position((p) => projected(p));
+    globalThis.lunaDeDados?.position?.((p) => projected(p));
+    globalThis.velasDeMesa?.colocar((p) => projected(p));
     instrumentosDeCanto.position(projected, hand3d.pick);
     compuertas.position((p) => projected(p), hand3d.pick);
     practicaDoble?.point(projected);
@@ -793,6 +799,7 @@ const camaraLibre = (() => {
   summary = function () {
     const state = JSON.parse(reporting());
     state.relieve.farol = enabled && group ? farolDeMesa.summary() : null;
+    state.relieve.velas = enabled && group ? globalThis.velasDeMesa?.resumen() : undefined;
     state.relieve.cuaderno = enabled && group ? cuadernoDelPatio.centro : null;
     state.relieve.instrumentos =
       enabled && group ? instrumentosDeCanto.summary() : null;

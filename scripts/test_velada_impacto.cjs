@@ -97,7 +97,7 @@ test('Al golpear se tocan los cantos. Al caer el rival se recupera el centro', (
   const grande = { tamano: 1.04, grande: true };
   const normal = .43 * chico.tamano;
   for (const [objetivo, diagonal, borde] of [
-    [chico, true, normal], [grande, false, .43 * 1.04], [grande, true, .562 * 1.04],
+    [chico, true, normal], [grande, false, .43 * 1.04], [grande, true, .43 * 1.04],
   ]) {
     const dir = diagonal ? { x: Math.SQRT1_2, y: -Math.SQRT1_2 } : { x: 1, y: 0 };
     const origin = { x: -.213, y: .213 };

@@ -95,7 +95,7 @@ const relojeriaDeMesa = (() => {
       return { nombre, centro, largo, escala, corto, distancia };
     }
     const master =
-      direccion.esMaster && !$('regla-tablero').hidden && !miradaDeMesa.vista;
+      !globalThis.velasDeMesa && direccion.esMaster && !$('regla-tablero').hidden && !miradaDeMesa.vista;
     let mapa, zona;
     if (master) {
       const largo = k * largos.mapa;

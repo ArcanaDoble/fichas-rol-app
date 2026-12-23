@@ -66,6 +66,14 @@ def pieces(slots):
     return result
 
 
+def boss_inlay(template):
+    """Distintivo del retrato. No modifica la iniciativa ni la plantilla de combate."""
+    return template.get("boss") is True or any(
+        str(template.get(field, "")).strip().casefold() in ("jefe", "boss")
+        for field in ("role", "category", "categoria")
+    )
+
+
 def refresh():
     DEST.mkdir(parents=True, exist_ok=True)
     monsters, token = [], ""
@@ -81,6 +89,7 @@ def refresh():
             art = portrait(row.get("image") or row.get("imageSource") or row.get("headerImage"))
             monsters.append({"id": key, "name": row.get("name") or key, "art": art,
                              "description": row.get("description") or "", "rarity": row.get("rarity") or "",
+                             **({"boss": True} if boss_inlay(row) else {}),
                              "stats": row.get("stats") or {}, "threat": row.get("threatDie") or "",
                              "order": row.get("sortOrder") or 0, "equipment": pieces(row.get("equipmentSlots")),
                              "abilities": pieces(row.get("abilitySlots"))})

@@ -144,9 +144,9 @@ function crearEscenaPatio(film) {
     }
   }
   function furnitureBounds() {
-    const a = rect(bancoDados.box(), bancoDados.height());
+    const luna = globalThis.lunaDeDados?.activa && globalThis.lunaDeDados.reserva();
     const parts = [
-      a,
+      ...(luna ? [luna] : globalThis.lunaDeDados?.activa ? [] : [rect(bancoDados.box(), bancoDados.height())]),
       { x: -0.32, y: -0.54, w: view.cols + 0.64, h: view.rows + 0.92 },
     ];
     if (frameLayout && document.body.dataset.mostrador !== 'libre') {
@@ -566,6 +566,7 @@ function crearEscenaPatio(film) {
     clasps(cols, rows, rim, height);
   }
   function board(items) {
+    if (cunosDeMesa.bestiario) orfebreria.compararGrandes(items);
     const { cols, rows, tile: s, q } = view,
       { rim, height } = tallerNogal;
     const preview = reglaDeCanto.preview;
@@ -744,6 +745,8 @@ function crearEscenaPatio(film) {
     );
     const paso = guia ? [guia.x, 0, 0, 0, guia.y, 0, 0, 0, 1] : undefined;
     t.add(marble, surface, vec(0, 0, 0), paso, layers);
+    if (art && !preview)
+      globalThis.centroDeMesa?.montar?.(t, surface, cols, rows, view.portrait);
     if (!plano)
       relieveDeZonas.build(
         t,
@@ -760,7 +763,9 @@ function crearEscenaPatio(film) {
       );
     // Las marcas, zonas y gestos se imprimen sobre la misma cuadrícula. La
     // lámina se conserva intacta durante los desplazamientos de peanas.
-    const targets = miradaDeMesa.vista ? [] : peanasDirigidas.destinos();
+    const targets = miradaDeMesa.vista
+      ? []
+      : peanasDirigidas.destinos().concat(globalThis.velasDeMesa?.destinos() ?? []);
     relieveLosas.begin(items, targets, preview);
     const scene = miradaDeMesa.vista || direccion.estado;
     const now = performance.now();
@@ -799,6 +804,36 @@ function crearEscenaPatio(film) {
         tiles: true,
       });
     }
+    // Las losas de piedra no llevan impresa la niebla. Sin esta capa, lo
+    // oculto parece vacío mientras nadie mueve nada.
+    const niebla =
+      !preview && art && !fresh && cartografiaDirigida.niebla && scene?.scene?.fog;
+    if (niebla?.length) {
+      const ajena = !!miradaDeMesa.vista || !direccion.esMaster;
+      const velo = t.surface(
+        'niebla',
+        [floorView.stamp, ajena, JSON.stringify(niebla)].join('/'),
+        cols * s,
+        rows * s,
+        (g) => {
+          g.save();
+          cartografiaDirigida.coordinates(g, s);
+          cartografiaDirigida.niebla(g, niebla, ajena);
+          g.restore();
+          g.restore();
+        },
+        1.4
+      );
+      t.add(
+        t.mesh('marcas/' + cols + '/' + rows + '/' + ill, (poly) =>
+          slabs(poly, (slab) => plane(poly, [slab], 0.001, uv, 16))
+        ),
+        velo,
+        vec(0, 0, 0),
+        undefined,
+        { noShadow: true, tiles: true }
+      );
+    }
     relieveLosas.finish();
     if (!preview) relieveDeZonas.inscriptions(t, items);
     if (typeof escenografiaVelada !== 'undefined')
@@ -810,7 +845,11 @@ function crearEscenaPatio(film) {
       r: { x: 0, y: 0, w: cols, h: rows, z: 0 },
       target: canvas,
     });
-    if (!$('regla-tablero').hidden && !miradaDeMesa.vista) {
+    if (
+      !globalThis.velasDeMesa &&
+      !$('regla-tablero').hidden &&
+      !miradaDeMesa.vista
+    ) {
       if (camaraLibre.activa || canteria?.controls) instrument();
       else t.sobreDecorado(instrument);
       reglaDeCanto.add(t);
@@ -1017,8 +1056,7 @@ function crearEscenaPatio(film) {
         clip: opt.clip,
       });
   }
-  // Cuatro patas de bronce con un engaste de granate. El medallón sigue
-  // siendo redondo, pero las esquinas señalan la huella cuadrada que ocupa.
+  // Sólo la comparativa anterior conserva las cuatro cantoneras de la pieza de 1×1.
   function garras(point, dims, alpha) {
     hardware(t, 'cantoneras-grande', point, poly => {
       for (let i=0; i<4; i++) {
@@ -1048,7 +1086,25 @@ function crearEscenaPatio(film) {
       }
     }, { basis:dims, metal:[.88,.65,.36], alpha });
   }
-  function pawn(item) {
+  // El banderín de turno bordea el retrato al arrimarse a una placa.
+  // Consultar únicamente las piezas que se están dibujando en este puesto.
+  function clearInscription(active, point, size, visible) {
+    if (!cunosDeMesa.bestiario || !visible || active.body.grande || active.preview) return 0;
+    const actors = (miradaDeMesa.vista || direccion.estado)?.actors;
+    let angle = 0;
+    for (const other of visible) {
+      if (!other.pawnFace || !other.portrait || !other.body.grande || other.role !== 'foe' ||
+          other.preview || other.alpha === 0 || !other.key) continue;
+      const actor = actors?.find(a => a.id === other.key);
+      if (!actor || actor.hidden || actor.defeated) continue;
+      const { p, scale } = reglaDeCanto.project(mesa(other.body));
+      const width = other.size * scale;
+      p.z = Math.max(p.z, relieveLosas.at(p, width * .411));
+      angle = Math.max(angle, cunosDeMesa.mastAngle(point, size, p, width, view.lift/view.q));
+    }
+    return angle;
+  }
+  function pawn(item, visible) {
     const { pawnFace: face, portrait, role, size, body, marks, alpha } = item;
     if (!portrait) return;
     const { p: point, scale, blocked } = reglaDeCanto.project(mesa(body)),
@@ -1069,16 +1125,34 @@ function crearEscenaPatio(film) {
       face.sostenida
     );
     if (blocked) metal.splice(0, 3, 1, 0.26, 0.12);
-    if (body.grande) garras(point, dims, alpha);
-    t.add(t.bezel(), tex, point, dims, {
-      metal,
-      alpha,
-      signal: item.key && item.key===estandarteDeAtaque.agresor(direccion.estado) ? 1 : 0,
-      oilRim: clamp(1 - (point.z - surface) * 5, 0, 1),
-    });
-    t.add(t.faceRelief(), tex, point, dims, { metal, gaze, alpha });
-    if (marks) {
-      const print = coinInlay(marks),
+    const cells = cunosDeMesa.footprint(body);
+    const actor = cunosDeMesa.bestiario && role === 'foe' && !item.preview && item.key
+      ? (miradaDeMesa.vista || direccion.estado)?.actors?.find(a => a.id === item.key) : null;
+    const cast = cunosDeMesa.model(t.mesh, role, t.lean, marks, cells, false, portrait, actor);
+    if (cast?.painting && marks & pawnMark.selected) metal[2] = 1;
+    const bezel = cunosDeMesa.inset(cast, dims);
+    const signal = item.key && item.key === estandarteDeAtaque.agresor(direccion.estado) ? 1 : 0;
+    const oilRim = clamp(1 - (point.z - surface) * 5, 0, 1);
+    if (cast?.feet) t.add(cast.feet, tex, point, dims, { metal, alpha, signal, oilRim });
+    else if (cells === 1 && cunosDeMesa.anterior) garras(point, dims, alpha);
+    if (cast?.bands) {
+      const ring = cunosDeMesa.twist(dims, face.giro);
+      t.add(cast.bands, tex, point, ring, { metal, alpha, signal, oilRim });
+      t.add(cast.serpents, tex, point, ring, { metal, alpha, signal, oilRim });
+    }
+    const edge = cast?.canto ? t.skin(cast.canto, () => cast.canto) : tex;
+    t.add(cast?.rim || t.bezel(), edge, point, bezel, { metal, gaze, alpha, signal, oilRim });
+    if (cast?.painting) t.add(cast.painting, tex, point, bezel, { metal, gaze, alpha, signal, oilRim });
+    if (cast?.plate) t.add(cast.plate.mesh, cast.plate.texture(t.skin), point, bezel, { metal, alpha, signal, oilRim });
+    if (!cast) t.add(t.faceRelief(), tex, point, dims, { metal, gaze, alpha });
+    if (cast?.clips) t.add(cast.clips, tex, point, bezel, { metal, alpha });
+    if (cast) {
+      for (const jewel of cast.jewels)
+        t.add(jewel, tex, point, bezel, { metal, alpha, signal, oilRim });
+    }
+    const inlay = cast ? marks & ~pawnMark.selected : marks;
+    if (inlay) {
+      const print = coinInlay(inlay),
         k = (radius * 0.99 * 512) / 498;
       const brass = t.mesh('grapas', (poly) =>
         plane(
@@ -1093,22 +1167,29 @@ function crearEscenaPatio(film) {
         brass,
         t.skin(print, () => print),
         point,
-        dims,
+        bezel,
         { alpha }
       );
     }
-    if (!estandarteDeAtaque.montar(t,item,point,dims) && item.turn) flag(point,dims);
+    if (!estandarteDeAtaque.montar(t,item,point,bezel) && item.turn)
+      flag(point, bezel, !!cast?.painting, cast?.canto && cells,
+        clearInscription(item, point, size * scale, visible));
     if (!item.preview)
       hit({
         type: 'peana',
         key: item.key,
-        point: point.vadd(matrix(vec(0, 0, 0.088), dims)),
+        point: point.vadd(matrix(vec(0, 0, 0.088), bezel)),
         radius: size * 0.43,
         target: canvas,
       });
   }
-  function flag(point, dims) {
-    const at = point.vadd(matrix(vec(0, -0.398, 0.099), dims));
+  function flag(point, dims, slim, size, angle) {
+    const offset = slim
+      ? vec(.412*Math.sin(angle), -.412*Math.cos(angle), .103)
+      : vec(0, -.398, .099);
+    const at = point.vadd(matrix(offset, dims));
+    // Anclar al borde ya escalado. El banderín conserva su tamaño de lectura.
+    if (size > 1) dims = dims.map(v => v / size);
     hardware(
       t,
       'asta',
@@ -1116,7 +1197,12 @@ function crearEscenaPatio(film) {
       (poly) => {
         tube(poly, [vec(0, 0, 0), vec(0, 0, 0.88)], 0.016, 3, 16);
         orb(poly, vec(0, 0, 0.87), 0.036);
-        orb(poly, vec(0, 0, 0.025), 0.046, 3, 1.05);
+        if (slim) {
+          // Un casquillo abraza el labio, dejando el pelo de Bran despejado.
+          const h = [0, .009, .014, .017, .024, .044, .049, .053, .061];
+          const r = [.027, .031, .031, .022, .021, .021, .024, .024, .015];
+          tube(poly, h.map(z => vec(0, 0, z)), i => r[i], 3, 16);
+        } else orb(poly, vec(0, 0, 0.025), 0.046, 3, 1.05);
       },
       { basis: dims }
     );
@@ -1283,9 +1369,11 @@ function crearEscenaPatio(film) {
         ? g.copy
         : g.handle?.querySelector('img');
       if (!img?.naturalWidth) return;
-      const size = g.intent.fields.size || 1;
+      const cells = Number(g.intent.fields.size) || 1;
+      const size = cunosDeMesa.size(cells);
       Object.assign(body, {
         tamano: size,
+        grande: cells >= 1,
         leanX: 0,
         leanY: 0,
         grip: { x: 0, y: 0 },
@@ -1407,6 +1495,7 @@ function crearEscenaPatio(film) {
   }
   function update(items, reserve) {
     t.begin();
+    globalThis.velasDeMesa?.paso();
     const guest = miradaDeMesa.vista;
     acomodoDelBotin.prepare(
       guest || direccion.estado,
@@ -1425,7 +1514,7 @@ function crearEscenaPatio(film) {
     ].join('/');
     const paper = brujulaDeMesa.encuadre();
     shape = {
-      tapa: tableLimits(paper),
+      tapa: tableLimits(paper || globalThis.sitiosDeMesa?.tapa),
       grupo: furnitureBounds(),
       tablero: { x: 0, y: 0, w: view.cols, h: view.rows, z: 0 },
     };
@@ -1456,7 +1545,7 @@ function crearEscenaPatio(film) {
             false
           );
       }
-      for (const token of visible) pawn(token);
+      for (const token of visible) pawn(token, visible);
       t.finish();
       return shape;
     }
@@ -1481,12 +1570,17 @@ function crearEscenaPatio(film) {
         level = 0;
       }
       level = desk;
-      shape.estuche = raised(rect(bancoDados.box(), bancoDados.height()));
-      furniture.chest(stamp);
+      shape.estuche = globalThis.lunaDeDados?.activa
+        ? globalThis.lunaDeDados.reserva()
+        : raised(rect(bancoDados.box(), bancoDados.height()));
+      if (!globalThis.velasDeMesa && !globalThis.lunaDeDados?.activa) furniture.chest(stamp);
+      globalThis.coleccionDeDados?.build(t);
       level = 0;
-      if (typeof cuadernoDelPatio !== 'undefined')
+      globalThis.lunaDeDados?.build?.(t, shape, hit, { die, stamp });
+      if (typeof cuadernoDelPatio !== 'undefined' && !globalThis.velasDeMesa)
         cuadernoDelPatio.build(t, shape, hit);
-      farolDeMesa.build(t, shape, hit);
+      (globalThis.velasDeMesa || farolDeMesa).build(t, shape, hit);
+      globalThis.sitiosDeMesa?.build(t, shape, hit, { pawn, stamp });
     }
     if (!isolated || canteria?.controls) instrumentosDeCanto.build(t, shape);
     for (const item of groundLoot) loot(item);
@@ -1497,8 +1591,8 @@ function crearEscenaPatio(film) {
     if (duelo || dueloFisico.libre) dueloFisico.montar(t, die);
     for (const item of items) {
       if (item.pawnFace && item.body.enMano && item.body.grip) {
-        t.sinMano(() => pawn(item));
-      } else if (item.pawnFace) pawn(item);
+        t.sinMano(() => pawn(item, items));
+      } else if (item.pawnFace) pawn(item, items);
       else if (item.utensilio) utensil(item.utensilio);
       else if (item.slab) {
         const slab = item.slab;

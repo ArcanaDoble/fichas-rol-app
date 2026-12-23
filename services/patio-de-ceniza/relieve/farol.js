@@ -85,6 +85,7 @@ const farolDeMesa = (() => {
         e.metaKey ||
         e.shiftKey ||
         !camaraLibre.volumen ||
+        globalThis.velasDeMesa ||
         $('scene').inert ||
         e.target?.closest?.('input,textarea,select,[contenteditable=true]') ||
         document.querySelector('dialog[open]')
@@ -338,7 +339,8 @@ const farolDeMesa = (() => {
   let lighting = null;
   function build(t, shape, hit) {
     lighting = sample();
-    home = locate(shape);
+    // La luz no cambia aunque la bandeja de dados tape el farol en el móvil.
+    home = globalThis.lunaDeDados?.tapa?.() ? null : locate(shape);
     if (!home) return;
     const { p, k } = home;
     const fixed = spin(-0.17, k),
@@ -387,6 +389,7 @@ const farolDeMesa = (() => {
     build,
     position,
     turn,
+    locate,
     lathe,
     get lighting() {
       return lighting;

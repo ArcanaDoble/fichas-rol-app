@@ -39,6 +39,7 @@ const orfebreria = (() => {
     }
     return layout;
   };
+  const coinSwitch = cunosDeMesa.comparador ? document.createElement('button') : null;
   const channel = document.createElement('button');
   channel.type = 'button';
   channel.id = 'tallas';
@@ -316,6 +317,9 @@ const orfebreria = (() => {
       webgl: camaraLibre.volumen || !!workshop?.active(),
       grados: +input.value,
       losas: canteria?.state,
+      peanas: cunosDeMesa.estado,
+      acabadoPeana: cunosDeMesa.acabado,
+      gemas: cunosDeMesa.gemas,
       cofre: mallaDeCofre?.current?.hasp ? 'B1' : undefined,
       detalle:
         document.querySelector('#pruebas-talla[open] h2')?.textContent || null,
@@ -329,13 +333,56 @@ const orfebreria = (() => {
     tilesOriginal,
     expositor,
     channel,
+    coinSwitch,
+    // La cabecera sólo cambia si se ve una pieza que admite el grabado.
+    // La lupa conserva su comparador independiente para probar tamaños.
+    compararGrandes(items) {
+      const shown = items.some(p => p.pawnFace && p.portrait && p.role === 'foe' &&
+        p.body.grande && p.alpha !== 0 && !p.preview);
+      if (shown === coinSwitch.isConnected) return;
+      channel.toggleAttribute('data-monedas', shown);
+      if (shown) channel.before(coinSwitch);
+      else coinSwitch.remove();
+    },
   };
 })();
 
 const abrirDetalleInicial = (() => {
-  const { channel } = orfebreria;
+  const { channel, coinSwitch } = orfebreria;
+  const trial = cunosDeMesa.prueba;
+  const finishes = {
+    cobre: ['A', 'Cobre'], patina: ['D', 'Pátina'],
+    liso: ['1', 'Liso'], sierra: ['2', 'Paisaje'], nombre: ['3', 'Nombre'],
+    vida: ['4', 'Vida'], completa: ['5', 'Conjunto'],
+  };
+  const isPlain = () => trial || cunosDeMesa.plain(samples[coinIndex]?.role, samples[coinIndex]?.image);
+  const finishName = key => cunosDeMesa.bestiario ? finishes[key][1] : finishes[key].join(' · ');
+  const finishLabel = () => finishName(cunosDeMesa.acabado);
+  const other = { patina:'cobre', cobre:'patina' };
+  const changeLabel = () => 'Ver ' + finishName(cunosDeMesa.bestiario
+    ? cunosDeMesa.next() : other[cunosDeMesa.acabado]);
+  function showFinish() {
+    if (!coinSwitch) return;
+    const [letter, name] = finishes[cunosDeMesa.acabado];
+    coinSwitch.querySelector('b').textContent = letter;
+    coinSwitch.querySelector('span').textContent = name;
+    coinSwitch.title = finishLabel() + ' — ' + changeLabel() + ' (B)';
+    coinSwitch.setAttribute('aria-label',coinSwitch.title);
+    coinSwitch.dataset.acabado = cunosDeMesa.acabado;
+  }
+  if (coinSwitch) {
+    if (!cunosDeMesa.bestiario) channel.dataset.monedas = '';
+    coinSwitch.type = 'button';
+    coinSwitch.id = 'muestra-moneda';
+    coinSwitch.setAttribute('aria-keyshortcuts','B');
+    coinSwitch.innerHTML = '<b></b><span></span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 7h15l-4-4M18 13H3l4 4"/></svg>';
+    if (!cunosDeMesa.bestiario) channel.before(coinSwitch);
+    showFinish();
+  }
   let workshop;
   const dialog = document.createElement('dialog');
+  if (trial) dialog.dataset.monedas = '';
+  if (cunosDeMesa.bestiario) dialog.dataset.bestiario = '';
   dialog.id = 'pruebas-talla';
   dialog.setAttribute('aria-labelledby', 'talla-nombre');
   dialog.innerHTML = `
@@ -346,6 +393,16 @@ const abrirDetalleInicial = (() => {
           <button type="button" data-pieza="peanas">Peanas</button>
           <button type="button" data-pieza="cofre">Cofre</button>
         </div>
+        <button type="button" id="talla-jefe" hidden aria-controls="talla-superficie" aria-pressed="false"
+          aria-keyshortcuts="J" aria-label="Probar el grabado de jefe" title="Probar el grabado de jefe sin cambiar la mesa (J)">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l5 4 4-7 4 7 5-4-2 11H5Z M5 20h14"/>
+            <path fill="currentColor" d="M12 9l2 3-2 2-2-2Z"/></svg><span>Jefe</span>
+        </button>
+        <button type="button" id="talla-escala" hidden aria-controls="talla-superficie" aria-pressed="false" title="Comparar tamaños sin cambiar la mesa">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14l2 2v14l-2 2H5l-2-2V5Z M9 3v18m6-18v18M3 9h18M3 15h18"/>
+            <path fill="currentColor" d="M3 9h12v12H5l-2-2Z" opacity=".5"/></svg>
+          <span>Tamaños</span>
+        </button>
         <button type="button" class="talla-cerrar" aria-label="Cerrar" title="Volver a la mesa (Esc)">×</button>
       </div>
       <div id="talla-superficie">
@@ -359,8 +416,19 @@ const abrirDetalleInicial = (() => {
           <option value="arma">Acero</option>
           <option value="critico">Granate</option>
         </select></label>
+        <button type="button" id="talla-cuno" hidden title="Comparar la misma pose (B)" aria-controls="talla-superficie" aria-keyshortcuts="B">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 1v22M9 6q-8 6 0 12ZM15 6l3 6-3 6" fill="currentColor"/></svg>
+          <span>Ver con gemas</span>
+        </button>
         <small>Arrastra para girar</small>
-        <button type="button" class="talla-origen">Centrar</button>
+        <button type="button" id="talla-vuelta" hidden title="Dar la vuelta a la ficha (V)" aria-controls="talla-superficie" aria-keyshortcuts="V">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M5 9c-9 5 1 9 10 7 8-1 9-5 4-7m0-3v4l4 1"/></svg>
+          Voltear
+        </button>
+        <button type="button" class="talla-origen">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M1 12h5m12 0h5M12 1v5m0 12v5M12 9l2 3-2 3-2-3Z" fill="currentColor"/></svg>
+          Centrar
+        </button>
       </div>
     </div>`;
   document.body.append(dialog);
@@ -395,7 +463,7 @@ const abrirDetalleInicial = (() => {
   const look = vec(0, 0.6, 0.8);
   const right = vec(1, 0, 0),
     down = look.cross(right);
-  let isCoin = false,
+  let isCoin = trial,
     isChest = false,
     index = 2,
     coinIndex = 0,
@@ -409,22 +477,44 @@ const abrirDetalleInicial = (() => {
     tries = 0;
   const quiet = matchMedia('(prefers-reduced-motion: reduce)');
   let lock = null;
-  // La lupa acompaña la talla B1, también al compararla con el modelo anterior.
+  // La lupa conserva el mismo encuadre al cambiar de modelo.
   // El radio normalizado mantiene el encuadre al girar el móvil.
-  const radius = (w, h) => Math.min(w * 0.544, h * 0.551);
+  const lensRadius = (w, h) => isChest
+    ? Math.min(w * 0.544, h * 0.551)
+    : Math.min(w * 0.387, h * 0.43);
+  // Sólo en Tamaños. Mantener la relación física de los diámetros aun
+  // cuando el visor deba reencuadrar las dos piezas en un teléfono.
+  function coinFrame(w, h) {
+    const cy = .473*h;
+    const ratio = trial && isCoin && sizing && portraits.hero
+      ? cunosDeMesa.size(.5) / cunosDeMesa.size(sizing.cells) : 0;
+    if (!ratio) return { r: lensRadius(w,h), cx:w*.5, cy };
+    const r = Math.min(.418*w/(1+ratio), .418*h);
+    // En un teléfono alto, aprovechar el paño en vertical si ambas piezas
+    // ganan al menos un 10 %. Dibujo, giro y tacto usan el mismo encuadre.
+    const center = (h - 46) * .5, gap = 20;
+    const vertical = Math.min(.414*w, (center-gap-5)/(1+ratio));
+    if (cunosDeMesa.bestiario && vertical > 1.1*r) {
+      const mateR = vertical*ratio;
+      return { r: vertical, cx:w*.5, cy:center-mateR-gap,
+        mateX:w*.5, mateY:center+vertical+gap, mateR };
+    }
+    const halfGap = Math.min(.032*w, .14*r);
+    return { r, cx: w*.5 + r*ratio+halfGap, cy, mateX:w*.5-r-halfGap, mateY:cy, mateR:r*ratio };
+  }
   const lens = { zoom: 1, x: 0, y: 0 };
   const fingers = new Map();
   let pinch = null;
   mallaDeCofre?.deferWhile(
     () => dialog.open && isChest && (drag || pinch || gate !== Number(openLid))
   );
-  const closeUp = () => isChest && usarTallaB1;
+  const closeUp = () => isCoin || (isChest && usarTallaB1);
   function localPoint(e) {
     const r = sheet.getBoundingClientRect();
-    const unit = radius(r.width, r.height);
+    const { r: unit, cx, cy } = coinFrame(r.width, r.height);
     return {
-      x: (e.clientX - r.left - r.width * 0.5) / unit,
-      y: (e.clientY - r.top - r.height * 0.473) / unit,
+      x: (e.clientX - r.left - cx) / unit,
+      y: (e.clientY - r.top - cy) / unit,
     };
   }
   function frame(amount = 1, start = lens, from = lens, to = from) {
@@ -445,9 +535,44 @@ const abrirDetalleInicial = (() => {
       span: Math.max(0.075, Math.hypot(a.x - b.x, a.y - b.y)),
     };
   }
+  // Los cuarenta dientes del aro coinciden con el paso de las escamas.
+  // Sólo gira el metal exterior. El retrato sigue sujeto al fondo del cuño.
+  const notch = 2 * Math.PI / 40;
+  let ringAngle = 0, winding = null;
+  const hasRing = () =>
+    isCoin && detailed && !isPlain() && samples[coinIndex]?.cells >= 1 && !cunosDeMesa.anterior;
+  const frontDepth = .35;
+  const onBand = (hit) => !!hit && hit.r >= .315 && hit.r <= .436;
+
+  const ringPoint = e => hasRing() ? facePoint(e, .041) : null;
+  function facePoint(e, z) {
+    // Invertir la proyección a la altura de la pieza que se pueda tocar.
+    // Con la pieza de canto o del revés sólo se inclina la ficha entera.
+    const a = attitude.vmult(right), b = attitude.vmult(vec(0, 1, 0));
+    const k = attitude.vmult(up), depth = k.dot(look);
+    if (depth < frontDepth) return null;
+    const p = localPoint(e), scale = radius / (.97 * lens.zoom);
+    const u = (p.x - lens.x) * scale - k.x * z;
+    const v = (p.y - lens.y) * scale - k.dot(down) * z;
+    const x = (u * b.dot(down) - v * b.x) / depth;
+    const y = (v * a.x - u * a.dot(down)) / depth;
+    return { r: Math.hypot(x, y), angle: Math.atan2(y, x), arc: Math.atan2(x, y) };
+  }
+  function windTo(angle) {
+    const end = Math.round(angle / notch) * notch;
+    winding = quiet.matches || Math.abs(end - ringAngle) < .001
+      ? null
+      : { start: performance.now(), from: ringAngle, end };
+    if (!winding) ringAngle = end;
+    queue();
+  }
+  function rewind() {
+    winding = null;
+    ringAngle = 0;
+  }
   function lockAt(g, w, h) {
     const pose = escenografiaVelada.arca.pose(aperturaDeCofre(g), attitude);
-    const r = radius(w, h);
+    const r = lensRadius(w, h);
     const k = (r * lens.zoom) / pose.radius;
     const project = (v) => ({
       x: 0.5 * w + lens.x * r + v.x * k,
@@ -496,23 +621,87 @@ const abrirDetalleInicial = (() => {
     b.setAttribute('aria-expanded', String(openLid));
     queue();
   }
+  const measures = [0.5, 1, 2, 3, 4];
+  const measureLabel = (cells) => cells === 0.5 ? '½' : cells + '×' + cells;
+  const scaleCoin = el('#talla-escala');
+  const chief = el('#talla-jefe');
+  const tryChief = new URLSearchParams(location.search).get('jefe') === '1';
+  let sizing = null;
+  let gallery, choseActor = false;
+  const inStudio = trial && new URLSearchParams(location.search).get('combate') === 'ogro';
+  function openStudio() {
+    if (!inStudio || gallery) return;
+    gallery = [];
+    cunosDeMesa.gallery().then((items) => {
+      gallery = items.filter(Boolean);
+      updateCoins();
+    });
+  }
+  // El ensayo en la lupa nunca emite una orden a la partida.
+  const rehearsal = new Map();
+  const decorations = new Map();
+  const leaderOf = piece => decorations.get(piece.id ?? piece.key) ?? (tryChief || !!piece.boss);
+  function sampleOf(piece) {
+    if (!cunosDeMesa.bestiario || piece.role !== 'foe') return piece;
+    const hp = rehearsal.get(piece.id ?? piece.key);
+    // El segundo boceto muestra el distintivo de un jefe sólo en la lupa.
+    const boss = cunosDeMesa.acabado === 'sierra' || leaderOf(piece);
+    return { ...piece, boss, hp: Number.isFinite(piece.hp) ? (hp ?? piece.hp) : undefined };
+  }
+  function trialBand() {
+    if (!cunosDeMesa.bestiario || !isCoin || !detailed) return null;
+    const piece = samples[coinIndex];
+    if (piece?.role !== 'foe') return null;
+    return cunosDeMesa.ribbon(piece.cells, sampleOf(piece));
+  }
+  function touchLife(e) {
+    const plate = trialBand();
+    if (!plate?.count || turning) return null;
+    const hit = facePoint(e, .108 - .08);
+    if (!hit || hit.r < .307 || hit.r > .464) return null;
+    return cunosDeMesa.lifeAt(plate, hit.arc);
+  }
+  function rehearse(hp) {
+    const piece = samples[coinIndex];
+    rehearsal.set(piece.id ?? piece.key, hp);
+    woodSound('seat', .14, 0, .35);
+    showCoin();
+  }
   function medallions() {
     const known = new Set(),
       out = [];
-    for (const a of direccion.estado?.actors || []) {
-      if (a.hidden || a.defeated || known.has(a.art)) continue;
+    for (const a of (miradaDeMesa.vista || direccion.estado)?.actors || []) {
+      // Un mismo retrato puede pertenecer a dos rivales con vidas y cantos
+      // distintos. En la lupa cada uno conserva su propio ensayo.
+      const key = cunosDeMesa.bestiario && a.kind === 'enemy' && a.id
+        ? 'rival/' + a.id : [a.art, a.kind, a.size].join('/');
+      if (a.hidden || a.defeated || known.has(key)) continue;
       const image = peanasDirigidas.imageFor(a);
       if (!image) continue;
-      known.add(a.art);
+      known.add(key);
       out.push({
+        key, cells: a.size, id: a.id, hp: a.hp, maxHp: a.maxHp, boss: cunosDeMesa.jefe(a),
         role: a.kind === 'hero' ? 'hero' : 'foe',
         image,
         name: a.name,
+        label: a.size >= 1 ? a.name + ' · ' + measureLabel(a.size) : a.name,
       });
     }
-    return out.length
-      ? out
-      : [{ role: 'hero', image: portraits.hero, name: 'Bran' }];
+    if (!out.length) out.push({role: 'hero', image: portraits.hero, name: 'Bran', cells: 0.5});
+    if (inStudio) {
+      for (const piece of gallery || []) {
+        if (!out.some(a => cunosDeMesa.mold(a.image) === cunosDeMesa.mold(piece.image)))
+          out.push(piece);
+      }
+      const order = [3,8,4,5,6];
+      out.sort((a,b) => order.indexOf(cunosDeMesa.mold(a.image)) - order.indexOf(cunosDeMesa.mold(b.image)));
+    }
+    if (!sizing) return out;
+    // La lupa sólo usa retratos visibles. No se crea un actor ni se reubica
+    // al original y se puede cotejar la misma pose incluso del revés.
+    const actor = out.find((a) => a.key === sizing.key) ||
+      out.find((a) => a.role === 'foe') || out[0];
+    return measures.map((cells) => ({...actor, cells, label: measureLabel(cells)}));
   }
   // El eje pertenece a la pantalla. La cara que mira al usuario sigue
   // la mano incluso tras pasar por el cenit o dar la vuelta a la pieza.
@@ -595,7 +784,156 @@ const abrirDetalleInicial = (() => {
     }
     prepareModel();
   }
+  // La carga del retrato y la de los dos metales son independientes. Lleguen
+  // en el orden que lleguen se respeta la cámara que ya tiene el jugador.
+  const compareCoin = el('#talla-cuno');
+  const flipCoin = el('#talla-vuelta');
+  let turning = null;
+  let detailed = false;
+  const requests = new WeakSet();
+  function prepareCoins() {
+    if (!workshop) return;
+    for (const piece of samples) {
+      if (cunosDeMesa.ready(piece)) continue;
+      const request = cunosDeMesa.load(piece);
+      if (requests.has(request)) continue;
+      requests.add(request);
+      request.then(updateCoins).catch(() => { /* Queda el aro original si falla la descarga. */ });
+    }
+  }
+  const hint = el('.talla-pie small');
+  let canWind = false;
+  function gripHint(front) {
+    canWind = front;
+    sheet.removeAttribute('data-aro');
+    if (trialBand()?.count) {
+      hint.innerHTML = 'Toca el esmalte para probar Vida<span> · Arrastra para girar</span>';
+    } else if (front) {
+      hint.innerHTML = 'Gira el aro<span> · Arrastra el retrato para inclinar</span>';
+    } else {
+      hint.textContent = matchMedia('(pointer:coarse)').matches
+        ? 'Arrastra para girar · Separa dos dedos para acercar'
+        : 'Arrastra para girar · Rueda para acercar';
+    }
+  }
+  function showCoin() {
+    const { name, role, cells, image } = samples[coinIndex];
+    detailed = !!workshop && cunosDeMesa.ready(samples[coinIndex]);
+    const old = cunosDeMesa.anterior;
+    if (isPlain()) {
+      const landscape = cunosDeMesa.acabado === 'sierra' ||
+        (cunosDeMesa.acabado === 'completa' && leaderOf(samples[coinIndex]));
+      const finish = !detailed ? 'Preparando'
+        : cunosDeMesa.bestiario && role === 'hero' ? finishes.patina.join(' · ')
+        : cunosDeMesa.bestiario && cells < 1 ? (landscape ? 'Paisaje' : 'Liso')
+        : finishLabel();
+      const band = trialBand();
+      const test = samples[coinIndex].muestra || rehearsal.has(samples[coinIndex].id ?? samples[coinIndex].key);
+      const life = band?.count ? [(test ? 'Ensayo ' : '') + band.hp + '/' + band.max] : [];
+      el('h2').textContent = [name, measureLabel(cells), finish, ...life].join(' · ');
+      compareCoin.querySelector('span').textContent = changeLabel();
+    } else {
+      const label = old || !detailed ? 'Anterior' : role === 'hero' ? 'Alas' : 'Fauce';
+      el('h2').textContent = name + ' · ' + (sizing || cells >= 1 ? measureLabel(cells) : label);
+      compareCoin.querySelector('span').textContent = cunosDeMesa.legacy
+        ? old ? 'Ver talla' : 'Ver anterior'
+        : cunosDeMesa.gemas ? 'Ver sin gemas' : 'Ver con gemas';
+    }
+    chief.hidden = !cunosDeMesa.bestiario || !detailed || role !== 'foe' ||
+      cunosDeMesa.acabado !== 'completa';
+    chief.setAttribute('aria-pressed',String(leaderOf(samples[coinIndex])));
+    scaleCoin.hidden = !detailed || old;
+    scaleCoin.setAttribute('aria-pressed', String(!!sizing));
+    scaleCoin.querySelector('span').textContent = sizing ? 'Fichas' : 'Tamaños';
+    scaleCoin.title = sizing ? 'Volver a las fichas de la mesa' : 'Comparar tamaños sin cambiar la mesa';
+    scaleCoin.setAttribute('aria-label', scaleCoin.title);
+    choices.dataset.escala = String(!!sizing);
+    flipCoin.hidden = !detailed;
+    compareCoin.hidden = !detailed || (cunosDeMesa.bestiario && (role === 'hero' || cells < 1)) || (!isPlain() && !cunosDeMesa.legacy && cells >= 1);
+    if (!hasRing()) rewind();
+    gripHint(hasRing() && attitude.vmult(up).dot(look) >= frontDepth);
+    sheet.setAttribute('aria-label', [
+      'Arrastra o usa las flechas para inclinar la pieza.',
+      trial && sizing ? 'Bran sirve de referencia de media casilla.' : '',
+      hasRing() ? 'Gira el aro con el dedo o con Mayús y las flechas laterales.' : '',
+      !compareCoin.hidden ? (cunosDeMesa.bestiario ? 'B cambia el acabado. Del 1 al 5 para elegirlo.' : 'B compara los modelos.') : '',
+      trialBand()?.count ? 'Toca el esmalte o usa Re Pág y Av Pág para ensayar la vida sin afectar a la mesa.' : '',
+      'V da la vuelta. Acerca con la rueda, dos dedos o las teclas más y menos.'
+    ].filter(Boolean).join(' '));
+    queue();
+  }
+  function updateCoins() {
+    if (!isCoin || !dialog.open) return;
+    const chosen = samples[coinIndex]?.key;
+    const focused = choices.contains(document.activeElement);
+    samples = medallions();
+    prepareCoins();
+    coinIndex = sizing ? measures.indexOf(sizing.cells)
+      : inStudio && !choseActor ? 0
+      : Math.max(0, samples.findIndex((s) => s.key === chosen));
+    buttons();
+    if (focused) choices.children[coinIndex]?.focus({ preventScroll: true });
+    showCoin();
+  }
+  chief.onclick = () => {
+    const piece = samples[coinIndex];
+    decorations.set(piece.id ?? piece.key,!leaderOf(piece));
+    woodSound('seat', .14, 0, .35);
+    updateCoins();
+  };
+  scaleCoin.onclick = () => {
+    const { key, cells } = samples[coinIndex];
+    choseActor = true;
+    sizing = sizing ? null : { key, cells };
+    if (trial) frame();
+    updateCoins();
+  };
+  cunosDeMesa.retratos.addEventListener('cambio', updateCoins);
+  function changeFinish(index) {
+    cunosDeMesa.compare(isPlain(),index);
+    showFinish();
+    updateCoins();
+  }
+  compareCoin.onclick = () => changeFinish();
+  if (coinSwitch) {
+    coinSwitch.onclick = compareCoin.onclick;
+    window.addEventListener('keydown', (e) => {
+      if (!coinSwitch.isConnected || e.key.toLowerCase() !== 'b' || e.repeat || e.altKey || e.ctrlKey || e.metaKey ||
+          e.defaultPrevented || document.querySelector('dialog[open]') ||
+          e.target.closest?.('input,textarea,select,[contenteditable]') || enEstudioVelada) return;
+      e.preventDefault();
+      coinSwitch.click();
+    });
+  }
+  flipCoin.onclick = () => {
+    if (drag || pinch) return;
+    turning = { start: performance.now(), from: attitude };
+    queue();
+  };
+  dialog.addEventListener('keydown', (e) => {
+    if (!isCoin || !detailed || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (cunosDeMesa.bestiario && !compareCoin.hidden && /^[1-5]$/.test(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) changeFinish(Number(e.key)-1);
+      return;
+    }
+    const band = trialBand();
+    if (band?.count && (e.key === 'PageDown' || e.key === 'PageUp')) {
+      e.preventDefault();
+      e.stopPropagation();
+      rehearse(clamp(band.hp + (e.key === 'PageDown' ? -1 : 1),0,band.max));
+      return;
+    }
+    const button = { b: compareCoin, v: flipCoin, j: chief }[e.key.toLowerCase()];
+    if (!button || button.hidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) button.click();
+  });
   function resetPose() {
+    turning = null;
+    rewind();
     frame();
     if (isChest) {
       mallaDeCofre?.ensure(true)?.then(queue);
@@ -604,15 +942,15 @@ const abrirDetalleInicial = (() => {
       return;
     }
     attitude = isCoin
-      ? turn(right, -0.16).mult(turn(up, -0.12))
+      ? cunosDeMesa.bestiario
+        ? turn(right, .125).mult(turn(up, -.016))
+        : turn(right, trial ? .132 : -.16).mult(turn(up, -.12))
       : turn(down, 0.21)
           .mult(turn(right, -0.08))
           .mult(turn(look, -0.2))
           .mult(sample(index));
-    const label = isCoin
-      ? samples[coinIndex].name
-      : 'd' + sides[index] + ' · ' + names[which(index)];
-    el('h2').textContent = label;
+    if (isCoin) return showCoin();
+    el('h2').textContent = 'd' + sides[index] + ' · ' + names[which(index)];
     queue();
   }
   function draw(g, i, q, x, y, size, large = false) {
@@ -646,9 +984,9 @@ const abrirDetalleInicial = (() => {
       );
     }
   }
-  function drawCoinAt(g, i, q, x, y, size) {
-    const sc = size / radius,
-      { role, image } = samples[i];
+  function drawCoinAt(g, piece, q, x, y, size, ring = 0) {
+    const { role, image, cells } = piece;
+    const sc = size / radius;
     function axis(v) {
       const a = q.vmult(v);
       return { x: a.x * sc, y: a.dot(down) * sc, z: (a.z * sc) / view.tile };
@@ -665,11 +1003,26 @@ const abrirDetalleInicial = (() => {
       !workshop?.coin(g, f, role, false, image, 0, {
         eye: look,
         basis: workshop.matrix(q),
+        ring,
+        cells,
+        piece: sampleOf(piece),
         scale: sc,
       })
     ) {
       paintCoinMesh(g, f, role, false, image);
     }
+  }
+  function shadowAt(x, y, r) {
+    ink.save();
+    ink.translate(x + r*.09, y + r*.47);
+    ink.scale(r * 1.12, r * 0.55);
+    const shadow = ink.createRadialGradient(0, 0, 0.1, 0, 0, 1);
+    shadow.addColorStop(0, '#090905d9');
+    shadow.addColorStop(0.52, '#0908068f');
+    shadow.addColorStop(1, '#07090500');
+    ink.fillStyle = shadow;
+    ink.fillRect(-1, -1, 2, 2);
+    ink.restore();
   }
   function drawStage() {
     queued = false;
@@ -686,23 +1039,17 @@ const abrirDetalleInicial = (() => {
     if (sheet.height !== b) sheet.height = b;
     ink.setTransform(dpr, 0, 0, dpr, 0, 0);
     ink.clearRect(0, 0, w, h);
-    const r = isChest ? radius(w, h) : Math.min(w * 0.387, h * 0.43),
-      cx = w * 0.5,
-      cy = h * 0.473;
-    ink.save();
-    ink.translate(
-      cx + lens.x * r + r * lens.zoom * 0.09,
-      cy + lens.y * r + r * lens.zoom * 0.47
-    );
-    ink.scale(lens.zoom, lens.zoom);
-    ink.scale(r * 1.12, r * 0.55);
-    const shadow = ink.createRadialGradient(0, 0, 0.1, 0, 0, 1);
-    shadow.addColorStop(0, '#090905d9');
-    shadow.addColorStop(0.52, '#0908068f');
-    shadow.addColorStop(1, '#07090500');
-    ink.fillStyle = shadow;
-    ink.fillRect(-1, -1, 2, 2);
-    ink.restore();
+    const {r,cx,cy,mateR,mateX,mateY} = coinFrame(w,h);
+    if (cunosDeMesa.bestiario) {
+      // En columna cada nombre pertenece a la ficha justo encima.
+      const label = el('#talla-nombre').style;
+      const stacked = mateR && mateY !== cy;
+      label.top = stacked ? ((cy+r + mateY-mateR)/2) + 'px' : '';
+      label.bottom = stacked ? 'auto' : '';
+      label.transform = stacked ? 'translateY(-50%)' : '';
+    }
+    const px = cx + lens.x*r, py = cy + lens.y*r;
+    shadowAt(px,py,r*lens.zoom);
     if (isChest) {
       const now = performance.now();
       const destination = openLid ? 1 : 0;
@@ -738,8 +1085,41 @@ const abrirDetalleInicial = (() => {
         (!loaded && tries++ < 80)
       )
         queue();
-    } else if (isCoin) drawCoinAt(ink, coinIndex, attitude, cx, cy, r * 0.97);
-    else draw(ink, index, attitude, cx, cy, r, true);
+    } else if (isCoin) {
+      if (turning) {
+        const t = quiet.matches ? 1 : clamp((performance.now() - turning.start) / 480, 0, 1);
+        const angle = Math.PI * t * t * (3 - 2 * t);
+        attitude = turning.from.mult(turn(vec(0, 1, 0), angle));
+        if (t < 1) queue();
+        else turning = null;
+      }
+      if (winding) {
+        const t = quiet.matches ? 1 : clamp((performance.now() - winding.start) / 210, 0, 1);
+        ringAngle = mix(winding.from, winding.end, 1 - (1 - t) ** 3);
+        if (t < 1) queue();
+        else winding = null;
+      }
+      const front = hasRing() && attitude.vmult(up).dot(look) >= frontDepth;
+      if (front !== canWind) gripHint(front);
+      if (mateR) {
+        const x = px + (mateX-cx)*lens.zoom;
+        const y = py + (mateY-cy)*lens.zoom;
+        const s = mateR*lens.zoom;
+        if (x + 1.25*s > 0 && y - 1.25*s < h) {
+          shadowAt(x,y,s);
+          drawCoinAt(ink, {role:'hero',image:portraits.hero,cells:.5}, attitude, x,y,s*.97);
+          if (lens.zoom <= 1.03) {
+            ink.save();
+            ink.font = '600 ' + clamp(w*.033,11,16) + 'px "Cinzel de clase", Georgia, serif';
+            ink.textAlign = 'center';
+            ink.fillStyle = '#e6cb99';
+            ink.fillText('Bran · ½', Math.max(x,39), Math.min(y+s+20, h-(mateY === cy ? 38 : 17)));
+            ink.restore();
+          }
+        }
+      }
+      drawCoinAt(ink, samples[coinIndex], attitude, px, py, r * .97 * lens.zoom, ringAngle);
+    } else draw(ink, index, attitude, cx, cy, r, true);
   }
   function queue() {
     if (!queued) {
@@ -755,7 +1135,8 @@ const abrirDetalleInicial = (() => {
     fingers.clear();
     lock = null;
     sheet.style.removeProperty('cursor');
-    el('.talla-pie small').textContent = closeUp()
+    sheet.removeAttribute('data-aro');
+    hint.textContent = closeUp()
       ? matchMedia('(pointer:coarse)').matches
         ? 'Separa dos dedos para acercar'
         : 'Rueda para acercar · Tira del cierre'
@@ -774,6 +1155,8 @@ const abrirDetalleInicial = (() => {
       b.setAttribute('aria-pressed', String(b.dataset.pieza === kind))
     );
     family.parentElement.hidden = isCoin || isChest;
+    chief.hidden = true;
+    scaleCoin.hidden = true;
     if (isChest) {
       choices.innerHTML = `
         <button type="button" id="talla-cenital">Desde arriba</button>
@@ -792,9 +1175,16 @@ const abrirDetalleInicial = (() => {
       return resetPose();
     }
     if (isCoin) {
+      openStudio();
       samples = medallions();
-      coinIndex = Math.min(coinIndex, samples.length - 1);
+      coinIndex = sizing ? measures.indexOf(sizing.cells) : Math.min(coinIndex, samples.length - 1);
+      workshop = orfebreria.expositor();
+      prepareCoins();
     }
+    buttons();
+    resetPose();
+  }
+  function buttons() {
     choices.replaceChildren();
     for (let i = 0; i < (isCoin ? samples.length : 6); i++) {
       const b = document.createElement('button');
@@ -802,9 +1192,14 @@ const abrirDetalleInicial = (() => {
       const mini = document.createElement('canvas');
       mini.width = mini.height = 128;
       const g = mini.getContext('2d');
-      if (isCoin) drawCoinAt(g, i, new C.Quaternion(), 64, 64, 54);
-      else draw(g, i, sample(i), 64, 64, 59);
-      const label = isCoin ? samples[i].name : 'd' + sides[i];
+      if (isCoin) {
+        // Sólo en Tamaños. Las cinco miniaturas descansan en la misma línea.
+        // Comprimir la escala para que aún se lea el retrato de la más pequeña.
+        const r = sizing ? 35 + 6 * i : 54;
+        const y = sizing ? 64 + (59 - r) * look.z : 64;
+        drawCoinAt(g, samples[i], new C.Quaternion(), 64, y, r);
+      } else draw(g, i, sample(i), 64, 64, 59);
+      const label = isCoin ? inStudio && !sizing ? samples[i].name : samples[i].label || samples[i].name : 'd' + sides[i];
       const text = document.createElement('span');
       text.textContent = label;
       b.title = label;
@@ -814,15 +1209,21 @@ const abrirDetalleInicial = (() => {
         String(i === (isCoin ? coinIndex : index))
       );
       b.addEventListener('click', () => {
-        if (isCoin) coinIndex = i;
+        if (isCoin) {
+          choseActor = true;
+          coinIndex = i;
+        }
         else index = i;
         for (const other of choices.children)
           other.setAttribute('aria-pressed', String(other === b));
-        resetPose();
+        if (isCoin && sizing) {
+          sizing.cells = samples[i].cells;
+          if (trial) frame();
+          showCoin();
+        } else resetPose();
       });
       choices.append(b);
     }
-    resetPose();
   }
   channel.addEventListener('click', () => {
     if (!ready || document.body.dataset.sala !== 'juego') return;
@@ -847,6 +1248,8 @@ const abrirDetalleInicial = (() => {
     if (e.target === dialog) dialog.close();
   });
   dialog.addEventListener('close', () => {
+    rehearsal.clear();
+    decorations.clear();
     drag = null;
     channel.focus({ preventScroll: true });
   });
@@ -865,12 +1268,20 @@ const abrirDetalleInicial = (() => {
   sheet.addEventListener('contextmenu', (e) => {
     if (closeUp() && lens.zoom > 1) e.preventDefault();
   });
+  // En la lupa los dedos ya mueven la ficha mediante Pointer Events. Si
+  // Chromium intenta continuar el arrastre, a veces se come el toque
+  // siguiente en Centrar. Los botones mantienen su clic nativo.
+  sheet.addEventListener('touchstart', (e) => {
+    if (isCoin && e.cancelable) e.preventDefault();
+  }, { passive: false });
   sheet.addEventListener('pointerdown', (e) => {
+    turning = null;
     if (closeUp() && e.pointerType === 'touch') {
       if (fingers.size === 2) return;
       fingers.set(e.pointerId, localPoint(e));
       sheet.setPointerCapture(e.pointerId);
       if (fingers.size === 2) {
+        if (drag?.ring) ringAngle = drag.ring.origin;
         pinch = { start: { ...lens }, from: centerAndSpread() };
         drag = null;
         sheet.style.cursor = '';
@@ -884,6 +1295,12 @@ const abrirDetalleInicial = (() => {
     sheet.style.cursor = 'grabbing';
     if (pan) {
       drag.pan = { start: { ...lens }, from: localPoint(e) };
+      return;
+    }
+    const hit = ringPoint(e);
+    if (onBand(hit)) {
+      winding = null;
+      drag.ring = { origin: ringAngle, last: hit.angle, time: e.timeStamp, speed: 0 };
       return;
     }
     if (atLock(e)) {
@@ -913,10 +1330,34 @@ const abrirDetalleInicial = (() => {
         return;
       }
     }
+    if (!drag && isCoin && cunosDeMesa.bestiario && e.pointerType === 'mouse')
+      sheet.style.cursor = touchLife(e) === null ? '' : 'pointer';
     if (!drag && isChest) sheet.style.cursor = atLock(e) ? 'pointer' : '';
+    if (!drag && isCoin && canWind && e.pointerType === 'mouse')
+      sheet.toggleAttribute('data-aro', onBand(ringPoint(e)));
     if (drag?.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX-drag.x, e.clientY-drag.y) > 6) drag.moved = true;
     if (drag.pan) {
       frame(drag.pan.start.zoom, drag.pan.start, drag.pan.from, localPoint(e));
+      return;
+    }
+    if (drag.ring) {
+      const hit = ringPoint(e);
+      if (!hit) return;
+      const spin = drag.ring;
+      if (hit.r < .13) {
+        spin.last = null;
+        spin.speed = 0;
+        return;
+      }
+      // Ángulo relativo para que atravesar el oeste no provoque un salto.
+      const d = hit.angle - (spin.last ?? hit.angle);
+      const delta = Math.atan2(Math.sin(d), Math.cos(d));
+      ringAngle += delta;
+      spin.speed = delta / Math.max(8, e.timeStamp - spin.time);
+      spin.time = e.timeStamp;
+      spin.last = hit.angle;
+      queue();
       return;
     }
     if (drag.arc) {
@@ -955,10 +1396,28 @@ const abrirDetalleInicial = (() => {
     rotate((e.clientX - drag.x) * k, (e.clientY - drag.y) * k, drag.rotation);
   });
   sheet.addEventListener('pointercancel', (e) => {
-    if (drag?.id === e.pointerId && !drag.arc) rotate(0, 0, drag.rotation);
+    if (drag?.id !== e.pointerId) return;
+    if (drag.ring) ringAngle = drag.ring.origin;
+    if (!drag.arc) rotate(0, 0, drag.rotation);
   });
   sheet.addEventListener('pointerup', (e) => {
-    if (drag?.id !== e.pointerId || !drag.arc) return;
+    if (drag?.id !== e.pointerId) return;
+    if (drag.ring) {
+      const coast = quiet.matches || e.timeStamp - drag.ring.time > 65
+        ? 0 : clamp(drag.ring.speed * 55, -.62, .62);
+      windTo(ringAngle + coast);
+      if (Math.abs(ringAngle - drag.ring.origin) > notch / 2)
+        woodSound('seat', .14, 0, .35);
+      return;
+    }
+    if (!drag.pan && !drag.moved && Math.hypot(e.clientX-drag.x, e.clientY-drag.y) <= 6) {
+      const hp = touchLife(e);
+      if (hp !== null) {
+        attitude = drag.rotation;
+        rehearse(hp);
+      }
+    }
+    if (!drag.arc) return;
     const next = drag.pulled ? gate > 0.5 : !openLid;
     drag = null;
     sheet.style.cursor = '';
@@ -975,6 +1434,7 @@ const abrirDetalleInicial = (() => {
     const interrupted = !!drag.arc;
     drag = null;
     sheet.style.cursor = '';
+    sheet.removeAttribute('data-aro');
     if (interrupted) queue();
   });
   sheet.addEventListener('keydown', (e) => {
@@ -1001,6 +1461,13 @@ const abrirDetalleInicial = (() => {
       return;
     }
     if (!e.key.startsWith('Arrow')) return;
+    if (hasRing() && e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!drag) windTo((winding?.end ?? ringAngle) + (e.key === 'ArrowRight' ? notch : -notch));
+      return;
+    }
+    turning = null;
     e.preventDefault();
     e.stopPropagation();
     rotate(
@@ -1014,10 +1481,15 @@ const abrirDetalleInicial = (() => {
     const target = url.searchParams.get('talla');
     if (!target || document.body.dataset.sala !== 'juego') return;
     const id = sides.findIndex((n) => target === 'd' + n);
-    if (id === -1 && target !== 'bran' && target !== 'cofre') return;
-    isCoin = target === 'bran';
+    if (id === -1 && target !== 'bran' && target !== 'peanas' && target !== 'cofre') return;
+    isCoin = target === 'bran' || target === 'peanas';
     isChest = target === 'cofre';
     if (id !== -1) index = id;
+    const cells = Number(url.searchParams.get('huella'));
+    if (isCoin && measures.includes(cells)) {
+      sizing = { cells };
+      url.searchParams.delete('huella');
+    }
     url.searchParams.delete('talla');
     history.replaceState(null, '', url);
     channel.click();

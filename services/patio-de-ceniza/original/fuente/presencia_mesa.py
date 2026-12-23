@@ -4,6 +4,7 @@ import re
 import threading
 import time
 
+from coleccion_mesa import PIEDRAS
 from cartografia_mesa import checked_cell, checked_pose, effective_fog, get_scene, numeric, require, visible_actor, punto_de_vista
 from encuentro_dirigido import public_roll
 
@@ -119,7 +120,7 @@ class Gestures:
                                 require(isinstance(anchor, dict), "Indica el apoyo dentro del estuche.")
                                 result["chest"] = {k: numeric(anchor.get(k), 0, 1) for k in ("u", "v")}
                             require(type(p.get("sides")) is int and p["sides"] in (4,6,8,10,12,20), "Dado desconocido.")
-                            require(p.get("finish") in ("ivory","jade","steel","rust","critical","amber","lapis","obsidian"), "Acabado desconocido.")
+                            require(p.get("finish") in ("ivory","jade","steel","rust","critical","amber","lapis","obsidian",*PIEDRAS), "Acabado desconocido.")
                             result.update(sides=p["sides"],finish=p["finish"],size=numeric(p.get("size"),.02,2))
                             if type(p.get("index")) is int and 0<=p["index"]<3:
                                 result["index"]=p["index"]

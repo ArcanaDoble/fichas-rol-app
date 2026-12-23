@@ -10,7 +10,13 @@ function crearCanteria() {
     !muestraMandos &&
     !muestraMarco &&
     ['talladas', 'originales'].includes(opcion);
-  const comparar = muestraMarco || muestraLosas || muestraMandos;
+  const muestraCentro =
+    !muestraMarco &&
+    !muestraLosas &&
+    !muestraMandos &&
+    globalThis.centroDeMesa?.muestra;
+  const comparar =
+    muestraMarco || muestraLosas || muestraMandos || muestraCentro;
   const tallarMandos =
     typeof troquelMandos !== 'undefined' && !muestraMarco && !muestraLosas;
   let active = !muestraLosas || opcion !== 'originales';
@@ -18,10 +24,23 @@ function crearCanteria() {
   const button = document.createElement('button');
   button.id = 'muestra-pizarra';
   button.type = 'button';
-  button.setAttribute('aria-keyshortcuts', 'B');
+  button.setAttribute(
+    'aria-keyshortcuts',
+    muestraCentro?.anterior ? 'B Shift+B' : 'B'
+  );
   button.innerHTML =
     '<svg width="26" height="24" viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><path fill="#24180e" d="M2 12v5l14 8 14-8v-5"/><path fill="#274b43" d="m2 12 14-8 14 8-14 8Z"/><path d="M16 20v5m-6-12 5-2 2 1 4-2"/></svg><b></b><span></span>';
+  function setLabel(estado, action) {
+    button.title = action + ' (B)';
+    if (muestraCentro?.anterior)
+      button.title += ' · Volver a ' + muestraCentro.anterior + ' (Mayús+B)';
+    button.setAttribute('aria-label', estado + '. ' + action);
+    button.querySelector('b').textContent = estado[0];
+    button.querySelector('span').textContent = estado.slice(4);
+  }
   function label() {
+    if (muestraCentro)
+      return setLabel(muestraCentro.nombre, 'Ver ' + muestraCentro.siguiente);
     button.setAttribute('aria-pressed', String(active));
     const estado = muestraMandos
       ? active
@@ -45,13 +64,11 @@ function crearCanteria() {
         : active
           ? 'Ver losetas originales'
           : 'Ver pizarra tallada';
-    button.title = action + ' (B)';
-    button.setAttribute('aria-label', estado + '. ' + action);
-    button.querySelector('b').textContent = estado[0];
-    button.querySelector('span').textContent = estado.slice(4);
+    setLabel(estado, action);
   }
-  function change() {
-    active = !active;
+  function change(event) {
+    if (muestraCentro) muestraCentro.alternar(event.shiftKey);
+    else active = !active;
     label();
     visualDirty = true;
   }
@@ -60,6 +77,7 @@ function crearCanteria() {
   if (comparar)
     window.addEventListener('keydown', (event) => {
       if (
+        button.hidden ||
         event.defaultPrevented ||
         event.repeat ||
         event.isComposing ||
@@ -72,7 +90,7 @@ function crearCanteria() {
       )
         return;
       event.preventDefault();
-      change();
+      change(event);
     });
   const { cerca, lejos, lado } = perfilTallado;
   let rose = null,
@@ -81,15 +99,28 @@ function crearCanteria() {
     rose = null;
     guia = null;
     actual = 'original';
+    // Una ilustración de campaña cubre todo el suelo de la muestra.
+    if (
+      muestraCentro &&
+      globalThis.centroDeMesa.terreno &&
+      button.hidden !== !!ill
+    )
+      button.hidden = !!ill;
     // Sólo A retira la piedra. Cambiar los útiles nunca cambia el suelo.
     if (
       ill ||
       (muestraLosas && !active) ||
       (preview && !(tallarMandos && active))
-    )
+    ) {
+      globalThis.centroDeMesa?.retirar?.();
       return null;
+    }
+    if (preview) globalThis.centroDeMesa?.retirar?.();
     const art = relieveDeZonas.paper('pizarra', t);
-    const seal = piedrasDeMesa.rosa && relieveDeZonas.paper('rosa', t);
+    const name = globalThis.centroDeMesa?.mineral ?? 'rosa';
+    const seal = globalThis.centroDeMesa?.terreno
+      ? globalThis.centroDeMesa.terreno(t)
+      : piedrasDeMesa[name] && relieveDeZonas.paper(name, t);
     if (!art || !seal) {
       actual = 'cargando';
       return null;
@@ -115,7 +146,8 @@ function crearCanteria() {
         indices.push(inicio + cara[0], inicio + cara[j - 1], inicio + cara[j]);
     }
     const cortes = p.concat(f[0].map((i) => p[i]));
-    return { cortes, indices, canto: p.length };
+    const pieza = { cortes, indices, canto: p.length };
+    return globalThis.centroDeMesa?.labrar?.(pieza, f[0].length) ?? pieza;
   }
   const moldes = { cerca: plantilla(cerca), lejos: plantilla(lejos) };
   // La medida provisional reparte piedras rectangulares dentro de un marco
@@ -136,7 +168,7 @@ function crearCanteria() {
     ]);
   }
   function lote(cols, rows, portrait, recorrer) {
-    const { cortes: perfil, indices, canto } = moldes[actual];
+    const { cortes: perfil, indices, canto, variantes } = moldes[actual];
     return {
       indexed(lean, sections) {
         const cortes = guia ? ajustar(perfil, guia) : perfil;
@@ -165,9 +197,11 @@ function crearCanteria() {
             const dy = (y + Math.floor(x / lado)) % lado;
             const turn =
               (((x * 19) ^ (y * 31) ^ ((x + 4) * (y + 3) * 7)) >>> 2) & 3;
+            const forma =
+              (!guia && variantes?.[turn + (portrait ? 4 : 0)]) || cortes;
             const first = v / 9;
             for (let k = 0; k < cortes.length; k++) {
-              const p = cortes[k];
+              const p = forma[k];
               let a = portrait ? 1 - p[7] : p[6],
                 b = portrait ? 1 - p[6] : p[7];
               if (turn & 1) {

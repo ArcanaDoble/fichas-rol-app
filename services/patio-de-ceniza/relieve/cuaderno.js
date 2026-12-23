@@ -238,6 +238,7 @@ const cuadernoDelPatio = (() => {
   }
   function place(project) {
     if (
+      globalThis.sitiosDeMesa?.libroAsoma() ||
       camaraLibre.activa ||
       !contacts.length ||
       !camaraLibre.volumen ||
@@ -283,6 +284,9 @@ const cuadernoDelPatio = (() => {
     }
   }
   function position(r, parts) {
+    // En el móvil el libro asoma por la esquina de abajo, siempre a mano.
+    const asoma = globalThis.sitiosDeMesa?.libroAsoma();
+    if (asoma) return asoma;
     const carta = !camaraLibre.activa && brujulaDeMesa.encuadre();
     const edge = view.left - view.tile * tallerNogal.rim;
     const start = carta ? -carta.offset.x / carta.scale : 0;
@@ -348,7 +352,7 @@ const cuadernoDelPatio = (() => {
 
   function build(t, shape, hit) {
     contacts = [];
-    if (!direccion.esMaster) return;
+    if (!direccion.esMaster || globalThis.cartasDelMaster) return;
     const layout = position(shape.tapa, [
       shape.estuche,
       shape.ficha,
@@ -360,7 +364,7 @@ const cuadernoDelPatio = (() => {
       x: x - 1.11 * scale,
       y: y - 1.45 * scale,
       w: 2.22 * scale,
-      h: 3.14 * scale,
+      h: (globalThis.sitiosDeMesa ? 3.5 : 3.14) * scale,
     };
     const basis = spin(angle, scale),
       orientation = spin(angle);
@@ -552,16 +556,22 @@ const cuadernoDelPatio = (() => {
       { basis }
     );
     hitbox('libro', 'master', W / 2, H / 2, 0.132, W, H, 0.264);
+    const bordadas = !!globalThis.sitiosDeMesa;
     for (const [i, name] of tabs.entries()) {
-      const x = 0.282 + 0.373 * i,
-        w = 0.244,
-        h = 0.32 + 0.026 * (i % 2);
+      if (bordadas && name === 'mesa') continue;
+      const x = bordadas ? 0.33 + 0.43 * i : 0.282 + 0.373 * i,
+        w = bordadas ? 0.315 : 0.244,
+        h = bordadas ? [0.86, 0.66, 0.75][i] : 0.32 + 0.026 * (i % 2);
       const image = t.surface(
-        'marca-' + name,
+        (bordadas ? 'seda-' : 'marca-') + name,
         document.fonts.status,
-        112,
-        150,
+        bordadas ? 126 : 112,
+        bordadas ? Math.round(400 * h) : 150,
         (g) => {
+          if (bordadas) {
+            globalThis.sitiosDeMesa.bordar(g, words[i], ribbons[i], 126, Math.round(400 * h));
+            return;
+          }
           g.fillStyle = ribbons[i];
           g.fillRect(0, 0, 112, 150);
           g.fillStyle = '#f0d093';
@@ -573,14 +583,14 @@ const cuadernoDelPatio = (() => {
         1
       );
       // La cinta cae desde el corte del papel hasta apoyarse en la madera.
-      const cloth = t.mesh('cinta/' + h, (poly) => {
+      const cloth = t.mesh('cinta/' + [h, w], (poly) => {
         function vertex(u, j) {
-          const v = (j / 16) * (h - (u === 0.5 ? 0.046 : 0));
-          const f = clamp((v - 0.072) / (h - 0.095), 0, 1);
+          const v = (j / 16) * (h - (u === 0.5 ? (bordadas ? 0.085 : 0.046) : 0));
+          const f = clamp((v - 0.072) / (Math.min(h, 0.34) - 0.095), 0, 1);
           const z = 0.113 - 0.103 * ease(f);
           return {
             p: vec(w * u, v, z),
-            n: unit(vec(0, (6 * f * (1 - f) * 0.103) / (h - 0.095), 1)),
+            n: unit(vec(0, (6 * f * (1 - f) * 0.103) / (Math.min(h, 0.34) - 0.095), 1)),
             uv: { x: u, y: v / h },
           };
         }
@@ -609,8 +619,8 @@ const cuadernoDelPatio = (() => {
         x: x - 0.062,
         y: H - 0.031,
         z: 0.086,
-        w: 0.368,
-        h: 0.51,
+        w: w + 0.124,
+        h: h + 0.19,
       });
       hitbox(
         'cinta',
